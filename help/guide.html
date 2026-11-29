@@ -79,7 +79,7 @@
 <p>One tile per player:</p>
 <ul>
 <li>Title, artist, artwork and the player's model.</li>
-<li>BPM (with the pitch), pitch %, time left, <b class="ui">ON AIR</b> in red (from the mixer) and <b class="ui">MASTER</b>.</li>
+<li>BPM (with the pitch), pitch %, time left, <b class="ui">ON AIR</b> in red (fader up on the mixer and playing; a stopped deck with its fader up says <b class="ui">FADER UP</b>) and <b class="ui">MASTER</b>.</li>
 <li>A scrolling colour waveform with the playhead, and the whole track below it with the cue points. Tap a waveform to zoom.</li>
 <li>On the waveform: small ticks on every beat, a line on every bar (brighter where a new section starts), the cue points, and the playhead turns amber in the last 30 seconds. Until a new track's waveform arrives you see one grey line.</li>
 <li>Tags when they apply: KEY, LOOP (with its length, shaded on the waveform), SYNC, REVERSE, CUED, END.</li>
@@ -91,7 +91,7 @@
 <p>A deck stuck on LOADING: the box retries by itself. After 20 seconds a <b class="ui">RESTART READING</b> button shows on the tile too. See <a href="how-to/restart-reading.html">restart reading a deck</a>.</p>
 
 <h2 id="now">NOW</h2>
-<p>One big readout of what the room is hearing. Pick who you are at the top: <b class="ui">DJ</b>, <b class="ui">PHOTO</b>, <b class="ui">VJ</b>, <b class="ui">LIGHTS</b>, <b class="ui">SOUND</b>, <b class="ui">TECH</b>, <b class="ui">MANAGER</b> or <b class="ui">HOST</b>. Each is only a starting layout; nobody is locked out of anything.</p>
+<p>One big readout of what the room is hearing. Pick who you are at the top: <b class="ui">DJ</b>, <b class="ui">PHOTO</b>, <b class="ui">VJ</b>, <b class="ui">LIGHTS</b>, <b class="ui">SOUND</b>, <b class="ui">TECH</b>, <b class="ui">MANAGER</b>, <b class="ui">HOST</b>, <b class="ui">FX</b> or <b class="ui">MINE</b>. Each is only a starting layout; nobody is locked out of anything.</p>
 <dl class="kv">
   <dt>DJ</dt><dd>Track, <b class="ui">ON NOW</b> (your set: <i>30 MIN LEFT · NEXT</i> and who, music off), time left, BPM, key, the other deck, section, all decks.</dd>
   <dt>PHOTO</dt><dd>A big countdown to the next chorus (and how many bars), the section, time left.</dd>
@@ -101,8 +101,11 @@
   <dt>TECH</dt><dd><b class="ui">THE BOX</b> (temperature, Wi-Fi, players, sound in, recording, uptime), network health, all decks, set times.</dd>
   <dt>MANAGER</dt><dd>On now, the night in numbers (tracks, DJs, since, peak BPM, with a link to the recap), the lineup, all decks.</dd>
   <dt>HOST</dt><dd>For the door or host: who's on and who's next, the lineup, music off.</dd>
+  <dt>FX</dt><dd>For whoever fires the CO2, the confetti or the camera on the hit: <b class="ui">NEXT DROP</b> big, the bars to it, the next section. <b class="ui">MARK DROP</b> sits under it.</dd>
+  <dt>MINE</dt><dd>Your own. It starts with the things people hunt for: <b class="ui">&#9679; RECORD</b> (one tap; while it records it shows the time and STOP), <b class="ui">SEND A CREW CALL</b> already open, the track, who's on, the <b class="ui">VENUE</b> with <b class="ui">CHANGE</b>, and whether HARD STOP is linked. <b class="ui">EDIT</b> changes it.</dd>
 </dl>
 
+<p><b>MY DASH.</b> Find something once, keep it in reach: in <b class="ui">GO</b> (top right, or <b>/</b> on a laptop) every answer has a <b class="ui">PIN</b>. Pinned things sit in a row at the top of <b class="ui">NOW</b>, and in one line over the decks in a small window. One tap goes there; <b class="ui">&#9679; RECORD</b> and <b class="ui">SEND A CREW CALL</b> open straight away. To take one off, tap <b class="ui">EDIT</b> and the &times; on it. New to it? <b class="ui">HELP</b> &rarr; <b class="ui">BUILD MY DASH</b> walks you through it in five steps, ending with the link for the small window beside your visuals. Pins are saved on that phone (the layout link brings them along).</p>
 <p><b class="ui">EDIT</b> shows, hides and reorders the blocks. Saved on that phone. To send someone straight to a role, add <code>?role=photo</code> (or any role) to the address. Set times come from tonight's plan, HARD STOP, or the venue's usual times.</p>
 <p><b>Crew calls.</b> A short call with a countdown to GO, like <i>LIGHTS ON in 2</i> or <i>THE DROP</i>, shows at the top of every phone and on the TV. To send one, unlock (password or crew code), then <b class="ui">NOW</b> &rarr; <b class="ui">SEND A CREW CALL</b> at the bottom. <b class="ui">CANCEL</b> takes it back everywhere. Tap <b class="ui">AT THE DROP</b> instead of a time and the call waits for the next drop in the track on air (<i>CO2 AT THE DROP · 8 BARS</i>). HARD STOP panels can send calls too. Step by step: <a href="how-to/send-a-crew-call.html">send a crew call</a>.</p>
 
@@ -199,13 +202,13 @@
 <p><b>CLOCK BATTERY</b> shows when the box has one: a small coin cell that keeps the time while it's unplugged, so the clock is right even with no internet. GOOD is fine. LOW or FLAT: swap in a new CR2032. A rechargeable ML2032 also works, but the box only charges it once charging is switched on for it; it stays off for regular coin cells, which must never be charged.</p>
 <p><b>GEAR CARE · FYI</b> shows up under the problems when something could be hard on the gear: a low-quality file (160 kbps or less) on air and, if the mixer's USB goes to the box with its controls named, a trim near the top, an EQ boosted all the way, or the master or booth near max. Each one says what to do about it. These are for the tech, never an alarm, and the box can't hear the sound itself: the red light on the mixer is the truth. With HARD STOP at the booth, its mic adds the room's level (ROOM ~98 dB) and a note after 20 minutes over 100 dB.</p>
 <p>Below it, any problems, each with the cause and the fix in plain words (for example <i>Two players are both number 2</i>, <i>No mixer on the DJ network</i>, <i>Power low</i>).</p>
-<p><b>GO TO</b> at the very top finds any setting, switch or section on any tab: type <i>wifi</i>, <i>record</i> or <i>rips</i> and tap the answer. Each answer says where it lives; it opens right there and blinks. On a laptop, <b>/</b> jumps to it and <b>1</b>-<b>6</b> switch tabs. The page opens on the tab you used last.</p>
+<p><b>GO TO</b> (here at the top, or <b class="ui">GO</b> in the header on any tab) finds any setting, switch or section: type <i>wifi</i>, <i>record</i> or <i>rips</i> and tap the answer. Each answer says where it lives; it opens right there and blinks. <b class="ui">PIN</b> keeps it in MY DASH. On a laptop, <b>/</b> jumps to it and <b>1</b>-<b>6</b> switch tabs. The page opens on the tab you used last.</p>
 <p>Everything else sits in four groups, each line folded until you open it, then <b class="ui">MORE</b> for the specialist sections. A small <b class="ui">?</b> next to a note shows the longer version.</p>
 <dl class="kv">
   <dt>TONIGHT</dt><dd>NIGHTS, NIGHT SAFETY.</dd>
   <dt>THIS VENUE</dt><dd>VENUE (with MUSIC AT THIS VENUE), WI-FI.</dd>
   <dt>WHO SEES WHAT</dt><dd>SCREENS (TV MODE, STREAM OVERLAY, CREW SCREEN, WHAT'S ON, SONG ID PAGE, PRINT STICKER, VISUALIZER, NOW PLAYING), SONG ID FOR THE CROWD, ASK THE DJ, WANTLIST, SHARE (<a href="how-to/share-links.html">share links</a>), WATCH FROM HOME.</dd>
-  <dt>THE BOX</dt><dd>CONTROLS, BACKUP (with BLACK BOX and LOGS), UPDATES, SET UP THIS BOX, BOX DETAILS, TOOLS.</dd>
+  <dt>THE BOX</dt><dd>CONTROLS, BACKUP (with BLACK BOX and LOGS), NIGHT DATA, UPDATES, SET UP THIS BOX, BOX DETAILS, TOOLS.</dd>
   <dt>MORE</dt><dd>Folded until you open it: LIGHTS, SHOW CONTROL, OSC OUT, DECK CONTROLS, ANNOUNCEMENTS, API KEYS, ROOMS, HAND OVER (and HARD STOP HUB once HARD STOP has been seen). Its line says which are on. GO TO finds everything in it.</dd>
 </dl>
 <p>What each one does:</p>
@@ -217,6 +220,7 @@
   <dt>CONTROLS</dt><dd><b class="ui">REJOIN</b>, <b class="ui">RESTART READING</b>, <b class="ui">LISTEN ONLY</b>, <b class="ui">ALLOW JOIN</b>, <b class="ui">RESTART</b>, <b class="ui">SHUT DOWN</b>. RESTART and SHUT DOWN: tap, then hold for a second.</dd>
   <dt>SCREENS</dt><dd><b class="ui">TV MODE</b>, <b class="ui">STREAM OVERLAY</b>, <b class="ui">CREW SCREEN</b>, <b class="ui">WHAT'S ON</b>, <b class="ui">SONG ID PAGE</b>, <b class="ui">PRINT STICKER</b>, <b class="ui">VISUALIZER</b>, <b class="ui">NOW PLAYING</b>.</dd>
   <dt>BACKUP</dt><dd><b class="ui">BACKUP</b> keeps venues, nights, played lists and the password in one file. <b class="ui">RESTORE</b> puts it back. <b class="ui">BLACK BOX</b> and <b class="ui">LOGS</b> are here too.</dd>
+  <dt>NIGHT DATA</dt><dd>Owner only. Numbers the box keeps from each night to help GHOST LINK get better (drop timing, how the players talked, gear), never titles, names or sound. See, download or delete a night. Sharing them with the team is off unless you turn it on, and nothing is sent yet.</dd>
   <dt>UPDATES</dt><dd>Owner only. <b class="ui">UP TO DATE</b>, or <b class="ui">NEW</b> with <b class="ui">UPDATE TONIGHT AFTER MUSIC OFF</b> or <b class="ui">UPDATE NOW</b> (hold). Never mid-set: not while music plays or a set records, not from 3 hours before tonight's start until MUSIC OFF. <b class="ui">AUTO-UPDATE</b>: OFF or QUIET HOURS ONLY. No internet: <b class="ui">INSTALL FROM FILE</b>. <b class="ui">GO BACK TO</b> puts the last version back; a new version that doesn't start properly is undone by itself. <a href="how-to/update-the-box.html">How to</a>.</dd>
   <dt>BOX DETAILS</dt><dd>SELF-CHECK first: one line on the box itself (saving to its card, free space, temperature, memory, clock). Then link, cable, players, Wi-Fi, uptime, temperature.</dd>
   <dt>WATCH FROM HOME</dt><dd>A view-only link that works from anywhere.</dd>
@@ -287,7 +291,7 @@
   <dt>TV MODE</dt><dd><b class="ui">STATUS</b> &rarr; <b class="ui">SCREENS</b> &rarr; <b class="ui">TV MODE</b>: a big-screen view for a booth TV, projector or tablet, with the playing track's waveform across the bottom. Tap for full screen.</dd>
   <dt>VISUALIZER</dt><dd><b class="ui">STATUS</b> &rarr; <b class="ui">SCREENS</b> &rarr; <b class="ui">VISUALIZER</b>: TV MODE as a full-screen picture of the music for a spare screen. The playing track's waveform as a wall of characters, moving with the beat, and the ghost dancing on top. Crew calls still show. Nothing flashes.</dd>
   <dt>NOW PLAYING</dt><dd><b class="ui">STATUS</b> &rarr; <b class="ui">SCREENS</b> &rarr; <b class="ui">NOW PLAYING</b>: a card for a phone, like a lock screen: the art, the title, time left with a bar, BPM, key and the beat. <b class="ui">KEEP AWAKE</b> stops the phone sleeping while it's open.</dd>
-  <dt>STREAM OVERLAY</dt><dd>Now playing for OBS: a lower third, corner ticker or big card; pick the look and COPY LINK. HIDE IDS shows unreleased tracks as ID - ID; START STREAM CLOCK gives a setlist with times for the video. <a href="how-to/with-obs.html">How</a>.</dd>
+  <dt>STREAM OVERLAY</dt><dd>Now playing for OBS: a lower third, corner ticker or big card; pick the look and COPY LINK. HIDE IDS shows unreleased tracks as ID - ID (and to anyone on the venue Wi-Fi who hasn't unlocked, in the track lists too); START STREAM CLOCK gives a setlist with times for the video. <a href="how-to/with-obs.html">How</a>.</dd>
   <dt>CREW SCREEN</dt><dd><b class="ui">STATUS</b> &rarr; <b class="ui">SCREENS</b> &rarr; <b class="ui">CREW SCREEN</b>: a screen to leave on for the crew. A big countdown to music off, who's on, who's next, the next drop in bars, and crew calls. No track titles.</dd>
   <dt>WHAT'S ON</dt><dd>See-through text for a stream: who's on and who's next. The track shows only while <b class="ui">SONG ID</b> is on.</dd>
   <dt>SONG ID</dt><dd><b class="ui">SONG ID FOR THE CROWD</b>: a "what's playing" page and QR for the room. Off unless the DJ is OK with IDs going out.</dd>

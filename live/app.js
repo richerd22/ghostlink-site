@@ -273,7 +273,8 @@ function renderDecks() {
   const root = $('deckgrid');
   const ps = players();
   if (!ps.length) {
-    root.innerHTML = '<div class="empty-note" hidden></div>'; // easy.js: NO DECKS YET says what to plug in
+    // easy.js: NO DECKS YET says what to plug in. #170: only built once (every second wiped easy.js's text and taps)
+    if (!(root.children.length === 1 && root.firstElementChild.classList.contains('empty-note'))) root.innerHTML = '<div class="empty-note" hidden></div>';
     for (const k in tiles) delete tiles[k];
     return;
   }
@@ -316,7 +317,7 @@ function renderDeck(p) {
     t.phNow = t.phNext = t.metaHtml = undefined;
   }
   t.root.classList.toggle('empty', empty);
-  t.root.classList.toggle('air', !empty && d.onAir);
+  t.root.classList.toggle('air', !empty && audible(d));
   const fl = deckFlags(d).join(' · ');
   const i = d.info || {};
   // firmware (when the deck says) replaces the flags line, as before
@@ -337,7 +338,7 @@ function renderDeck(p) {
   t.root.classList.toggle('frozen', fz);
   t.q('.seen').hidden = !fz;
   t.q('.demo').hidden = !d.demo;
-  t.q('.air').hidden = !d.onAir;
+  t.q('.air').hidden = !audible(d);
   t.q('.master').hidden = !d.master;
   if (typeof Thin !== 'undefined') Thin.tag(t, d); // #125 THIN TRACK NOTE: NO ANALYSIS (thin.js)
   setText(t.q('.title'), d.title || '');
@@ -394,7 +395,7 @@ function venueNotes(d, lk) {
       `${days <= 1 ? 'LAST NIGHT' : days < 60 ? days + ' DAYS AGO' : esc(nightLabel(lk.here.night))}${lk.here.dj ? ' · ' + esc(lk.here.dj) : ''}</span>`);
   }
   const bpm = d.effectiveBpm || d.trackBpm;
-  if (!d.onAir && bpm && r.bpmLow && r.bpmHigh && (bpm < r.bpmLow - 0.5 || bpm > r.bpmHigh + 0.5))
+  if (!audible(d) && bpm && r.bpmLow && r.bpmHigh && (bpm < r.bpmLow - 0.5 || bpm > r.bpmHigh + 0.5))
     out.push(`<span style="color:var(--grey)">${bpm < r.bpmLow ? 'SLOWER' : 'FASTER'} THAN HERE (${r.bpmLow}-${r.bpmHigh})</span>`);
   return out;
 }
@@ -405,8 +406,11 @@ function lookupTrack(d) {
   const k = d.player + '|' + d.trackKey;
   if (k in S.lookups) return;
   S.lookups[k] = null;
+  // #170: a failed ask (box busy, offline) is forgotten and asked again after 30 s, never null for good.
+  const again = () => setTimeout(() => { if (S.lookups[k] === null) { delete S.lookups[k]; const x = S.decks[d.player]; if (x && x.trackKey === d.trackKey) lookupTrack(x); } }, 30000);
   fetch('/api/track?title=' + encodeURIComponent(d.title) + '&artist=' + encodeURIComponent(d.artist || ''))
-    .then(r => r.json()).then(j => { S.lookups[k] = j; renderDeck(d.player); }).catch(() => {});
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(j => { S.lookups[k] = j; renderDeck(d.player); }).catch(again);
 }
 
 const CAMELOT = {
@@ -431,7 +435,7 @@ function keysMix(a, b) {
 }
 /** On a cued deck: how it sits against what's on air (key fit and the tempo change needed). */
 function mixHint(d) {
-  if (d.load !== 'LOADED' || d.onAir) return null;
+  if (d.load !== 'LOADED' || audible(d)) return null;
   const live = Object.values(S.decks).filter(x => x.player !== d.player && x.load === 'LOADED' && x.onAir && x.playing);
   const m = live.find(x => x.master) || live[0];
   if (!m) return null;
@@ -572,8 +576,14 @@ function deckFlags(d) {
   if (!i || d.load !== 'LOADED') return [];
   return [i.looping ? 'LOOP' + (i.loopBeats ? ' ' + (i.loopBeats < 1 ? '1/' + Math.round(1 / i.loopBeats) : i.loopBeats) : '') : '',
     reverseShown(d) ? 'REVERSE' : '', i.synced ? (i.bpmSyncOnly ? 'BPM SYNC' : 'SYNC') : '', i.cued && !d.playing ? 'CUED' : '',
-    i.atEnd ? 'END' : ''].filter(Boolean);
+    i.atEnd ? 'END' : '', d.onAir && !d.playing ? 'FADER UP' : ''].filter(Boolean);
 }
+
+/**
+ * a club, Nov 28 ("faders all the way up so both show ON AIR all the time"): ON AIR means heard: loaded, fader up and
+ * playing. A stopped or CUED deck with its fader up says FADER UP (it'll be heard the moment it starts).
+ */
+function audible(d) { return !!(d && d.load === 'LOADED' && d.onAir && d.playing); }
 
 // WAVEFORMS (#84): drawing lives in waves.js (cached strips, beat grid, cues, end warning); these pass the phone's
 // choices (zoom, colour) and the deck's grid / phrases.
@@ -612,6 +622,13 @@ const ROLES = {
   tech:    { label: 'TECH',    blocks: ['boxhealth', 'health', 'all', 'hero', 'time', 'night'] },
   manager: { label: 'MANAGER', blocks: ['night', 'stats', 'lineup', 'hero', 'all'] },
   host:    { label: 'HOST',    blocks: ['night', 'lineup', 'hero', 'time'] },
+  // a club, Nov 28 (Richard: "tell whoever is doing the confetti to mark it easily ... next drop"): CO2, confetti,
+  // pyro, the photographer on the hit. NEXT DROP big, the bars to it, the phrase; MARK DROP is under the readout.
+  fx:      { label: 'FX',      blocks: ['drop', 'dropbars', 'countdown', 'phrase', 'hero', 'time'] },
+  // #170 MY DASH (a club, Nov 28: "Allow designing custom dash and walk them thru it"): a NOW that's yours. Starts
+  // with the things people dig for (● RECORD, a crew call, the venue, HARD STOP); EDIT changes it (mydash.js).
+  // label = who its crew calls / SEEN / asks are sent as (every file reads ROLES[r].label for that): CREW; name = MINE.
+  mine:    { label: 'CREW', name: 'MINE', blocks: ['rec', 'crewcall', 'hero', 'night', 'venue', 'hslink'] },
 };
 let role = (() => {
   const q = new URLSearchParams(location.search).get('role');
@@ -720,11 +737,12 @@ function frameNow() {
   const setH = (s, v) => { const e = q(s); if (e && e._h !== v) { e._h = v; e.innerHTML = v; } };
   frameNight(q, set, setH);
   if (typeof Calm !== 'undefined') Calm.now(q); // #145 CALM: a block with nothing to say hides (calm.js)
+  if (typeof MyDash !== 'undefined') MyDash.now(q); // #170 the action blocks (mydash.js)
   if (!d) return;
   const pos = position(d), rate = 1 + d.pitch / 100;
   set('.n-title', d.title || '');
   set('.n-artist', d.artist || '');
-  set('.n-deck', 'DECK ' + d.player + (d.onAir ? ' · ON AIR' : '') + (d.master ? ' · MASTER' : ''));
+  set('.n-deck', 'DECK ' + d.player + (audible(d) ? ' · ON AIR' : d.onAir ? ' · FADER UP' : '') + (d.master ? ' · MASTER' : ''));
   const img = q('.n-art');
   if (img) { const a = d.hasArtwork ? `/api/art/${d.player}?k=${encodeURIComponent(d.trackKey)}` : ''; if (img.dataset.src !== a) { img.dataset.src = a; img.style.visibility = a ? 'visible' : 'hidden'; if (a) img.src = a; } }
   set('.n-bpm', d.effectiveBpm ? glBpmText(d.effectiveBpm) : '--');
@@ -775,7 +793,7 @@ function frameNow() {
       if (!row) return;
       const rq = s => row.querySelector(s), rs = (s, v) => { const e = rq(s); if (e.textContent !== v) e.textContent = v; };
       const loaded = x.load === 'LOADED', p = position(x), rt = 1 + x.pitch / 100, i = x.info || {};
-      row.classList.toggle('air', !!x.onAir); row.classList.toggle('master', !!x.master); row.classList.toggle('playing', !!x.playing); row.classList.toggle('empty', !loaded);
+      row.classList.toggle('air', audible(x)); row.classList.toggle('master', !!x.master); row.classList.toggle('playing', !!x.playing); row.classList.toggle('empty', !loaded);
       rs('.ad-title', loaded ? x.title || '' : x.load === 'LOADING' ? 'LOADING' : 'EMPTY');
       rs('.ad-sub', loaded ? [...deckFlags(x), x.artist, i.key, x.master ? 'MASTER' : ''].filter(Boolean).join(' · ') : '');
       rs('.ad-r', loaded && x.durationMs ? '-' + mmss((x.durationMs - p) / rt) : '');
@@ -906,6 +924,11 @@ const BLOCKS = {
   sound: { name: 'Sound in (level, silence)', always: true, html: `<div class="cell wide"><small>SOUND IN <a href="#network/sound" class="cell-link">RECORD →</a></small><div class="v n-snd"></div><div class="snd-bar"><b class="n-snd-bar"></b></div><div class="s n-snd-s"></div></div>` },
   room: { name: 'Room level (dB)', always: true, html: `<div class="cell"><small>ROOM</small><div class="v n-room"></div><div class="s n-room-s"></div><div class="s n-room-p" hidden></div></div>` },
   showctl: { name: 'Show control', always: true, html: `<div class="cell wide"><small>SHOW CONTROL <a href="#status/show-control" class="cell-link">SET UP →</a></small><div class="n-sc sc-list"></div></div>` },
+  // #170 action blocks (mydash.js fills them and handles their taps)
+  rec: { name: '● RECORD (start / stop)', always: true, html: `<div class="cell wide"><small>RECORD</small><button type="button" class="md-act n-rec" data-md="rec">● RECORD</button><div class="s n-rec-s"></div></div>` },
+  crewcall: { name: 'Send a crew call', always: true, html: `<div class="cell wide bare md-crew"><div class="n-crewcall"></div></div>` },
+  venue: { name: 'Venue (CHANGE)', always: true, html: `<div class="cell"><small>VENUE <a href="#status/venue" class="cell-link">CHANGE →</a></small><div class="v n-venue" style="font-size:22px"></div><div class="s n-venue-s"></div></div>` },
+  hslink: { name: 'HARD STOP linked?', always: true, html: `<div class="cell"><small>HARD STOP</small><div class="v n-hs" style="font-size:22px"></div><div class="s n-hs-s"></div></div>` },
   set: { name: 'Tracks + avg BPM', html: `<div class="cell"><small>TRACKS PLAYED</small><div class="v n-count"></div><div class="s n-since"></div></div><div class="cell"><small>AVG BPM</small><div class="v n-avg"></div></div>` },
 };
 
@@ -925,7 +948,7 @@ function renderEditor() {
   const all = l.concat(Object.keys(BLOCKS).filter(b => !l.includes(b)));
   $('nowEdit').innerHTML = all.map(b => `<div class="edit-row"><button data-toggle="${b}" class="${l.includes(b) ? 'on' : ''}">${l.includes(b) ? 'ON' : 'OFF'}</button>` +
     `<span>${BLOCKS[b].name}</span>${l.includes(b) && l.indexOf(b) > 0 ? `<button data-up="${b}">UP</button>` : ''}</div>`).join('') +
-    `<div class="edit-row"><button data-reset>RESET ${ROLES[role].label}</button><button data-done>DONE</button></div>`;
+    `<div class="edit-row"><button data-reset>RESET ${ROLES[role].name || ROLES[role].label}</button><button data-done>DONE</button></div>`;
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-toggle],[data-up],[data-reset],[data-done],[data-edit]');
@@ -1757,6 +1780,7 @@ $('watchTokenForm').addEventListener('submit', async e => {
 // ---------- tracklist: the DJ's call (crew only unless shared, tonight only) ----------
 let tlShared = false;
 async function loadTracklistShare() {
+  if (document.hidden) return; // #170: no poll while the page isn't on screen
   try {
     const t = await (await fetch('/api/tracklist', { cache: 'no-store' })).json();
     tlShared = !!t.shared;
@@ -1786,7 +1810,7 @@ function renderSetHint() {
 $('djSuggest').addEventListener('click', () => { $('djName').value = (S.status.set || {}).suggest || ''; $('djName').focus(); });
 let sticksSeen = '';
 async function loadSticks() {
-  if (document.body.classList.contains('remote')) return;
+  if (document.body.classList.contains('remote') || document.hidden) return; // #170: not while off screen
   try {
     const l = await (await fetch('/api/sticks', { cache: 'no-store' })).json();
     const key = JSON.stringify(l);
@@ -1839,7 +1863,7 @@ async function loadUnit() {
   const g = unitName ? 'gl.cold.fyi/' + unitName : '';
   $('unitLabel').textContent = 'THIS BOX: GHOST LINK ' + label + (g ? ' · ' + g : '');
   $('shareUnitLinks').textContent = g ? [g + ' · DASHBOARD', g + '/watch · WATCH FROM HOME', g + '/night · END OF NIGHT'].join('\n') : '';
-  $('shareRoles').textContent = unitName ? ['photo', 'vj', 'lights', 'manager'].map(r => '/' + r).join('  ') : '';
+  $('shareRoles').textContent = unitName ? ['photo', 'vj', 'lights', 'manager', 'fx'].map(r => '/' + r).join('  ') : '';
 }
 $('unitEdit').addEventListener('click', () => {
   if (!unlocked) { $('share').hidden = true; return needUnlock(); }
@@ -2310,7 +2334,8 @@ document.querySelectorAll('#layoutPanel [data-dv]').forEach(g => g.addEventListe
 }));
 $('layoutLink').addEventListener('click', async () => {
   const pr = presetOf(DV); // a named view gives a short link (#90): /?view=side#decks
-  const url = location.origin + (pr ? '/?view=' + (DV_AUTO ? 'auto' : pr) + '#decks' : '/?layout=' + encodeURIComponent(btoa(JSON.stringify(DV))));
+  let url = location.origin + (pr ? '/?view=' + (DV_AUTO ? 'auto' : pr) + '#decks' : '/?layout=' + encodeURIComponent(btoa(JSON.stringify(DV))));
+  if (typeof MyDash !== 'undefined') url = MyDash.withDash(url); // #170: the pins + MINE go along to the corner window
   try { await navigator.clipboard.writeText(url); $('layoutLinkNote').textContent = 'Copied. Open it on another phone or screen to get this layout.'; }
   catch (e) { $('layoutLinkNote').textContent = url; }
 });
@@ -2384,7 +2409,7 @@ function fitRoles() {
     if (!loadSeen[p] || loadSeen[p].k !== d.trackKey) loadSeen[p] = { k: d.trackKey, at: now, loud: false };
     if (d.onAir && d.playing) { loud.push(d); loadSeen[p].loud = true; }
     else if (!loadSeen[p].loud) rest.push(d); // a track that's been out loud is on its way out, not next
-    if (d.master ? !(lead && lead.master) : !lead && d.onAir) lead = d;
+    if (d.master && d.playing ? !(lead && lead.master) : !lead && audible(d)) lead = d;
   }
   for (const d of loud) r[d.player] = loud.length > 1 ? 'mix' : 'loud';
   if (!loud.length && lead) r[lead.player] = 'lead';
@@ -2493,7 +2518,7 @@ function stackCanvas(p, pos) {
     root.insertBefore(row, after || null);
   }
   const d = S.decks[p], loaded = !!(d && d.load === 'LOADED');
-  row.classList.toggle('air', !!(d && d.onAir && loaded));
+  row.classList.toggle('air', !!(d && loaded && audible(d)));
   const fl = deckFlags(d);
   row.classList.toggle('loop', fl.some(f => f.startsWith('LOOP')));
   const title = loaded ? Views.title(row._stt, d) : ''; // artist + title, shortened to fit, remix name kept (#90)
@@ -2508,7 +2533,7 @@ function stackCanvas(p, pos) {
     row.classList.toggle('mix', role === 'mix');
     row.classList.toggle('next', role === 'next');
     row.classList.toggle('lead', role === 'lead');
-    const badges = !loaded ? '' : (role === 'mix' ? '<i class="t-air">MIXING</i>' : d.onAir ? '<i class="t-air">ON AIR</i>' : '')
+    const badges = !loaded ? '' : (role === 'mix' ? '<i class="t-air">MIXING</i>' : audible(d) ? '<i class="t-air">ON AIR</i>' : '')
       + (d.master ? '<i class="t-m">MASTER</i>' : '') + (role === 'next' ? '<i class="t-next">NEXT</i>' : '');
     setHTML(row._sb, badges);
     let facts;
@@ -2729,6 +2754,7 @@ $('toTop').addEventListener('click', () => window.scrollTo({ top: 0 }));
 
 // GO TO (top of STATUS): every setting and section by name. Typing filters; Enter or a tap goes there and opens it.
 const GOTO = [
+  ['● RECORD · start or stop recording a set', 'network/sound', 'record recording rec start stop set night flac mp3'], // a club, Nov 28: first for "record"
   ['BOOTH CHECK', 'status/boothCheck', 'health check ok doors'],
   ['BOX RECORDS · fastest, longest, most', 'played/insights', 'records box records fastest slowest longest blend pitch loops most decks set night busiest venue'],
   ['HALL OF FAME · cleanest blends, wild rides', 'played/insights', 'hall of fame transitions blends clean flam gallop wild rides horses chop tv trainwreck'],
@@ -2750,13 +2776,16 @@ const GOTO = [
   ['WI-FI MODE · hotspot', 'status/wifi', 'wifi hotspot network internet auto'],
   ['STAND BY · Wi-Fi quiet: stay off their Wi-Fi, all Wi-Fi off', 'status/wifi', 'wifi quiet stand by standby off venue network trouble interference radio airplane manager'],
   ['ROOMS · more than one box', 'status/rooms', 'rooms boxes room'],
+  ['HARD STOP HUB · every panel + the box in one list', 'status/hardstop-hub', 'hard stop panels panel booth spaceship control link tech hub battery firmware'], // Nov 29 ROLES.md: tech
   ['SHOW CONTROL · Link, MIDI clock', 'status/show-control', 'show control ableton link midi clock resolume grandma ma3 qlab lights visuals tempo'],
+  ['LIGHTS LISTEN · read the lighting desk\'s colours', 'status/lights-listen', 'lights listen lighting desk console colour color art-net artnet sacn dmx learn rgb gel strobe blackout'], // #169
   ['OSC OUT', 'status/osc', 'osc lights visuals touchdesigner madmapper'],
   ['SCREENS · TV, stream overlay, sticker', 'status/screens', 'tv screen projector stream obs overlay sticker print song page'],
   ['WATCH FROM HOME', 'status/watch', 'remote watch home link share'],
   ['WATCH FROM HOME: OLDER NIGHTS (owner)', 'status/watch', 'remote older nights history outside shows tonight only'], // #156
   ['CONTROLS · rejoin, listen only, restart', 'status/controls', 'rejoin listen only restart shut down shutdown power reading'],
   ['BACKUP · restore, black box, logs', 'status/backup', 'backup restore black box blackbox logs'],
+  ['NIGHT DATA · what the box keeps, share', 'status/nightdata', 'night data numbers drops timing gear kept keep share team privacy delete download pull pack'], // #168
   ['SET UP THIS BOX · first run, what kind of nights', 'status/setup', 'setup set up first run new box welcome start kinds nights what kind wizard'], // #136
   ['HAND OVER · sell it, give it away, start over', 'status/sell', 'sell selling sold reset factory wipe erase new owner give away hand on hand over get ready to sell keep my music'], // #112, #151
   ['YOUR ACCOUNT · keep it in your account, claimed, update emails', 'status/account', 'account claim claimed keep it my gear email emails updates owner third polar arch'], // #151
@@ -2768,7 +2797,9 @@ const GOTO = [
   ['EVENTS · what happened', 'network/events', 'events log history problems'],
   ['DEVICES ON THE DJ NETWORK', 'network', 'devices players network'],
   ['LAYOUT · decks, waveforms', 'decks/layout', 'layout waveform zoom stacked tiles colour size view corner side booth tv auto artist bars whole track ghost'],
-  ['ROLES · DJ, photo, VJ, lights...', 'now', 'role now photo vj lights sound tech manager host'],
+  ['ROLES · DJ, photo, VJ, lights...', 'now', 'role now photo vj lights sound tech manager host fx mine'],
+  ['MY DASH · MINE, pins, build my dash', 'now/mine', 'my dash mine pin pins custom dashboard build own favourites favorites shortcut'], // #170
+  ['SEND A CREW CALL · lights on, CO2, last call', 'now', 'crew call send co2 lights on last call photo count in drop'], // #170 (MY DASH opens the form)
   ['ALL NIGHTS · past nights, by venue', 'played', 'past nights archive history all nights artist'],
   ['ON THE DECKS · set the DJ', 'played/djForm', 'dj next dj on the decks set'],
   ['SETLIST · copy, playlist, CSV', 'played', 'setlist tracklist copy csv json playlist recap'],
@@ -2787,7 +2818,7 @@ const SYN = [['rips', 'rip', 'stink', 'stinks', 'smell', 'smells'], ['ghost', 'b
 const normGo = t => String(t || '').toLowerCase().replace(/wi[\s-]?fi/g, 'wifi').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const synsOf = w => { const g = SYN.find(x => x.some(y => y === w || (w.length >= 3 && y.startsWith(w)))); return g ? [w, ...g] : [w]; };
 const TAB_NAME = { now: 'NOW', decks: 'DECKS', network: 'NETWORK', played: 'PLAYED', status: 'STATUS', help: 'HELP' };
-let goAuto = [];
+let goAuto = [], goShown = [];
 /** Where an element lives: its tab, then its fold (STATUS) or the heading above it (other tabs, LAYOUT rows). */
 function goWhere(e) {
   const view = e.closest('.view');
@@ -2807,6 +2838,8 @@ function goIndex() {
   const seen = new Set(), out = [];
   document.querySelectorAll('main .view').forEach(view => view.querySelectorAll('h2, h3, summary, button, a[href], label, select[aria-label]').forEach(e => {
     if (e.closest('#goto, .go-list') || e.matches('.q, [data-dismiss]')) return;
+    // #170: never a control that isn't there right now (inside something [hidden] in its tab); LAYOUT's panel opens itself
+    for (let n = e; n && n !== view; n = n.parentElement) if (n.hidden && n.id !== 'layoutPanel') return;
     let label = (e.matches('select') ? e.getAttribute('aria-label') : e.textContent).replace(/\s+/g, ' ').trim();
     if (!label || label.length < 2 || label.length > 70) return;
     const where = goWhere(e);
@@ -2836,8 +2869,11 @@ function goFilter() {
   });
   hits.sort((a, b) => b.s - a.s);
   const shown = hits.slice(0, 10);
-  list.innerHTML = shown.map((h, n) => `<li><a href="${h.to ? '#' + h.to : '#'}"${h.i != null ? ` data-auto="${h.i}"` : ''}${n ? '' : ' class="first"'}>${esc(h.label)}${h.where ? `<small>${esc(h.where)}</small>` : ''}</a></li>`).join('')
+  goShown = shown; // #170 MY DASH: PIN reads the result it sits on
+  list.innerHTML = shown.map((h, n) => `<li><a href="${h.to ? '#' + h.to : '#'}"${h.i != null ? ` data-auto="${h.i}"` : ''}${n ? '' : ' class="first"'}>${esc(h.label)}${h.where ? `<small>${esc(h.where)}</small>` : ''}</a>` +
+    `<button type="button" class="go-pin" data-pin="${n}" title="Pin it to MY DASH (top of NOW, this phone)">PIN</button></li>`).join('')
     || '<li class="none">Nothing called that. Try HELP.</li>';
+  if (typeof MyDash !== 'undefined') MyDash.marks(list);
   list.hidden = false;
 }
 /** Go to a control GO TO found on the page: its tab, its fold open, scrolled to and flashed. */
@@ -2849,14 +2885,39 @@ function goJump(x) {
     for (let n = e.parentElement; n; n = n.parentElement) if (n.tagName === 'DETAILS') n.open = true;
     if (e.matches('summary')) e.parentElement.open = true;
     e.scrollIntoView({ block: 'center' });
-    e.classList.remove('go-flash'); void e.offsetWidth; e.classList.add('go-flash');
-    setTimeout(() => e.classList.remove('go-flash'), 1800);
+    goFlash(e);
   }, 120);
 }
+/** #170: the outline GO TO, MY DASH and the BUILD MY DASH walkthrough put on a control. One at a time; it always
+ * clears (its own timer per element, and the CSS animation ends with no outline even if a timer is lost). */
+const goFlashT = new WeakMap();
+function goFlash(e) {
+  if (!e) return;
+  document.querySelectorAll('.go-flash').forEach(x => { if (x !== e) x.classList.remove('go-flash'); });
+  clearTimeout(goFlashT.get(e));
+  e.classList.remove('go-flash'); void e.offsetWidth; e.classList.add('go-flash');
+  goFlashT.set(e, setTimeout(() => e.classList.remove('go-flash'), 1800));
+}
+/** GO TO over the tab you're on (a club, Nov 28): it floats at the top; closing puts it back on STATUS. */
+const goHome = document.createComment('goto');
 function openGoTo() {
-  if (curView() !== 'status') location.hash = '#status';
+  const g = $('goto');
+  if (curView() !== 'status' && !g.classList.contains('go-float')) {
+    g.parentNode.insertBefore(goHome, g);
+    document.body.appendChild(g);
+    g.classList.add('go-float');
+  }
   requestAnimationFrame(() => { $('goQ').focus(); $('goQ').select(); });
 }
+function closeGoTo() {
+  const g = $('goto');
+  if (!g.classList.contains('go-float')) return;
+  g.classList.remove('go-float');
+  if (goHome.parentNode) goHome.parentNode.replaceChild(g, goHome);
+}
+$('goBtn').addEventListener('click', openGoTo);
+$('goQ').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('goQ') && $('goList').hidden) closeGoTo(); }, 200));
+$('goQ').addEventListener('keydown', e => { if (e.key === 'Escape') { $('goQ').value = ''; goFilter(); $('goQ').blur(); closeGoTo(); } });
 $('goQ').addEventListener('focus', goIndex); // read the page fresh each time (folds, venues and labels change)
 $('goQ').addEventListener('input', () => { if (!goAuto.length) goIndex(); goFilter(); });
 $('goQ').addEventListener('keydown', e => {
@@ -2871,7 +2932,7 @@ $('goList').addEventListener('click', e => {
   // Same address again (e.g. two entries in one fold): hashchange won't fire, so go there by hand.
   const to = a.getAttribute('href');
   const auto = a.dataset.auto != null ? goAuto[+a.dataset.auto] : null;
-  $('goQ').value = ''; goFilter(); $('goQ').blur();
+  $('goQ').value = ''; goFilter(); $('goQ').blur(); closeGoTo();
   if (auto) { e.preventDefault(); goJump(auto); return; }
   if (location.hash === to) { e.preventDefault(); showView(); }
 });

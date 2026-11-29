@@ -15,7 +15,12 @@ const Sound = (() => {
 
   function levels(d) {
     last = d;
-    if (pill.hidden !== !d.rec) pill.hidden = !d.rec;
+    // a club, Nov 28: RECORD lived 3 taps and a long scroll deep. With a sound card in, a dim ● REC sits in the header on
+    // every tab (not when watching from home); one tap opens THIS SET / ALL NIGHT (recnight.js).
+    const idle = !d.rec && !!(S.status && S.status.audio && S.status.audio.card) && !document.body.classList.contains('remote');
+    if (pill.hidden !== !(d.rec || idle)) pill.hidden = !(d.rec || idle);
+    pill.classList.toggle('idle', idle);
+    if (idle && pill.textContent !== '● REC') pill.textContent = '● REC';
     if (d.rec) { const t = '● REC ' + hms(d.recFor) + (d.warn === 'hot' ? ' · TOO HOT' : d.warn === 'quiet' ? ' · TOO QUIET' : ''); if (pill.textContent !== t) pill.textContent = t; } // #113
     pill.classList.toggle('warn', !!(d.rec && d.warn));
     if ($('network').hidden) return;

@@ -36,7 +36,7 @@ const Hints = (() => {
     if (!d || d.load !== 'LOADED' || !lk) return null;
     const t = Array.isArray(lk.tonight) ? lk.tonight : [];
     if (o.again && t.length) { const l = t[t.length - 1]; return { kind: 'again', at: l.at, dj: l.dj || null }; }
-    if (o.here && lk.here && lk.here.night && !d.onAir) return { kind: 'here', night: lk.here.night, dj: lk.here.dj || null };
+    if (o.here && lk.here && lk.here.night && !(d.onAir && d.playing)) return { kind: 'here', night: lk.here.night, dj: lk.here.dj || null };
     return null;
   }
 
@@ -63,7 +63,7 @@ const Hints = (() => {
   /** The STACKED row's extra flags: either word, only while the deck isn't on air. */
   function flags(d, lk) {
     load();
-    if (!d || d.onAir) return [];
+    if (!d || (d.onAir && d.playing)) return [];
     const h = of(d, lk);
     return h ? [words(h, skew())] : [];
   }

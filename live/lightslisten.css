@@ -1,0 +1,25 @@
+/* LIGHTS LISTEN (#169): STATUS -> MORE. Reuses SHOW CONTROL's .sc-* rows and LIGHTS' .lt-sub; only what's new is here. */
+.ll .ll-mix { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.ll .ll-mix[hidden], .ll .ll-heard[hidden], .ll .ll-learn[hidden], .ll .ll-uni[hidden], .ll .ll-moment[hidden], .ll [hidden] { display: none; }
+.ll .ll-sw { display: flex; align-items: center; gap: 8px; flex: 1 1 7em; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); }
+.ll .ll-chip { flex: 0 0 auto; width: 26px; height: 26px; border: 1px solid var(--dim); }
+.ll .ll-txt { display: grid; flex: 1 1 auto; min-width: 0; line-height: 1.2; }
+.ll .ll-name { min-width: 0; letter-spacing: .06em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ll .ll-txt small { color: var(--grey); font-size: 12px; }
+.ll .ll-moment { margin: 6px 0; color: var(--grey); font-size: 12px; letter-spacing: .1em; }
+.ll .ll-moment.on { color: var(--air); }
+.ll .ll-heard { display: grid; gap: 2px; margin: 8px 0; }
+.ll .ll-row span { font-size: 14px; }
+.ll .ll-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; letter-spacing: .06em; }
+.ll .ll-row small { color: var(--grey); font-size: 12px; overflow-wrap: anywhere; }
+.ll .ll-steps button { flex: 1 1 6em; margin: 0; padding-left: 6px; padding-right: 6px; font-size: 13px; letter-spacing: .04em; white-space: nowrap; }
+.ll .ll-extra { margin-top: 8px; }
+.ll .ll-extra button { margin: 0; }
+.ll .ll-steps .ll-red.on { border-color: #e33; }
+.ll .ll-steps .ll-green.on { border-color: #3c6; }
+.ll .ll-steps .ll-blue.on { border-color: #48f; }
+.ll .ll-uni { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 12px; }
+.ll .ll-uni label { display: grid; gap: 4px; flex: 1 1 10em; min-width: 0; color: var(--grey); font-size: 12px; letter-spacing: .08em; }
+.ll .ll-uni input { width: 100%; max-width: none; min-width: 0; }
+.ll .ll-uni button { margin: 0; }
+.ll .lt-sub { margin: 14px 0 6px; color: var(--grey); font-size: 12px; letter-spacing: .1em; }

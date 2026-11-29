@@ -33,8 +33,31 @@ const Crew = (() => {
   function start(el, getCalls, getSkew, opt) {
     const max = (opt && opt.max) || 3, goKeep = (opt && opt.goKeep) || 10000;
     if (!el) return;
-    let key = '';
+    let built = new Map(); // call id -> {sig, d}
     const nudged = new Set();
+    /** One call's row: who, what, the countdown (.when), SEEN / DONE. Built once per call (and when its words change). */
+    function row(c) {
+      const d = document.createElement('div');
+      d.className = 'crew-call' + (c.wrap ? ' wrap' : '') + (c.pri === 'urgent' ? ' urgent' : ''); // #124 WRAP-UP CALLS: bigger, #127 URGENT
+      const who = document.createElement('span'); who.className = 'who'; who.textContent = (c.pri === 'urgent' ? 'URGENT · ' : '') + (c.queued ? 'QUEUED · ' : '') + (c.from || 'CREW'); // #162: no panel linked yet
+      const what = document.createElement('b'); what.textContent = label(c);
+      const when = document.createElement('span'); when.className = 'when';
+      d.append(who, what, when);
+      const m = marks(c);
+      if (m || (opt && opt.marks && c.goAt != null)) {
+        const line = document.createElement('span'); line.className = 'marks'; line.textContent = m;
+        if (opt && opt.marks && c.goAt != null && !c.done) {
+          [['SEEN', false], ['DONE', true]].forEach(([t, done]) => {
+            if (!done && c.seen) return;
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'mini'; b.textContent = t;
+            b.addEventListener('click', ev => { ev.stopPropagation(); opt.mark(c, done); });
+            line.append(b);
+          });
+        }
+        d.append(line);
+      }
+      return d;
+    }
     setInterval(() => {
       const now = Date.now() - (getSkew() || 0); // the box's clock
       // #127: a call nobody has SEEN stays up for the box's 30 s after GO (a seen one goes after goKeep, as before)
@@ -50,32 +73,25 @@ const Crew = (() => {
       held.slice(0, Math.max(0, max - rows.length)).forEach(h => rows.push({ c: h, go: false, soon: false, t: 'WAITING' }));
       const pulse = new Set();
       rows.forEach(r => { const n = nudgeKey(r.c, now); if (n && !nudged.has(n)) { nudged.add(n); pulse.add(r.c.id); } });
-      const k = rows.map(r => r.c.id + r.t + r.c.txt + marks(r.c) + (r.c.pri || '') + (r.c.queued ? 'q' : '')).join('|');
-      if (k === key && !pulse.size) return;
-      key = k;
-      el.replaceChildren(...rows.map(r => {
-        const d = document.createElement('div');
-        d.className = 'crew-call' + (r.go ? ' go' : r.soon ? ' soon' : '') + (r.c.wrap ? ' wrap' : '') // #124 WRAP-UP CALLS: bigger
-          + (r.c.pri === 'urgent' ? ' urgent' : '') + (pulse.has(r.c.id) ? ' nudge' : '');               // #127 URGENT, the nudge
-        const who = document.createElement('span'); who.className = 'who'; who.textContent = (r.c.pri === 'urgent' ? 'URGENT · ' : '') + (r.c.queued ? 'QUEUED · ' : '') + (r.c.from || 'CREW'); // #162: no panel linked yet
-        const what = document.createElement('b'); what.textContent = label(r.c);
-        const when = document.createElement('span'); when.className = 'when'; when.textContent = r.t;
-        d.append(who, what, when);
-        const m = marks(r.c);
-        if (m || (opt && opt.marks && r.c.goAt != null)) {
-          const line = document.createElement('span'); line.className = 'marks'; line.textContent = m;
-          if (opt && opt.marks && r.c.goAt != null && !r.c.done) {
-            [['SEEN', false], ['DONE', true]].forEach(([t, done]) => {
-              if (!done && r.c.seen) return;
-              const b = document.createElement('button'); b.type = 'button'; b.className = 'mini'; b.textContent = t;
-              b.addEventListener('click', ev => { ev.stopPropagation(); opt.mark(r.c, done); });
-              line.append(b);
-            });
-          }
-          d.append(line);
-        }
+      // #170 (code review): a row is built once per call and rebuilt only when what it says changes (text, SEEN /
+      // DONE, urgent, queued); each tick only its countdown text and go / soon change. Rebuilding every second (the
+      // countdown was in the key) dropped SEEN / DONE taps that landed mid-rebuild.
+      const keep = new Map();
+      const kids = rows.map(r => {
+        const id = String(r.c.id != null ? r.c.id : r.c.txt);
+        const sig = r.c.txt + '|' + (r.c.at || '') + '|' + marks(r.c) + '|' + (r.c.pri || '') + '|' + (r.c.queued ? 'q' : '') + '|' + (r.c.wrap ? 'w' : '') + '|' + (r.c.goAt != null) + '|' + (r.c.done ? 'd' : '') + (r.c.seen ? 's' : '');
+        let x = built.get(id);
+        if (!x || x.sig !== sig) x = { sig, d: row(r.c) };
+        keep.set(id, x);
+        const d = x.d, w = d.querySelector('.when');
+        if (w.textContent !== r.t) w.textContent = r.t;
+        d.classList.toggle('go', r.go);
+        d.classList.toggle('soon', !r.go && r.soon);
+        if (pulse.has(r.c.id)) { d.classList.remove('nudge'); void d.offsetWidth; d.classList.add('nudge'); } // #127 the nudge
         return d;
-      }));
+      });
+      built = keep;
+      if (kids.length !== el.children.length || kids.some((d, i) => el.children[i] !== d)) el.replaceChildren(...kids);
       el.hidden = !rows.length;
     }, 250);
   }

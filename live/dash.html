@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="settings.css"><!-- #114 SETTINGS · NIGHT PRESETS -->
 <link rel="stylesheet" href="calm.css"><!-- #145 CALM -->
 <link rel="stylesheet" href="lights.css"><!-- #119 LIGHTS -->
+<link rel="stylesheet" href="lightslisten.css"><!-- #169 LIGHTS LISTEN -->
 <link rel="stylesheet" href="requests.css"><!-- #122 ASK THE DJ -->
 </head>
 <body>
@@ -41,6 +42,7 @@
     <a href="#status" data-view="status" title="STATUS (key 5, / to GO TO)">STATUS</a>
     <a href="#help" data-view="help" aria-label="Help" title="HELP (key 6)"><span class="nav-l">HELP</span><span class="nav-s">?</span></a>
   </nav>
+  <button type="button" class="go-btn" id="goBtn" title="GO TO: find any setting (/)" aria-label="GO TO: find any setting">GO</button>
   <div class="link" id="link"></div>
 </header>
 
@@ -63,7 +65,7 @@
     <div class="roles" id="roles" role="tablist" aria-label="Who is watching">
       <button data-role="dj">DJ</button><button data-role="photo">PHOTO</button><button data-role="vj">VJ</button>
       <button data-role="lights">LIGHTS</button><button data-role="sound">SOUND</button><button data-role="tech">TECH</button>
-      <button data-role="manager">MANAGER</button><button data-role="host">HOST</button>
+      <button data-role="manager">MANAGER</button><button data-role="host">HOST</button><button data-role="fx">FX</button><button data-role="mine" title="MINE: your own NOW (EDIT it; HELP → BUILD MY DASH)">MINE</button>
       <button data-edit class="edit">EDIT</button>
     </div>
     <div id="nowEdit" class="now-edit" hidden></div>
@@ -439,6 +441,8 @@
     </form>
     <h2 class="local-only" data-k="lights">LIGHTS</h2><!-- #119, lights.js -->
     <div class="local-only showctl lights" id="lights"></div>
+    <h2 class="local-only" data-k="lights-listen">LIGHTS LISTEN</h2><!-- #169, lightslisten.js: reads the desk, never sends -->
+    <div class="local-only showctl ll" id="lightsListen"></div>
     <h2 data-k="screens">SCREENS</h2>
     <div class="buttons">
       <a class="btn" href="tv.html" target="_blank">TV MODE</a>
@@ -502,6 +506,8 @@
     <div class="note" id="backupNote">Venues, nights, played lists and the password in one file. Keep one on your phone.</div>
     <div class="note">BLACK BOX and LOGS: what the box saw, for after a night. <button type="button" class="q" data-tip aria-label="More">?</button></div>
     <div class="note tip" hidden>BACKUP + RECORDINGS adds the set recordings (big). RESTORE puts a backup back and restarts GHOST LINK. BLACK BOX is the night's record of everything that happened; LOGS are the program's own notes.</div>
+    <h2 class="local-only" data-k="nightdata">NIGHT DATA</h2><!-- #168, nightdata.js -->
+    <div class="local-only" id="nightData"></div>
     <h2 class="local-only" data-k="setup">SET UP THIS BOX</h2><!-- #136, firstrun.js -->
     <div class="local-only" id="setupBox"></div>
     <h2 class="local-only" data-k="account">YOUR ACCOUNT</h2><!-- #151, owner.js -->
@@ -527,7 +533,7 @@
 
 <section id="help" class="view help" hidden>
     <h2 id="go-display">DISPLAY (THIS PHONE)</h2>
-    <div class="buttons"><button type="button" data-tour>SHOW THE TOUR</button><button type="button" data-whatcan>WHAT CAN IT DO?</button><button type="button" data-fun>GHOST MOODS: ON</button><button type="button" data-roam>GHOST: GOES TO THE DECKS</button><button type="button" data-gsize>GHOST SIZE: M</button><button type="button" data-rips>GHOST SMELLS RIPS: OFF</button></div>
+    <div class="buttons"><button type="button" data-tour>SHOW THE TOUR</button><button type="button" data-build-dash>BUILD MY DASH</button><button type="button" data-whatcan>WHAT CAN IT DO?</button><button type="button" data-fun>GHOST MOODS: ON</button><button type="button" data-roam>GHOST: GOES TO THE DECKS</button><button type="button" data-gsize>GHOST SIZE: M</button><button type="button" data-rips>GHOST SMELLS RIPS: OFF</button></div>
     <div class="buttons" id="themeBtns">
       <button data-theme-set="night">NIGHT</button><button data-theme-set="dim">DIM BOOTH</button><button data-theme-set="day">DAYLIGHT</button>
     </div>
@@ -542,8 +548,8 @@
       <dt>STATUS &rarr; TONIGHT</dt><dd>NIGHTS (plan a lineup, set notes after a name, SET TIMES FROM A SHEET), NIGHT SAFETY (SHOW STOP, HOLD, CURFEW LADDER, DOOR COUNT, WEATHER).</dd>
       <dt>STATUS &rarr; THIS VENUE</dt><dd>VENUE (+ MUSIC AT THIS VENUE), WI-FI.</dd>
       <dt>STATUS &rarr; WHO SEES WHAT</dt><dd>SCREENS (TV mode, stream overlay, crew screen, stage clock, next up, song page, sticker), SONG ID FOR THE CROWD, ASK THE DJ, WANTLIST, SHARE, WATCH FROM HOME.</dd>
-      <dt>STATUS &rarr; THE BOX</dt><dd>CONTROLS (rejoin, listen only, restart, shut down), BACKUP (+ black box, logs), UPDATES (check, install, from a file, go back), SET UP THIS BOX, BOX DETAILS, TOOLS (demo, tour, arcade, test run).</dd>
-      <dt>STATUS &rarr; MORE</dt><dd>Folded until you open it (GO TO finds everything in it): LIGHTS, SHOW CONTROL (Link, MIDI clock, Resolume, grandMA3, QLab, VISUALS LINK), OSC OUT, DECK CONTROLS (stop all, AUTO-STOP at music off), ANNOUNCEMENTS, API KEYS, HARD STOP HUB (once HARD STOP has been seen), ROOMS, HAND OVER. Its line says which are ON.</dd>
+      <dt>STATUS &rarr; THE BOX</dt><dd>CONTROLS (rejoin, listen only, restart, shut down), BACKUP (+ black box, logs), NIGHT DATA (what the box keeps from each night; KEEP ON THE BOX or SHARE NUMBERS WITH THE TEAM), UPDATES (check, install, from a file, go back), SET UP THIS BOX, BOX DETAILS, TOOLS (demo, tour, arcade, test run).</dd>
+      <dt>STATUS &rarr; MORE</dt><dd>Folded until you open it (GO TO finds everything in it): LIGHTS, LIGHTS LISTEN, SHOW CONTROL (Link, MIDI clock, Resolume, grandMA3, QLab, VISUALS LINK), OSC OUT, DECK CONTROLS (stop all, AUTO-STOP at music off), ANNOUNCEMENTS, API KEYS, HARD STOP HUB (once HARD STOP has been seen), ROOMS, HAND OVER. Its line says which are ON.</dd>
       <dt>NETWORK</dt><dd>Devices, MIXER (USB MIDI), SOUND IN + SET RECORDINGS, EVENTS.</dd>
       <dt>Keys (laptop)</dt><dd>1-6 or &larr; &rarr; switch tabs (on a phone: swipe the page sideways), / opens GO TO, Esc closes it, R = READY FOR TONIGHT, P = plan tonight. The page opens on the tab you used last.</dd>
       <dt>Links</dt><dd>Add a place to the address to open it: #status/venue, #status/wifi, #network/sound, #now/vj.</dd>
@@ -636,6 +642,7 @@
 <script src="showctl.js"></script>
 <script src="visuals.js"></script>
 <script src="lights.js"></script><!-- #119 LIGHTS, own file -->
+<script src="lightslisten.js"></script><!-- #169 LIGHTS LISTEN, own file -->
 <script src="demo.js"></script>
 <script src="tour.js"></script>
 <script src="insights.js"></script>
@@ -675,6 +682,7 @@
 <script src="nodecks.js"></script><!-- NO DECKS NIGHT + VENUE FROM WI-FI (#160), own file -->
 <script src="sell.js"></script><!-- GET READY TO SELL (#112), own file -->
 <script src="owner.js"></script><!-- OWNERSHIP: YOUR ACCOUNT, KEEP IT (#151), own file -->
+<script src="nightdata.js"></script><!-- NIGHT DATA (#168), own file -->
 <script src="firstrun.js"></script><!-- FIRST RUN (#136), own file -->
 <script src="settings.js"></script><!-- SETTINGS · NIGHT PRESETS (#114), own file -->
 <script src="onstream.js"></script><!-- ON STREAM (#120): HIDE in PLAYED while HIDE IDS is on, own file -->
@@ -686,6 +694,7 @@
 <script src="moments.js"></script><script>Moments.start('dash');</script><script src="cues.js"></script><script>Cues.start('dash');</script><!-- #163 CUES: CO2 IN 4 - CONFIRMED, own file --><script src="whatcan.js"></script><script src="hsonly.js"></script><script src="milestones.js"></script><!-- #146 MILESTONES: one quiet line, owner only, once --><script src="lines.js"></script><!-- #135 MOMENTS + THE LINE RULE (at most 2 lines in the corner window), own files -->
 <script src="watchscope.js"></script><!-- #156 WATCH FROM HOME: OLDER NIGHTS, own file -->
 <script src="address.js"></script><script src="hsapp.js"></script><script src="tonight.js"></script><!-- #162 OPEN IT: addresses, USE IN THE HARD STOP APP, TONIGHT ISN'T SET UP (own files) -->
+<script src="mydash.js"></script><!-- #170 MY DASH: pins, MINE's action blocks, own file -->
 <script src="calm.js"></script><!-- #145 CALM: STATUS order + MORE, ALL SETTINGS sections, NOW hides empty blocks; last, own file -->
 <div id="offScreen" class="off-screen" hidden><pre class="ghost asleep">  .--.
  / -- \

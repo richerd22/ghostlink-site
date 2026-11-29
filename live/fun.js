@@ -187,15 +187,9 @@ const Fun = (() => {
     // until Nov 21 he stayed home there: that's why GOES TO THE DECKS never showed in a small STACKED window (a club
     // Nov 20, switched on all night). #90: he sits in the top-left corner of the master deck's waveform, the part
     // already played (the playhead is in the middle), sized to about half its height. Under 16 px: he stays home.
-    if (row && FIT.on) {
-      const cv = row.querySelector('canvas');
-      if (row.hidden || !row.offsetParent || !cv) return null;
-      const c = cv.getBoundingClientRect();
-      if (c.height < 16) return null;
-      const fit = Math.max(0.3, Math.min(1, c.height * .55 / (40 * SIZES[size])));
-      if (Math.abs(fit - roverFit) > 0.02) { roverFit = fit; applySize(); }
-      return { left: c.left + scrollX + 1, top: c.top + scrollY };
-    }
+    // a club, Nov 28 ("little ghost over waveform"): the played half is where the DJ checks phase, loops and cues while
+    // beatmatching. In FIT he stays home again; the corner of the window is his.
+    if (row && FIT.on) { if (roverFit !== 1) { roverFit = 1; applySize(); } return null; }
     if (row && !row.hidden && row.offsetParent) { // STACKED with its waveform row showing
       // Bottom right of its row, sitting on the status line under the waveform. a club Nov 8 (small desktop window):
       // at the top right it covered the waveform. In a short row it shrinks so it overlaps the waveform by <= 8 px.

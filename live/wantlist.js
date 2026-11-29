@@ -130,6 +130,8 @@ const Wantlist = (() => {
     if (!add(d)) return;
     label(b, d);
     b.classList.remove('go-flash'); void b.offsetWidth; b.classList.add('go-flash');
+    // a club, Nov 28 ("WANT stays highlighted after you hit it"): the flash ends, like GO TO's.
+    clearTimeout(b._flash); b._flash = setTimeout(() => { b.classList.remove('go-flash'); b.blur(); }, 1800);
   }
   const nowBtn = $('wantNow');
   if (nowBtn) nowBtn.addEventListener('click', () => tap(nowBtn, focusDeck()));

@@ -178,7 +178,11 @@ const RecNight = (() => {
   /** The REC sheet (tap the pill / the NOW line): who, how long, what, STOP, CHANGE. */
   function sheet() {
     const r = recNow(), a = audio() || {};
-    if (!r) { if (a.recordOn) { const c = shell('● RECORD IS ARMED'); c.appendChild(el('p', null, 'It starts by itself when the music does.')); closeRow(c, true); } return; }
+    if (!r) {
+      if (a.recordOn) { const c = shell('● RECORD IS ARMED'); c.appendChild(el('p', null, 'It starts by itself when the music does.')); closeRow(c, true); }
+      else if (a.card) choose(); // a club, Nov 28 ("Recording ... such a pain"): the header ● REC starts one from any tab
+      return;
+    }
     const card = shell('● RECORDING');
     const info = el('p');
     const lines = () => {

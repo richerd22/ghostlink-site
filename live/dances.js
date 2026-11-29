@@ -138,6 +138,24 @@ const Dance = (() => {
     ['rocket', 'high', [0, 999], [{ sy: 0.92, y: 1 }, { sy: 0.92, y: 1 }, { sy: 1.08, y: -6, back: 1 }, {}]],
     ['fist pump', 'high', [0, 999], [{ b: 'pt', y: -2, back: 1 }, { b: 'low' }, { b: 'pt', y: -2, back: 1 }, { b: 'low' }]],
     ['wild one', 'high', [125, 999], [{ r: -6, b: 'hr', h: 'r' }, { r: 6, b: 'hl', h: 'l' }, { r: -6, y: -2, b: 'up' }, { r: 6, y: -2, b: 'up', m: 1 }]],
+    // Nov 28 fun round (Richard: "more dances, motions, whateva to keep things fresh"). Low first, then mid, then high,
+    // with a few for the half-time drops (dubstep / trap around 140-150: he dances on the half beat up there anyway).
+    ['stargazer', 'low', [0, 999], [{ b: 'pt', r: -4, y: -1 }, { b: 'pt', r: -4 }, {}, { y: 1, back: 1 }]],
+    ['pendulum', 'low', [0, 126], [{ r: -7, x: -2 }, { r: -3, x: -1 }, { r: 7, x: 2 }, { r: 3, x: 1 }]],
+    ['snooze', 'low', [0, 999], [{ y: 1, sy: 0.97 }, { y: 1, sy: 0.97 }, { y: -1, sy: 1.03 }, {}]],
+    ['sway and sing', 'low', [0, 999], [{ r: -3, b: 'sing' }, { r: -3 }, { r: 3, b: 'sing' }, { r: 3 }]],
+    ['two hand wave', 'mid', [0, 999], [{ b: 'up' }, { b: 'up', m: 1 }, { b: 'out' }, { b: 'out', m: 1 }]],
+    ['side shuffle', 'mid', [0, 999], [{ x: 2, h: 'r' }, { x: 4, h: 'n' }, { x: 2, h: 'l', m: 1 }, { h: 'n', m: 1 }]],
+    ['butterfly', 'mid', [0, 999], [{ sx: 1.05, h: 'b' }, { sx: 0.96 }, { sx: 1.05, h: 'b' }, { sx: 0.96, h: 'f' }]],
+    ['the sprinkle', 'mid', [0, 999], [{ b: 'wig', x: -1 }, { b: 'wig', x: 1 }, { b: 'low', x: -1 }, { b: 'low', x: 1 }]],
+    ['build up', 'mid', [0, 999], [{ sy: 0.98 }, { sy: 1.0, y: -1 }, { sy: 1.02, y: -2 }, { sy: 1.04, y: -3, back: 1 }]],
+    ['bass face', 'high', [0, 999], [{ b: 'shout', sy: 0.94, y: 1 }, { b: 'shout', sy: 0.94, y: 1 }, {}, { y: -2, back: 1 }]],
+    ['half time stomp', 'high', [135, 999], [{ sy: 0.88, y: 2, h: 'b', snap: 1 }, {}, {}, { y: -3, back: 1 }]],
+    ['wub wub', 'high', [130, 999], [{ sx: 1.08, sy: 0.93 }, { sx: 0.94, sy: 1.06 }, { sx: 1.08, sy: 0.93 }, { sx: 0.94, sy: 1.06 }]],
+    ['headbang double', 'high', [125, 999], [{ r: 8, y: 1 }, { r: 0, y: -1 }, { r: 8, y: 1 }, { r: 0, y: -1, b: 'pt' }]],
+    ['lights up', 'high', [0, 999], [{ b: 'star', y: -3 }, { b: 'up', y: -3 }, { b: 'star', m: 1, y: -3 }, { b: 'up', m: 1, y: -3 }]],
+    ['confetti', 'high', [0, 999], [{ b: 'wig', y: -4, back: 1 }, { b: 'up', m: 1 }, { b: 'wig', m: 1, y: -4, back: 1 }, { b: 'up' }]],
+    ['mosh', 'high', [140, 999], [{ x: -3, r: -6, snap: 1 }, { x: 3, r: 6, snap: 1 }, { x: -2, r: -4, y: -2, snap: 1 }, { x: 2, r: 4, y: -2, snap: 1 }]],
     ['knees up', 'high', [0, 999], [{ h: 'k', y: -2 }, {}, { h: 'j', y: -2 }, {}]],
     ['drop stomp', 'high', [0, 999], [{ sy: 0.88, y: 2, h: 'b', snap: 1 }, {}, { sy: 0.88, y: 2, h: 'b', snap: 1 }, {}]],
     ['half time', 'high', [140, 999], [{ y: 1, sy: 0.95 }, {}, { y: -3, b: 'up', back: 1 }, {}]],
@@ -153,6 +171,11 @@ const Dance = (() => {
     ['look around', [{ x: -2 }, { x: 2, m: 1 }, { m: 1 }, {}]],
     ['drum roll', [{ y: -1, back: 1 }, { y: -1, back: 1 }, { y: -2, back: 1 }, { y: -3, back: 1 }]],
     ['here we go', [{ b: 'pt', y: -2 }, { b: 'pt', y: -2 }, { b: 'up', y: -3, back: 1 }, {}]],
+    // Nov 28
+    ['wind up', [{ r: -4 }, { r: -6 }, { r: -8 }, { r: 0, y: -4, back: 1 }]],
+    ['boo!', [{ b: 'shout', sx: 1.08, sy: 1.08, y: -2 }, { b: 'shout', sx: 1.08, sy: 1.08 }, {}, {}]],
+    ['tumble in', [{ r: 8, x: -3 }, { r: -8, x: 3, m: 1, y: -2 }, { r: 4 }, {}]],
+    ['peekaboo', [{ x: 3, sx: 0.5 }, { x: 0 }, { x: -3, sx: 0.5, m: 1 }, {}]],
   ].map(([name, poses]) => ({ name, tiers: ['enter'], bpm: [0, 999], poses, flourish: true }));
   const ALL = MOVES.concat(FLOURISHES);
 
@@ -211,7 +234,7 @@ const Dance = (() => {
       let ok = bag.filter(k => !recent.includes(k));
       if (!ok.length) ok = bag;
       // the longer since he last did it, the likelier (never done = as if 200 picks ago)
-      const w = ok.map(k => { const age = Math.min(200, k in st.last ? st.n - st.last[k] : 200); return age * age + 1; });
+      const w = ok.map(k => { const age = Math.min(200, k in st.last ? st.n - st.last[k] : 200); return age * age * age + 1; }); // cubed (Nov 28): with ~110 moves the long-unseen ones still come first
       let r = rand() * w.reduce((a, b) => a + b, 0), i = 0;
       while (i < ok.length - 1 && (r -= w[i]) >= 0) i++;
       const m = ok[i];
