@@ -1,6 +1,6 @@
 'use strict';
 // #184: "SET 2" reads as an unnamed set, never as a DJ (djnames.js; var: several of the dashboard's files say this)
-var djShow = d => typeof DjNames !== 'undefined' ? DjNames.show(d) : (d || 'NO DJ SET');
+var djShow = d => typeof DjNames !== 'undefined' ? DjNames.show(d) : (d || 'NO NAME YET');
 
 // END OF NIGHT (#82): one card per night: tracks, hours, DJs, BPM range, the night's BOX RECORDS and TRANSITIONS
 // highlights, and whether the HARD STOP cutoff was kept (how many seconds before MUSIC OFF the music stopped).

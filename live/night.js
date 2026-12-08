@@ -1,6 +1,7 @@
 'use strict';
 // #184: "SET 2" reads as an unnamed set, never as a DJ (djnames.js; var: several of the dashboard's files say this)
-var djShow = d => typeof DjNames !== 'undefined' ? DjNames.show(d) : (d || 'NO DJ SET');
+var djBare = d => typeof DjNames !== 'undefined' ? DjNames.bare(d) : (d || 'NO NAME YET');
+var djShow = d => typeof DjNames !== 'undefined' ? DjNames.show(d) : (d || 'NO NAME YET');
 
 // AFTER THE NIGHT (#125): night.html. The NIGHT REPORT (planned vs actual per DJ when there was a plan, the music, what
 // the box went through, the recordings), the NIGHT LOG with CSV / text, and for the owner the ROYALTY SETLIST.
@@ -202,7 +203,7 @@ const NightPage = (() => {
     for (const d of (ro && ro.djs) || []) out.push([djShow(d.dj) + ' (' + d.tracks + (d.sets > 1 ? ', ' + d.sets + ' sets' : '') + ')', d.dj]);
     const sets = (ro && ro.sets) || [];
     if (sets.length > 1) for (const s of sets)
-      out.push(['SET ' + s.n + ' · ' + (s.n > 1 ? djShow(s.from) + ' → ' : '') + djShow(s.dj) + ' · ' + hhmm(s.start) + ' (' + s.tracks + ')', 'set:' + s.n]);
+      out.push(['SET ' + s.n + ' · ' + (s.n > 1 ? djBare(s.from) + ' → ' : '') + djBare(s.dj) + ' · ' + hhmm(s.start) + ' (' + s.tracks + ')', 'set:' + s.n]);
     return out;
   }
 

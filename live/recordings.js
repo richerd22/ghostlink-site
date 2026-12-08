@@ -32,7 +32,10 @@ const Recordings = (() => {
   const ctl = $('sndCtl');
   const lvl = document.createElement('div'); lvl.className = 'note'; lvl.id = 'recLvl'; lvl.hidden = true;
   const room = document.createElement('div'); room.className = 'note'; room.id = 'recRoom'; room.hidden = true;
+  // #186: the clipped count while it records, and one plain line on where to feed the card from
+  const clipLine = document.createElement('div'); clipLine.className = 'note'; clipLine.id = 'recClips'; clipLine.hidden = true;
   ctl.insertAdjacentElement('afterend', room);
+  ctl.insertAdjacentElement('afterend', clipLine);
   ctl.insertAdjacentElement('afterend', lvl);
   const opts = document.createElement('label'); opts.className = 'rec-opts'; opts.hidden = true;
   const trimBox = document.createElement('input'); trimBox.type = 'checkbox';
@@ -53,6 +56,20 @@ const Recordings = (() => {
   const mb = b => b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.round(b / 1e6) + ' MB';
   const when = ms => { const d = new Date(ms); return d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
 
+  const ADVICE = "Best feed for the sound card: the mixer's REC OUT (it does not follow the master knob), not MASTER. No REC OUT? Add an inline attenuator on the cable.";
+  /** #186: "CLIPPED 1,204× so far · 38 in the last minute. <advice>", or '' with no clips. */
+  function clipText(r) {
+    if (!r || !r.clips) return '';
+    return 'CLIPPED ' + Number(r.clips).toLocaleString('en-US') + '× so far' + (r.clipsMin ? ' · ' + r.clipsMin + ' in the last minute' : '') + '. ' + (r.advice || ADVICE);
+  }
+  /** #186: a saved recording's clipped count in words: a few clips are nothing; a lot is worth saying. */
+  function clippedSay(f) {
+    const n = Number(f.clips) || 0;
+    if (!n) return '';
+    const perMin = f.lengthMs > 60000 ? n / (f.lengthMs / 60000) : n;
+    return 'CLIPPED ' + n.toLocaleString('en-US') + '×' + (perMin >= 4 ? ' · TOO HOT MOST OF THE WAY' : perMin >= 1 ? ' · HOT IN PLACES' : '');
+  }
+
   /** The recording card: level words + room left. */
   function render() {
     const a = S.status && S.status.audio, r = a && a.recording;
@@ -60,6 +77,9 @@ const Recordings = (() => {
     // #161: the box's words name the jack picked in SET UP SOUND IN (levelSay); an older box: the neutral words
     if (r && r.level) lvl.textContent = r.levelSay || (r.level === 'hot' ? 'TOO HOT: turn the output GHOST LINK is plugged into down a little. The recording is hitting the top' + (r.clips ? ' (' + r.clips + ' clips so far).' : '.')
       : 'TOO QUIET: turn the output GHOST LINK is plugged into up. The loud parts should sit around -12 dB on the meter.');
+    const ct = clipText(r);
+    clipLine.hidden = !ct;
+    if (clipLine.textContent !== ct) clipLine.textContent = ct;
     const mins = r && r.roomMins != null ? r.roomMins : roomNow && roomNow.mins;
     room.hidden = !(a && a.card) || mins == null;
     if (mins != null) {
@@ -119,7 +139,7 @@ const Recordings = (() => {
       // #159 THE TRIM EDITOR + EXPORTS (WAV / AIFF / FLAC / MP3 / M4A, a set or the whole night): its own page
       const ed = el('a', 'btn mini', 'TRIM · SPLIT · EXPORT'); ed.href = 'recedit.html?name=' + n;
       more.appendChild(ed);
-      if (f.clips) more.appendChild(el('small', f.levelWarn && f.levelWarn.includes('hot') ? 'warn' : '', 'CLIPPED ' + f.clips + '×'));
+      if (f.clips) { const cs = el('small', f.levelWarn && f.levelWarn.includes('hot') ? 'warn' : '', clippedSay(f)); cs.title = ADVICE; more.appendChild(cs); }
       else if (f.levelWarn && f.levelWarn.includes('quiet')) more.appendChild(el('small', 'warn', 'RECORDED QUIET'));
       if (s.state === 'failed' && s.error) more.appendChild(el('small', 'warn', s.error));
       if (s.state === 'ready' && t && s.trimSecs) more.appendChild(el('small', null, s.trimSecs + ' s of quiet trimmed'));
@@ -250,5 +270,5 @@ const Recordings = (() => {
     orig.apply(this, arguments);
     try { render(); } catch (e) { console.warn('recordings', e); }
   };
-  return { decorate, render };
+  return { decorate, render, clipText, clippedSay };
 })();

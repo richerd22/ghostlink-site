@@ -872,7 +872,7 @@ function frameNow() {
       rs('.ad-b', x.effectiveBpm ? glBpmText(x.effectiveBpm) : '');
       const c = rq('.ad-w'), w = S.waves[x.player];
       if (loaded && w && w.key === x.trackKey && c.clientWidth) drawOverview(c, w, p, x);
-      else if (c.width) { c.getContext('2d').clearRect(0, 0, c.width, c.height); }
+      else if (c.width && c._ov) { c.getContext('2d').clearRect(0, 0, c.width, c.height); c._ov = null; } // #187: once, and the next track draws in full
     });
   }
   if (q('.n-drop') || q('.n-dropbars')) {
@@ -900,7 +900,7 @@ function frameNight(q, set, setH) {
   const s = S.status, L = S.live;
   if (q('.n-set')) {
     const on = onNow();
-    set('.n-set', on ? (on.dj || 'NO DJ SET') : ((s && s.dj) || 'NO PLAN TONIGHT'));
+    set('.n-set', on ? (on.dj || 'NO NAME YET') : ((s && s.dj) || 'NO PLAN TONIGHT'));
     const parts = [];
     const leftSay = on ? OnNow.leftSay({ over: on.over, leftMs: on.left }, x => minsLeft(OnNow.mins(x) * 60000) + ' LEFT') : ''; // #178: OVER past the set's end
     if (leftSay) parts.push(leftSay);
@@ -937,7 +937,7 @@ function frameNight(q, set, setH) {
     const be = s && s.byEarTonight && s.byEar ? s.byEar : null;
     const st = be ? [['BY EAR', be.hours], ['SINCE', be.from ? clock(be.from) : '--'], ['AVG BPM', be.avgBpm != null ? '~' + Math.round(be.avgBpm) : '--'], ['DROPS', be.drops || 0]]
       : [['TRACKS', played.length], ['DJS', n.djs != null ? n.djs : djs], ['SINCE', played[0] ? clock(played[0].at) : '--'], ['PEAK BPM', peak ? peak.toFixed(1) : '--']];
-    if (!be && L && L.set && L.set.dj) st.push(['THIS SET', (L.set.tracks || 0) + (L.set.trend ? ' · ' + L.set.trend : '')]);
+    if (!be && L && L.set && L.set.dj && !L.set.byEar) st.push(['THIS SET', (L.set.tracks || 0) + (L.set.trend ? ' · ' + L.set.trend : '')]);
     setH('.n-stats', st.map(([k, v]) => `<span><small>${k}</small><b>${esc(String(v))}</b></span>`).join(''));
   }
   if (q('.n-lineup')) {
@@ -1101,7 +1101,7 @@ function renderPlayed() {
   const list = playedList();
   // #184: a set the box only numbered is not a name: "SET 2 · NO NAME YET" (djnames.js is the one definition)
   const djOn = S.status && S.status.dj;
-  $('djNow').textContent = !djOn ? 'not set' : DjNames.isPerson(djOn) ? djOn : DjNames.label(djOn, 0);
+  $('djNow').textContent = !djOn ? 'NOT SET' : DjNames.isPerson(djOn) ? djOn : DjNames.label(djOn, 0);
   renderSetHint();
   $('djForm').hidden = !!viewNight;
   // Newest first, with a heading wherever the DJ changes (only once a lineup is in use).
@@ -1331,7 +1331,8 @@ function renderStatus() {
   const s = S.status;
   if (!s) return;
   renderControls(s);
-  setHTML($('problems'), s.problems.map(p => `<li><b>${esc(p.title)}</b>${esc(p.fix)}</li>`).join(''));
+  // #186: notes are quiet rows under the problems (not faults: no warning colour, never the line at the top)
+  setHTML($('problems'), s.problems.map(p => `<li><b>${esc(p.title)}</b>${esc(p.fix)}</li>`).join('') + (s.notes || []).map(p => `<li class="quiet"><b>${esc(p.title)}</b>${esc(p.fix)}</li>`).join(''));
   if ($('status').hidden) return; // the rest only matters on screen; showView calls this when STATUS opens
   renderBoothCheck(s);
   const gc = (s.gearCare || []).slice();
@@ -2503,14 +2504,14 @@ function clearStack(p) {
   if (!row) return;
   const c = row.querySelector('canvas'), st = row.querySelector('.st');
   if (c.width) { const [g, W, H] = fit(c); g.clearRect(0, 0, W, H); }
-  c._wait = null; c._ov = null;
+  c._wait = null; c._ov = null; c._dt = null; // #187: the next waveform frame draws in full
   st.querySelectorAll('span').forEach(s => { s._h = undefined; if (s.textContent) s.textContent = ''; });
   row.classList.remove('air', 'loop');
 }
 /** A row whose deck has no waveform (yet): blank once, not every frame. */
 function blankStack(c) {
   if (!c || c._blank) return;
-  c._blank = true; c._wait = null; c._ov = null;
+  c._blank = true; c._wait = null; c._ov = null; c._dt = null; // #187: the next waveform frame draws in full
   if (c.width) { const [g, W, H] = fit(c); g.clearRect(0, 0, W, H); }
 }
 

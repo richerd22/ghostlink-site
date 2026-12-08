@@ -170,6 +170,18 @@ const Themes = (() => {
     return { id: got.id, custom: got.custom, accent, from, key };
   }
 
+  /**
+   * LIVE GRADIENT's strength for this window (#185): the link (?live=bold, never saved), else this phone's pick, else
+   * SOFT (how it shipped). Pure. Only the built-in LIVE GRADIENT has strengths; a theme of your own made from it is SOFT.
+   */
+  const LIVE = ['soft', 'medium', 'bold'];
+  function liveLevel(q, mine) {
+    let m = null;
+    try { m = /[?&]live=([A-Za-z]{1,8})(?:&|#|$)/.exec(q || ''); } catch (e) {}
+    const a = m ? m[1].toLowerCase() : null;
+    return LIVE.includes(a) ? a : LIVE.includes(mine) ? mine : 'soft';
+  }
+
   /** The custom properties a resolved theme puts on <html> (empty for a plain built-in). Pure. */
   function vars(r) {
     const v = {};
@@ -187,7 +199,7 @@ const Themes = (() => {
   /** The background a resolved theme ends up with (for the phone's status bar and the light rules). Pure. */
   const bgOf = r => r.custom ? r.custom.colors.bg : BY[r.id].colors.bg;
 
-  if (typeof document === 'undefined') return { LIST, BY, KEYS, lum, contrast, mix, inkOn, hue, check, clean, cleanName, cleanLook, exportText, resolve, vars, bgOf, AIR, WARN, MAX_MINE };
+  if (typeof document === 'undefined') return { LIST, BY, KEYS, LIVE, liveLevel, lum, contrast, mix, inkOn, hue, check, clean, cleanName, cleanLook, exportText, resolve, vars, bgOf, AIR, WARN, MAX_MINE };
 
   // ---------- the page ----------
   const root = document.documentElement;
@@ -207,6 +219,8 @@ const Themes = (() => {
     const r = preview || resolve({ q: location.search, mine: ls('theme'), mineAccent: ls('accent'), look, own });
     cur = r;
     if (root.dataset.theme !== r.id) root.dataset.theme = r.id;
+    const lv = r.id === 'live' && !r.custom ? liveLevel(location.search, ls('liveStrength')) : 'soft';
+    if (lv === 'soft') delete root.dataset.live; else if (root.dataset.live !== lv) root.dataset.live = lv;
     const v = vars(r);
     for (const k of SET) { if (v[k]) root.style.setProperty(k, v[k]); else root.style.removeProperty(k); }
     const bg = bgOf(r), light = lum(bg) > 0.4 && r.id !== 'day'; // DAYLIGHT keeps its own shipped rules
@@ -238,6 +252,8 @@ const Themes = (() => {
   const reapply = () => { try { if (typeof applyDisplay === 'function') applyDisplay(); else apply(); } catch (e) {} };
   /** This phone's pick: a theme id, or null = follow the box. */
   function pick(id) { ls('theme', id); preview = null; reapply(); }
+  /** LIVE GRADIENT's strength on this phone: 'soft' | 'medium' | 'bold'. */
+  function pickLive(lv) { ls('liveStrength', LIVE.includes(lv) && lv !== 'soft' ? lv : null); reapply(); }
   /** This phone's accent (#rrggbb), or null = the theme's own. */
   function pickAccent(h) { ls('accent', h && HEX.test(h) ? h : null); reapply(); }
   /** A look to try without saving (the editor): a custom theme object, or null to stop. */
@@ -257,8 +273,10 @@ const Themes = (() => {
   function dropOwn(id) { loadOwn(); own = own.filter(t => t.id !== id); ls('glThemes', JSON.stringify(own)); if (ls('theme') === id) ls('theme', null); reapply(); }
 
   return {
-    LIST, BY, KEYS, lum, contrast, mix, inkOn, hue, check, clean, cleanName, cleanLook, exportText, resolve, vars, bgOf, AIR, WARN, MAX_MINE,
-    apply, refresh, pick, pickAccent, tryOn, saveOwn, dropOwn,
+    LIST, BY, KEYS, LIVE, liveLevel, lum, contrast, mix, inkOn, hue, check, clean, cleanName, cleanLook, exportText, resolve, vars, bgOf, AIR, WARN, MAX_MINE,
+    apply, refresh, pick, pickAccent, pickLive, tryOn, saveOwn, dropOwn,
+    /** LIVE GRADIENT's strength as this window wears it. */
+    live: () => root.dataset.live || 'soft',
     get look() { return look; }, get own() { return own.slice(); }, get current() { return cur; },
     /** The owner's size for the box when this phone never picked one (app.js asks). */
     size: () => look.size,

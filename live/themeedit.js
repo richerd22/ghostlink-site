@@ -28,7 +28,7 @@
   async function whoAmI() { try { const a = await (await fetch('/api/auth', { cache: 'no-store' })).json(); owner = !!(a && a.unlocked && a.owner !== false && !a.crew); } catch (e) { owner = false; } }
 
   // ---------- the cards ----------
-  const grid = mk('div', 'th-grid'), ownGrid = mk('div', 'th-grid'), boxRow = mk('div', 'th-row'), accRow = mk('div', 'th-row');
+  const grid = mk('div', 'th-grid'), ownGrid = mk('div', 'th-grid'), boxRow = mk('div', 'th-row'), accRow = mk('div', 'th-row'), liveRow = mk('div', 'th-row th-live');
   function card(id, name, sayText, colors, on) {
     const b = mk('button', 'th-card' + (on ? ' on' : '')); b.type = 'button'; b.dataset.themePick = id;
     const sw = mk('i'); sw.style.background = colors.bg; sw.style.setProperty('--sw-fg', colors.fg); sw.style.setProperty('--sw-accent', colors.accent === colors.fg ? colors.grey : colors.accent);
@@ -56,6 +56,18 @@
       tell(x.ok ? 'Every phone that has not picked its own now opens in this theme.' : 'Not saved: ' + why(x.r, x.j), !x.ok);
       if (x.ok) Themes.refresh(true).then(render);
     }));
+    // LIVE GRADIENT's strength (#185): only while that theme is on; this phone only
+    liveRow.textContent = '';
+    liveRow.hidden = !(cur.key === 'live' && Themes.pickLive);
+    if (!liveRow.hidden) {
+      const lv = Themes.live(), linked = /[?&]live=/.test(location.search);
+      liveRow.append(mk('label', '', 'HOW STRONG'));
+      for (const [id, name] of [['soft', 'SOFT'], ['medium', 'MEDIUM'], ['bold', 'BOLD']]) {
+        const b = btn(name, () => { Themes.pickLive(id); tell(linked ? 'This window\'s link sets the strength. Your pick is kept for later.' : id === 'soft' ? 'SOFT: the quiet one.' : id === 'medium' ? 'MEDIUM: more colour, still dark.' : 'BOLD: as much colour as stays readable.'); render(); });
+        b.classList.toggle('on', lv === id); b.setAttribute('aria-pressed', lv === id ? 'true' : 'false'); b.dataset.liveSet = id;
+        liveRow.append(b);
+      }
+    }
     // the accent alone
     accRow.textContent = '';
     const acc = (() => { try { return localStorage.getItem('accent'); } catch (e) { return null; } })();
@@ -188,7 +200,7 @@
   // ---------- the panel ----------
   function build() {
     if (built) return; built = true;
-    panel.append(mk('p', 'th-h', 'THEMES (THIS PHONE)'), grid, ownGrid, boxRow, accRow);
+    panel.append(mk('p', 'th-h', 'THEMES (THIS PHONE)'), grid, ownGrid, liveRow, boxRow, accRow);
     const r = mk('div', 'buttons'); r.append(btn('MAKE YOUR OWN', () => openEdit(null)));
     panel.append(r, say, edit);
   }

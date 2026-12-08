@@ -302,13 +302,14 @@ window.GLBoot = (function () {
     </details>
     <p class="small" id="tlPrivate" hidden>The DJ hasn't shared tonight's tracklist. The decks are live above.</p>
     <form class="lineup" id="djForm">
-      <small>ON THE DECKS</small><b id="djNow">not set</b>
+      <small>ON THE DECKS</small><b id="djNow">NOT SET</b>
       <input id="djName" placeholder="Next DJ" aria-label="Next DJ" maxlength="60" autocomplete="off">
       <button type="submit">SET</button>
       <button type="button" id="djSuggest" class="mini" hidden title="The USB's own name: tap if that's the DJ"></button>
     </form>
     <details class="sticks" id="sticksBox" hidden><summary>USBS TONIGHT</summary><div id="sticksList"></div>
       <div class="note">Each USB that went on air tonight. Say whose it is once: next time it plays, GHOST LINK names the set by itself.</div></details>
+    <div class="local-only" id="morningAfter" hidden></div><!-- #186 MORNING AFTER: the last show night in a few honest numbers; the owner / crew code only -->
     <div class="who-played local-only" id="whoPlayed" hidden></div><!-- #184 WHO PLAYED: each set, the box's answer, one tap -->
     <div class="plan-now note" id="planNow"></div>
     <div class="settime-late local-only" id="lateBox" hidden></div><!-- #121 RUNNING LATE (GHOST LINK's own plan) -->
@@ -513,6 +514,7 @@ window.GLBoot = (function () {
         <div class="note" id="vmNote"></div>
       </form>
     </details>
+    <div class="learned" id="learned" hidden></div><!-- #187 learned.js: DROP TIMING HERE (MARK DROP taps) + SOUND HERE, one line each, RESET -->
     <h2 data-k="wifi">WI-FI</h2>
     <div class="buttons wifi" id="wifiModes">
       <button data-wifi="auto">AUTO</button>
@@ -727,7 +729,7 @@ window.GLBoot = (function () {
       <dt>Layout</dt><dd>DECKS &rarr; LAYOUT: tiles or stacked waveforms, decks across, waveform height, zoom and colour (full, blue, white), text size, what shows, remaining or elapsed time, dim decks not on air, which decks. COPY LINK TO THIS LAYOUT sends it to another phone or screen. Tap a waveform to zoom. Saved per phone. Bookmark ?layout=stack (or big, waves, compact) for a booth screen. STACKED in a small window: every deck fits, the one out loud is biggest, mixing and NEXT decks grow, empty ones are a thin line.</dd>
       <dt>Demo</dt><dd>STATUS &rarr; TOOLS &rarr; DEMO: made-up tracks on empty players to show someone the whole thing. Only on that phone. END DEMO at the top.</dd>
       <dt>Ghost moods</dt><dd>The ghost dances to the beat (calm in a breakdown, bigger on the drop, a new move every few bars), smiles at each new track, and tells you the night so far when you tap it. Keep tapping for a little lore. HELP &rarr; DISPLAY &rarr; GHOST MOODS to switch off; GHOST: GOES TO THE DECKS lets him leave the corner and sit on whichever deck is MASTER.</dd>
-      <dt>Themes</dt><dd>HELP &rarr; DISPLAY &rarr; THEMES: twelve looks, one that moves with the music (LIVE GRADIENT), or MAKE YOUR OWN. Only the paint changes: waveform colours, ON AIR red and warning amber stay the same. The owner can give each venue its own colour and logo in VENUE LOOK.</dd>
+      <dt>Themes</dt><dd>HELP &rarr; DISPLAY &rarr; THEMES: twelve looks, one that moves with the music (LIVE GRADIENT: SOFT, MEDIUM or BOLD), or MAKE YOUR OWN. Only the paint changes: waveform colours, ON AIR red and warning amber stay the same. The owner can give each venue its own colour and logo in VENUE LOOK.</dd>
       <dt>The piece</dt><dd>Every night draws itself as one picture: a stroke for each bar, a colour for each key. PLAYED &rarr; COPY &middot; SAVE &rarr; THE PIECE. Save it as a poster, or open EVERY NIGHT for the wall. No track names are in it.</dd>
       <dt>Characters</dt><dd>BOO is the house ghost. HELP &rarr; DISPLAY &rarr; CHARACTERS swaps him for one of the cast on this phone: CRATE, CAT, ECHO, MOTH, PILOT, SWITCH, FADER or BARS. Same faces, same dances, and none of them talk. The owner can set one for the box.</dd>
       <dt>Wantlist</dt><dd>Off until the owner turns it on (STATUS &rarr; WANTLIST). Then + WANT on NOW and DECKS saves the track playing to a list on your own phone (nothing goes to the DJ). PLAYED &rarr; WANTLIST: copy, share, search links.</dd>
@@ -824,11 +826,13 @@ window.GLBoot = (function () {
 <script src="sell.js"></script><!-- GET READY TO SELL (#112), own file -->
 <script src="owner.js"></script><!-- OWNERSHIP: YOUR ACCOUNT, KEEP IT (#151), own file -->
 <script src="nightdata.js"></script><!-- NIGHT DATA (#168), own file -->
+<script src="learned.js"></script><!-- #187 WHAT THE BOX HAS LEARNED HERE, own file -->
 <script src="firstrun.js"></script><!-- FIRST RUN (#136), own file -->
 <script src="settings.js"></script><!-- SETTINGS · NIGHT PRESETS (#114), own file -->
 <script src="onstream.js"></script><!-- ON STREAM (#120): HIDE in PLAYED while HIDE IDS is on, own file -->
 <script src="settime.js"></script><!-- SET TIME (#121), own file -->
-<script src="whoplayed.js"></script><!-- #184 WHO PLAYED: check the names the box worked out, own file -->
+<script src="whoplayed.js"></script>
+<script src="morning.js"></script><!-- #186 MORNING AFTER, own file --><!-- #184 WHO PLAYED: check the names the box worked out, own file -->
 <script src="apikeys.js"></script><script src="sheettimes.js"></script><!-- #126 API KEYS + SET TIMES FROM A SHEET, own files -->
 <script src="hub.js"></script><!-- HARD STOP HUB (#130), own file -->
 <script src="safety.js"></script><script>Safety.start('dash');</script><script src="safetyctl.js"></script><!-- NIGHT SAFETY (#127), own files -->

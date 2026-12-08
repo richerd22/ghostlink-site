@@ -296,8 +296,8 @@ const SetInsights = (() => {
   }
 
   // ---------- #154 RELATED TRACKS: what usually follows each track here ----------
-  /** #184: a set's label in words: a name, SOUNDCHECK, "SET 2 · NO NAME YET", or NO DJ SET. */
-  const djName = d => typeof DjNames !== 'undefined' ? DjNames.show(d) : (d && d.charAt(0) !== '(' ? d : 'NO DJ SET');
+  /** #184: a set's label in words: a name, SOUNDCHECK, "SET 2 · NO NAME YET", or NO NAME YET. */
+  const djName = d => typeof DjNames !== 'undefined' ? DjNames.show(d) : (d && d.charAt(0) !== '(' ? d : 'NO NAME YET');
   /** The DJ page for a name, or null for "no DJ set" and the names the box made up (SOUNDCHECK, NEXT DJ, SET 2). */
   function djLink(dj) {
     const d = String(dj || '').trim();

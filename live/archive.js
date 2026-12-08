@@ -95,6 +95,10 @@ const Archive = (() => {
       `<i style="--w:${Math.max(2, Math.round(x.count / top * 100))}%"></i><b>${x.count}</b></div>`).join('');
   };
 
+  /** #186: "34 soundcheck / practice tracks on file are in no number here." */
+  const leftLine = s => (s.tracks ? '' : 'No show tracks match. ') + s.notCounted + ' soundcheck / practice track' + (s.notCounted === 1 ? '' : 's') +
+    ' on file ' + (s.notCounted === 1 ? 'is' : 'are') + ' in no number here: the numbers count the show, like the boards.';
+
   function draw() {
     if (!data) return;
     facets();
@@ -104,6 +108,11 @@ const Archive = (() => {
       ['BPM', s.bpmLow ? Math.round(s.bpmLow) + '-' + Math.round(s.bpmHigh) : '--'], ['AVG BPM', s.bpmAvg || '--'],
       ['PLAYED AGAIN', s.repeats], ['SINCE', s.first ? day(s.first).replace(/^[A-Z]+,? /, '') : '--'],
     ].map(([k, v]) => `<div><small>${k}</small><b>${esc(String(v))}</b></div>`).join('') : '';
+    // #186: the numbers count the show only; say what is on file and left out, once, quietly
+    let left = $('aLeft');
+    if (!left) { left = document.createElement('p'); left.id = 'aLeft'; left.className = 'small'; $('aSum').insertAdjacentElement('afterend', left); }
+    left.hidden = !s.notCounted;
+    left.textContent = s.notCounted ? leftLine(s) : '';
     const hours = Object.entries(s.byHour || {}).map(([h, n]) => ({ h: +h, n }))
       .sort((a, b) => ((a.h + 12) % 24) - ((b.h + 12) % 24)); // evening first, then after midnight
     const hTop = Math.max(1, ...hours.map(x => x.n));
@@ -119,7 +128,7 @@ const Archive = (() => {
         `<i style="--w:${Math.max(2, Math.round(x.n / hTop * 100))}%"></i><b>${x.n}</b></div>`).join('')) : '',
     ].join('');
     $('aNights').innerHTML = data.nights.map(n => `<button type="button" class="arch-night" data-night="${esc(n.night)}">` +
-      `<b>${esc(day(n.night))}</b><span>${esc(n.venues.filter(d => d.charAt(0) !== '(').join(' · '))}</span><span>${esc(n.djs.filter(d => d.charAt(0) !== '(').join(', ') || '')}</span>` +
+      `<b>${esc(day(n.night))}</b><span>${esc(n.venues.filter(d => d.charAt(0) !== '(').join(' · '))}</span><span>${esc(n.home ? 'PRACTICE · not counted' : n.counted === 0 ? 'SOUNDCHECK ONLY · not counted' : n.djs.filter(d => d.charAt(0) !== '(').join(', ') || '')}</span>` +
       `<i>${n.tracks}</i></button>`).join('') || '<p class="small">Nothing on file matches.</p>';
     drawTracks();
   }
@@ -128,10 +137,11 @@ const Archive = (() => {
     const list = data.tracks.slice();
     if (sort === 'last') list.sort((a, b) => b.lastAt - a.lastAt);
     if (sort === 'az') list.sort((a, b) => String(a.artist || '').localeCompare(String(b.artist || '')) || String(a.title).localeCompare(String(b.title)));
-    $('aTrN').textContent = data.summary.unique > list.length ? '(top ' + list.length + ' of ' + data.summary.unique + ')' : '';
-    $('aTracks').innerHTML = list.map(t => `<li><span class="deckno" title="times played">${t.plays}×</span>` +
+    const rows = data.summary.rows || data.summary.unique;
+    $('aTrN').textContent = rows > list.length ? '(top ' + list.length + ' of ' + rows + ')' : '';
+    $('aTracks').innerHTML = list.map(t => `<li><span class="deckno" title="${t.plays ? 'times played in a show' : 'soundcheck / practice only'}">${t.plays ? t.plays + '×' : '·'}</span>` +
       `<span class="what">${esc(t.title)} <span>${esc(t.artist || '')}</span>` +
-      `<small>LAST ${esc(day(t.lastNight))}${t.lastVenue ? ' · ' + esc(t.lastVenue) : ''}${t.lastDj ? ' · ' + esc(t.lastDj) : ''}` +
+      `<small>${t.plays ? '' : 'SOUNDCHECK / PRACTICE ONLY · '}LAST ${esc(day(t.lastNight))}${t.lastVenue ? ' · ' + esc(t.lastVenue) : ''}${t.lastDj ? ' · ' + esc(t.lastDj) : ''}` +
       `${t.venues.length > 1 ? ' · ' + t.venues.length + ' VENUES' : ''}${t.djs.length > 1 ? ' · ' + t.djs.length + ' DJS' : ''}</small></span>` +
       `<span class="bpm">${t.bpm ? t.bpm.toFixed(1) : ''}</span></li>`).join('') || '<li class="empty-note">Nothing on file matches.</li>';
   }

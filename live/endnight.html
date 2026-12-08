@@ -71,6 +71,7 @@ li span { color: var(--grey); }
   <div class="line" id="nightNote" hidden></div>
   <div class="msg" id="msg">Loading the night...</div>
   <div class="card" id="card" hidden></div>
+  <div id="morningAfter" hidden></div><!-- #186 MORNING AFTER: crew code or owner only -->
   <div class="who-played" id="whoPlayed" hidden></div><!-- #184 WHO PLAYED: crew code or owner only; a guest never sees it -->
 </div>
 <script src="plainwhy.js"></script><!-- #144 errors in plain words -->
@@ -79,6 +80,8 @@ li span { color: var(--grey); }
 <script>EndNight.page();</script>
 <script src="piece.js"></script><script src="piecethumb.js"></script><script>try { PieceThumb.page('card'); } catch (e) {}</script><!-- #183 THE PIECE: a quiet strip under the card -->
 <script src="whoplayed.js"></script>
+<script src="morning.js"></script>
+<script>(() => { const n = new URLSearchParams(location.search).get('night'); MorningAfter.mount(document.getElementById('morningAfter'), { night: n || 'tonight', open: true }); })();</script>
 <script>(() => { const n = new URLSearchParams(location.search).get('night'); WhoPlayed.mount(document.getElementById('whoPlayed'), { night: n, past: !!n }); })(); // #184</script>
 <script>document.getElementById('report').href = 'night.html' + location.search; // #125 NIGHT REPORT: same night</script>
 <script>document.getElementById('dna').href = 'setdna.html' + location.search; // SET DNA (#102): same night</script>

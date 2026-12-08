@@ -118,7 +118,8 @@ const GearPick = (() => {
   // ---------- "No mixer on the DJ network", made specific ----------
   function rewrite(s) {
     if (!s || !s.problems) return;
-    const p = s.problems.find(q => q.title === NO_MIXER);
+    // (the header's line never shows it since #186; the hook below stays for a box on an older build)
+    const p = (s.notes || []).concat(s.problems).find(q => q.title === NO_MIXER); // #186: a quiet row in STATUS now (s.notes)
     if (!p || p._gear) return;
     const c = now(), x = c && c.entry;
     p._gear = true;

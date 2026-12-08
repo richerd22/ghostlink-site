@@ -5,9 +5,11 @@
 // answers as the box for every case in src/test/resources/djnames/cases.json (DjNamesTest runs both).
 const DjNames = (() => {
   const NO_NAME = 'NO NAME YET';
-  const MADE_UP = new RegExp('^(SOUND ?CHECK|LINE ?CHECK|PRACTICE|PRACTISE|REHEARSAL|TEST|TESTING|NEXT DJ|SET|SETS?|DJ|DJS|THE DJ|A DJ|UNKNOWN|UNKNOWN DJ|UNNAMED|NO NAME|NO NAME YET|SET NO NAME YET|NONE|N A'
+  const MADE_UP = new RegExp('^(SOUND ?CHECK|LINE ?CHECK|PRACTICE|PRACTISE|REHEARSAL|TEST|TESTING|NEXT DJ|SET|SETS?|DJ|DJS|THE DJ|A DJ|UNKNOWN|UNKNOWN DJ|UNNAMED|NO NAME|NO NAME YET|SET NO NAME YET|NONE|N A|NA'
     + '|NOT SET|NO DJ|NO DJ SET|TBA|TBD|TBC|OPEN DECKS|B2B|VS|EVERYONE|EVERYONE ON THE DECKS'
-    + '|(SET|DJ|DECK|PLAYER|USB|ACT|SLOT) ?#? ?\\d+( NO NAME YET)?|\\d+ (SET|DJ)|[\\d :.]+( ?[AP]M)?)$');
+    + '|(SET|DJ|DECK|PLAYER|USB|ACT|SLOT) ?#? ?\\d+( NO NAME YET)?|\\d+ (SET|DJ)|[\\d :.]+( ?[AP]M)?'
+    // #186: a role or a stand-in on its own is a slot, not one person (the same list as DjNames.java)
+    + '|(VERY )?(SPECIAL |SECRET |MYSTERY |SURPRISE )?GUESTS?( DJS?| ?\\d+)?|(SECRET|MYSTERY|SURPRISE) (DJ|SET|ACT)|RESIDENTS?( DJS?)?|(([+&]|AND) ?)?FRIENDS?|NOBODY|NO ONE|NOONE|ANON|ANONYMOUS|SOMEONE|SOMEBODY|WHOEVER|ANYONE|VARIOUS( ARTISTS| DJS)?|TO BE (ANNOUNCED|CONFIRMED)|MORE TBA)$');
   const NOT_SHOW = /^(SOUND ?CHECK|LINE ?CHECK|PRACTICE|PRACTISE|REHEARSAL|TEST|TESTING)$/;
   const flat = s => s == null ? '' : String(s).toUpperCase().replace(/[\s_\-·|/\\.,:;!?*'"`]+/g, ' ').replace(/^[\s(\[]+|[\s)\]]+$/g, '').trim().replace(/\s+/g, ' ');
   function isPlaceholder(dj) {
@@ -31,7 +33,7 @@ const DjNames = (() => {
   function people(dj) {
     const out = [];
     if (dj == null) return out;
-    for (const p of String(dj).trim().split(/\s+(?:[bB]2[bB]|[bB]3[bB]|[vV][sS]\.?)\s+/)) {
+    for (const p of String(dj).trim().split(/\s+(?:[bB]2[bB]|[bB]3[bB]|[vV][sS]\.?|[xX])\s+/)) {
       const t = p.trim();
       if (!isPlaceholder(t) && !out.some(o => key(o) === key(t))) out.push(t);
     }
@@ -55,9 +57,14 @@ const DjNames = (() => {
     }
     return out;
   }
-  /** A label for a line of text: a name as typed, SOUNDCHECK, "SET 2 · NO NAME YET", or NO DJ SET for none. */
-  const show = dj => dj == null || !String(dj).trim() || String(dj).trim().charAt(0) === '(' ? 'NO DJ SET'
+  /**
+   * A label for a line of text: a name as typed, SOUNDCHECK, "SET 2 · NO NAME YET", or NO NAME YET where the set's
+   * number isn't known (#186: one wording everywhere; it used to say NO DJ SET here and NO NAME YET on PLAYED).
+   */
+  const show = dj => dj == null || !String(dj).trim() || String(dj).trim().charAt(0) === '(' ? NO_NAME
     : isPerson(dj) || notTheShow(dj) ? String(dj).trim() : label(dj, 0);
-  return { show, NO_NAME, isPlaceholder, isPerson, notTheShow, setNumber, key, people, label, setNumbers, flat };
+  /** The same after a "SET 3 · " the line already wrote: the name, SOUNDCHECK, or just NO NAME YET (never "SET 3 · SET 3"). */
+  const bare = dj => isPerson(dj) || notTheShow(dj) ? String(dj).trim() : NO_NAME;
+  return { show, bare, NO_NAME, isPlaceholder, isPerson, notTheShow, setNumber, key, people, label, setNumbers, flat };
 })();
 if (typeof module !== 'undefined') module.exports = DjNames;

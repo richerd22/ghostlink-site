@@ -1,6 +1,6 @@
 'use strict';
 // #184: "SET 2" reads as an unnamed set, never as a DJ (djnames.js; var: several of the dashboard's files say this)
-var djShow = d => typeof DjNames !== 'undefined' ? DjNames.show(d) : (d || 'NO DJ SET');
+var djShow = d => typeof DjNames !== 'undefined' ? DjNames.show(d) : (d || 'NO NAME YET');
 
 // THE NIGHT IN NUMBERS (PLAYED view): everything we can work out from what went on air. Pace, mixing, keys, genres,
 // decks, pitch, repeats, each DJ, tracks per hour, and every night on file added up.

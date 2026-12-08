@@ -2,7 +2,8 @@
 /*
  * VENUE LOOK (DECISIONS #181): a venue's own logo and colour, set by the owner (HELP → VENUE LOOK), kept on the box.
  *  - On the dashboard: the owner's panel (per venue: accent, theme, AUTO, the logo, where it shows) and, where the
- *    owner said so, tonight's venue logo small in the top bar.
+ *    owner said so, tonight's venue logo small in the top bar (wide windows; one tiny mark in a short window that
+ *    is at least 720 px wide, only while it has clear room; never at 480 x 300 or on phones: #185).
  *  - On the screen pages (TV MODE, STAGE CLOCK, NEXT UP, CREW SCREEN): only the small logo in the top bar, only
  *    where its switch is on. Those pages load this file alone.
  * The logo is always an <img> whose address the box made (/api/look/logo/<16 hex>), with the venue's name as its
@@ -54,6 +55,37 @@ const VenueLook = (() => {
     }
     if (img.getAttribute('src') !== l.src) img.src = l.src;
     img.alt = l.alt; img.hidden = false;
+    if (place === 'header') watchRoom();
+  }
+  // #185: in a short, wide window the mark sits at the end of the tab row. It is only there while it has clear room:
+  // a longer link line (BACKED OFF ...) or bigger text can push the tabs under it, and then it steps out.
+  const SHORT = '(min-width: 720px) and (max-height: 560px)';
+  let watching = false;
+  function fit() {
+    try {
+      if (!img || img.hidden) return;
+      if (!matchMedia(SHORT).matches) { img.classList.remove('no-room'); return; }
+      const r = img.getBoundingClientRect();
+      let tight = r.width < 4;
+      for (const e of document.querySelectorAll('header > *, header nav > *')) {
+        if (tight) break;
+        if (e === img || e.tagName === 'NAV' || e.hidden) continue;
+        const q = e.getBoundingClientRect();
+        if (q.width > 0 && q.height > 0 && q.left < r.right + 8 && q.right > r.left - 8 && q.top < r.bottom && q.bottom > r.top) tight = true;
+      }
+      img.classList.toggle('no-room', tight);
+    } catch (e) { /* the mark stays as it is */ }
+  }
+  function watchRoom() {
+    fit();
+    if (watching) return;
+    watching = true;
+    try {
+      img.addEventListener('load', fit);
+      addEventListener('resize', fit);
+      if ('ResizeObserver' in window) { const ro = new ResizeObserver(fit); document.querySelectorAll('header > *, header nav').forEach(e => ro.observe(e)); }
+      else setInterval(fit, 5000);
+    } catch (e) { /* no watching: the first look stands */ }
   }
   function ask() {
     if (!place) return;

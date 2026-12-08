@@ -1,13 +1,17 @@
 'use strict';
 // THE PIECE (DECISIONS #183): one picture per night, drawn from that night's own numbers (GET /api/piece).
 //
-// The idea, one sentence: THE NIGHT, WRITTEN OUT. The sheet is read like a page: rows of ten minutes, left to right,
-// top to bottom, at true scale. Every bar of music is one stroke, so tempo is how close the strokes sit. A track is a
+// The idea, one sentence: THE NIGHT, WRITTEN OUT. The sheet is read like a page: rows of equal time, left to right,
+// top to bottom, at true scale. The night always fills the sheet (#185): six hours is ten minutes a row and a stroke a
+// bar; a shorter night is written larger (shorter rows, more strokes to the bar), so the strokes sit as close on every
+// sheet and the series stays one family. Tempo is how close the strokes sit. A track is a
 // run of strokes in the colour of its musical key; it swells in over its mix and tapers out as the next one takes
 // over, so a long blend is two long tapers passing each other and a cut is a blunt end. Odd decks grow up from the
 // line, even decks down. Silence is bare paper. A night heard only BY EAR is drawn by its loudness, in bone, with no
 // colour (there is no key to colour it). The box's drop picks are the tall strokes. A set change is a small tick in
-// the margin. The caption is one line: night number, date, hours, tracks.
+// the left margin. More than music, quietly, in the right margin (#185): a small ring for a crew call, a small tick
+// for a cue's GO, level with their row; the planned MUSIC OFF is a fine double bar across its row, like the end of a
+// score. The caption is one line: night number, date, hours, tracks.
 //
 // Nothing random: the same numbers always give the same picture, character for character. No titles, artists or
 // names ever reach this file (core/Piece.java). Pure: no DOM, no network; node runs it (src/test/js/piece.test.js).
@@ -25,13 +29,16 @@ const Piece = (() => {
   }
   function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
   /** The night's own fingerprint (8 hex): the same numbers, the same id. */
-  const id = j => hash(JSON.stringify([j.night, j.set || 0, j.len, j.tracks, j.ear && j.ear.lvl, j.drops])).toString(16).padStart(8, '0');
+  const id = j => hash(JSON.stringify([j.night, j.set || 0, j.len, j.tracks, j.ear && j.ear.lvl, j.drops].concat(j.calls || j.cues || j.off != null ? [j.calls || [], j.cues || [], j.off == null ? -1 : j.off] : []))).toString(16).padStart(8, '0');
 
   /**
    * The night's palette. Not a rainbow: the night's most-played key sets the home colour, and every other key sits a
    * small step away from it for each step round the Camelot wheel (13 degrees, so even the far side of the wheel is
    * a neighbour colour, not a clash). Minor keys are deeper, major keys lighter. A night where the players knew few
-   * keys is coloured by tempo instead, in a short arc round its own middle tempo. No key and no tempo: bone.
+   * keys is coloured by tempo instead (#185): an arc of related colours from the night's slowest track to its
+   * fastest, spread by rank, so a night that sat within a few BPM still uses the whole arc instead of one flat
+   * colour with a few strays. Its home colour is the most-played key the players did know (three or more), else the
+   * night's middle tempo. Decks that grow up are lighter, decks that grow down deeper. No key and no tempo: bone.
    */
   function palette(j, paper) {
     const T = j.tracks || [], keyed = T.filter(t => t[3] >= 0);
@@ -45,10 +52,16 @@ const Piece = (() => {
     }
     const bpms = T.map(t => t[4]).filter(b => b > 0).sort((a, b) => a - b);
     if (!bpms.length) return { ground, bone, by: 'none', col: () => bone };
-    const mid = bpms[bpms.length >> 1], base = (mid * 2.4) % 360;
-    return { ground, bone, by: 'tempo', col: t => t[4] > 0 ? tone((t[2] & 1) === 0, base + Math.max(-70, Math.min(70, (t[4] - mid) * 1.6))) : bone };
+    const mid = bpms[bpms.length >> 1];
+    let base = (mid * 2.4) % 360;
+    if (keyed.length >= 3) { const w = new Array(12).fill(0); for (const t of keyed) w[t[3] >> 1] += t[1] - t[0]; base = (w.indexOf(Math.max(...w)) * 30 + 25) % 360; }
+    // where a tempo sits in the night, 0 (slowest) to 1 (fastest): the middle of the run of tracks at that tempo
+    const lo = b => { let a = 0, z = bpms.length; while (a < z) { const m = (a + z) >> 1; if (bpms[m] < b) a = m + 1; else z = m; } return a; };
+    const rank = b => bpms.length < 2 ? 0.5 : (lo(b) + lo(b + 1e-9) - 1) / 2 / (bpms.length - 1);
+    return { ground, bone, by: 'tempo', col: t => t[4] > 0 ? tone((t[2] & 1) === 0, base + (Math.max(0, Math.min(1, rank(t[4]))) - 0.5) * ARC) : bone };
   }
 
+  const ARC = 120; // the tempo arc, in degrees of hue, slowest to fastest
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const f1 = v => { const r = Math.round(v * 10) / 10; return Object.is(r, -0) ? '0' : String(r); };
 
@@ -65,18 +78,24 @@ const Piece = (() => {
     return parts.join('  ·  ');
   }
 
+  const ROWS = [150, 200, 240, 300, 400, 480, 600]; // seconds a row
   /** Where everything sits on the sheet, for one ratio (width / height: 0.7071 = A3, 0.75 = 18 x 24 in). */
   function layout(j, o) {
     const W = 1000, H = Math.round(1000 / ((o && o.ratio) || 0.7071));
     const x0 = 96, x1 = W - 96, y0 = 104, y1 = H - 178;
-    const detail = !!j.set;
-    // a night: ten minutes a row, a stroke a bar. A set is a closer look: two and a half minutes a row and a stroke a
-    // beat (up to 90 minutes), five minutes and two strokes a bar (up to three hours), so its ribbons stay as wide.
-    const rowSec = !detail ? 600 : j.len <= 5400 ? 150 : j.len <= 10800 ? 300 : 600;
+    // The night fills the sheet. The row is the shortest of these that fits the night into 36 rows, so every night
+    // from about an hour to six hours lands on 28 to 36 rows (a set, being a closer look at fewer minutes, does the
+    // same). The strokes keep their spacing on the sheet: `per` strokes to the bar (1 at ten minutes a row, 4 = a
+    // stroke a beat at two and a half). Over six hours: ten-minute rows, as many as it takes, smaller. Under an hour:
+    // a short paragraph on 24 rows. The thumbnail keeps ten-minute rows (it is cropped to the rows used anyway).
+    const len = j.len > 0 ? j.len : 0;
+    let rowSec = 600;
+    if (!(o && o.thumb)) for (const s of ROWS) if (Math.ceil(len / s) <= 36) { rowSec = s; break; }
     const per = 600 / rowSec;
-    const rows = Math.max(detail ? 24 : 36, Math.ceil((j.len || 0) / rowSec)); // six hours (or one) fill the sheet; longer nights get smaller rows
+    const used = Math.max(1, Math.ceil(len / rowSec));
+    const rows = Math.max(o && o.thumb ? 36 : 24, used);
     const rh = (y1 - y0) / rows;
-    return { W, H, x0, x1, y0, y1, rowSec, per, rows, rh, amp: rh * 0.40, k: (x1 - x0) / rowSec, capY: H - 94, used: Math.max(1, Math.ceil((j.len || 0) / rowSec)) };
+    return { W, H, x0, x1, y0, y1, rowSec, per, rows, rh, amp: rh * 0.40, k: (x1 - x0) / rowSec, capY: H - 94, used };
   }
 
   /** The level by ear at a second of the night, 0-1, or null when the box wasn't listening then. Minutes are joined smoothly. */
@@ -101,6 +120,7 @@ const Piece = (() => {
     const P = palette(j, !!o.paper), L = layout(j, o);
     const { x0, x1, y0, rowSec, per, rh, amp, k } = L;
     const light = !!(o.thumb || o.light), sw = light ? 1.9 : 0.9, step = light ? 2 : 1; // small on screen: every other stroke, twice as heavy
+    const whole = per > 1 && Number.isInteger(per);
     const lvl = s => { const v = levelAt(j, s); return v == null ? 1 : 0.4 + 0.6 * v; };
     const T = j.tracks || [];
     let body = '';
@@ -114,7 +134,7 @@ const Piece = (() => {
         if (tout > 1.5 && s > b - tout) p = Math.min(p, (b - s) / tout);
         p = p * p * (3 - 2 * p);
         let h = Math.max(0.6, amp * p * lvl(s));
-        if (per > 1 && (i * step) % per !== 0) h *= 0.72; // in a set's detail the downbeat stands a little taller
+        if (whole && (i * step) % per !== 0) h *= 0.72; // written large (2, 3 or 4 strokes to the bar) the downbeat stands a little taller
         const row = Math.floor(s / rowSec), x = x0 + (s - row * rowSec) * k, y = y0 + (row + 0.5) * rh + (up ? -0.8 : 0.8);
         d += first ? 'M' + f1(x) + ' ' + f1(y) : 'm' + f1(x - px) + ' ' + f1(y - py);
         d += 'v' + f1(up ? -h : h);
@@ -152,9 +172,27 @@ const Piece = (() => {
       const row = Math.floor(s[0] / rowSec), y = y0 + (row + 0.5) * rh;
       ticks += 'M' + f1(x0 - 30) + ' ' + f1(y) + 'h14';
     }
+    // more than music, quietly (#185), never in the thumbnail: crew calls (rings) and cue GOs (ticks) in the right
+    // margin, level with their row, at most four of each a row; the planned MUSIC OFF, a fine double bar on its row
+    let marks = '';
+    if (!o.thumb) {
+      const inRow = {}, at = (v, kind) => {
+        if (!(v >= 0) || v > L.rows * rowSec) return null;
+        const row = Math.min(L.rows - 1, Math.floor(v / rowSec)), key = kind + row, n = inRow[key] = (inRow[key] || 0) + 1;
+        return n > 4 ? null : { n, row, y: y0 + (row + 0.5) * rh };
+      };
+      for (const v of j.calls || []) { const m = at(+v, 'c'); if (m) marks += 'M' + f1(x1 + 13 + m.n * 7.5) + ' ' + f1(m.y) + 'a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0'; }
+      for (const v of j.cues || []) { const m = at(+v, 'q'); if (m) marks += 'M' + f1(x1 + 22 + Math.min(4, inRow['c' + m.row] || 0) * 7.5 + m.n * 5) + ' ' + f1(m.y - 4) + 'v8'; } // after that row's rings
+      const off = +j.off;
+      if (j.off != null && off >= 0 && off < L.rows * rowSec) {
+        const row = Math.floor(off / rowSec), x = x0 + (off - row * rowSec) * k, y = y0 + (row + 0.5) * rh, hh = rh * 0.5;
+        marks += 'M' + f1(x) + ' ' + f1(y - hh) + 'v' + f1(hh * 2) + 'M' + f1(x + 3.2) + ' ' + f1(y - hh) + 'v' + f1(hh * 2);
+      }
+    }
     let out = '<g fill="none" stroke-width="' + sw + '" stroke-linecap="round">' + body + '</g>';
     if (tall) out += '<g fill="none" stroke-width="' + (light ? 1.9 : 1.1) + '" stroke-linecap="round">' + tall + '</g>';
     if (ticks) out += '<path d="' + ticks + '" stroke="' + P.bone + '" stroke-width="0.9" opacity=".55" fill="none"/>';
+    if (marks) out += '<path d="' + marks + '" stroke="' + P.bone + '" stroke-width="0.9" opacity=".5" fill="none"/>';
     let vb = '0 0 ' + L.W + ' ' + L.H, w = L.W, h = L.H;
     if (o.thumb) { // only the rows the night used (at least six), with a small margin
       const rowsShown = Math.max(6, L.used), top = y0 - 16, hh = rowsShown * rh + 32;

@@ -126,6 +126,9 @@ const NoDecks = (() => {
     // #177: HARD STOP said where tonight is; this Wi-Fi is saved for one other venue. Said once, calmly: never a question.
     if (!h.ask && h.other) return { say: 'TONIGHT: ' + h.tonight + ' · FROM HARD STOP. This Wi-Fi ("' + h.ssid + '") is saved for ' + h.other.venue + '.',
       buttons: [['USE ' + h.other.venue, { id: h.other.id }], ['OK', { no: true }]] };
+    // #186: the app's saved venue was set aside (the box can see it is somewhere else). One quiet line, never a question.
+    if (!h.ask && h.aside) return { say: 'TONIGHT: ' + (h.aside.kept || h.tonight || 'no venue') + ". HARD STOP's app still has " + h.aside.venue + ' saved; this Wi-Fi ("' + h.ssid + '") says otherwise, so the box kept its own.',
+      buttons: [['USE ' + h.aside.venue, { hardStop: true }], ['OK', { no: true }]] };
     if (!h.ask) return null;
     const hs = h.tonightFrom === 'hardstop' && h.tonight ? ' HARD STOP has ' + h.tonight + '.' : h.tonight ? ' The box has ' + h.tonight + '.' : '';
     if (h.venues.length === 1) return { say: "YOU'RE AT " + h.venues[0] + ' (Wi-Fi "' + h.ssid + '") - SWITCH TONIGHT?' + hs,

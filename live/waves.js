@@ -25,26 +25,66 @@ const Waves = (() => {
     return [a[i * 4 + 1], a[i * 4 + 2], a[i * 4 + 3]];
   }
 
-  /** One strip: absolute columns k*CH .. k*CH+CH-1, column c covering segments [c*perPx, (c+1)*perPx). */
+  /**
+   * One strip: absolute columns k*CH .. k*CH+CH-1, column c covering segments [c*perPx, (c+1)*perPx).
+   * #187: (1) a column that covers several segments takes its colour from all of them, weighted by energy (height squared; it used
+   * to take the one loudest segment's colour, which turned a zoomed-out waveform into speckle); (2) a screen with
+   * more pixels than the track has segments (retina, a short zoom) gets heights and colours eased between
+   * neighbours, not stair steps; (3) the outline's last pixel is part-filled by how far the height reaches into it,
+   * so a 40-pixel-tall row still shows all 31 of the players' levels. Colours themselves are the players' own.
+   */
+  /** Averaging colours drifts toward grey; put back the segments' own brightness (top channel) and colourfulness
+   *  (top minus bottom channel) around the averaged hue, so a zoomed-out waveform keeps the players' punch (Dec 7). */
+  function keepChroma(r, g, b, v, sp) {
+    const hi = Math.max(r, g, b), lo = Math.min(r, g, b), spread = hi - lo;
+    if (spread < 1) return [v | 0, v | 0, v | 0];
+    const k = sp / spread, f = c => Math.max(0, Math.min(255, v - (hi - c) * k)) | 0;
+    return [f(r), f(g), f(b)];
+  }
+
   function strip(w, k, perPx, H, mode) {
     const cv = document.createElement('canvas');
     cv.width = CH; cv.height = H;
     const g = cv.getContext('2d'), img = g.createImageData(CH, H), px = new Uint32Array(img.data.buffer);
-    const a = w.detail, n = a.length / 4, mid = H / 2;
+    const a = w.detail, n = a.length / 4, mid = H / 2, fine = perPx < 1;
     for (let x = 0; x < CH; x++) {
       const c = k * CH + x;
-      const s0 = Math.floor(c * perPx), s1 = Math.max(s0 + 1, Math.floor((c + 1) * perPx));
-      if (s1 <= 0 || s0 >= n) continue;
-      let max = 0, sum = 0, cnt = 0, at = Math.max(0, s0);
-      for (let i = Math.max(0, s0); i < s1 && i < n; i++) { const h = a[i * 4]; sum += h; cnt++; if (h > max) { max = h; at = i; } }
-      if (!cnt) continue;
-      const [r, gg, b] = rgb(a, at, mode, max / 31);
+      let max = 0, mean = 0, r = 0, gg = 0, b = 0;
+      if (fine) {
+        const f = c * perPx;
+        if (f < 0 || f > n - 1) continue;
+        const i0 = Math.floor(f), i1 = Math.min(n - 1, i0 + 1), t = f - i0, u = 1 - t;
+        max = mean = a[i0 * 4] * u + a[i1 * 4] * t;
+        if (mode === 'blue' || mode === 'mono') [r, gg, b] = rgb(a, i0, mode, max / 31);
+        else { r = a[i0 * 4 + 1] * u + a[i1 * 4 + 1] * t | 0; gg = a[i0 * 4 + 2] * u + a[i1 * 4 + 2] * t | 0; b = a[i0 * 4 + 3] * u + a[i1 * 4 + 3] * t | 0; }
+      } else {
+        const s0 = Math.floor(c * perPx), s1 = Math.max(s0 + 1, Math.floor((c + 1) * perPx));
+        if (s1 <= 0 || s0 >= n) continue;
+        let sum = 0, cnt = 0, wr = 0, wg = 0, wb = 0, ws = 0, wv = 0, wsp = 0;
+        for (let i = Math.max(0, s0); i < s1 && i < n; i++) {
+          const h = a[i * 4], wt = h * h + 1; // by energy: the loud part of the pixel sets its colour
+          sum += h; cnt++; if (h > max) max = h;
+          const cr = a[i * 4 + 1], cg = a[i * 4 + 2], cb = a[i * 4 + 3], hi = Math.max(cr, cg, cb);
+          wr += cr * wt; wg += cg * wt; wb += cb * wt; ws += wt;
+          wv += hi * wt; wsp += (hi - Math.min(cr, cg, cb)) * wt; // each segment's own brightness and colourfulness
+        }
+        if (!cnt) continue;
+        mean = sum / cnt;
+        if (mode === 'blue' || mode === 'mono') [r, gg, b] = rgb(a, 0, mode, max / 31);
+        else { [r, gg, b] = keepChroma(wr / ws, wg / ws, wb / ws, wv / ws, wsp / ws); }
+      }
       const body = (255 << 24) | (b << 16) | (gg << 8) | r;                                    // RGBA bytes, little-endian
-      const edge = (255 << 24) | ((b * .5 | 0) << 16) | ((gg * .5 | 0) << 8) | (r * .5 | 0);
-      const hm = Math.max(1, Math.round(max / 31 * mid)), hb = Math.round(sum / cnt / 31 * mid);
+      const er = r * .5 | 0, eg = gg * .5 | 0, eb = b * .5 | 0;
+      const edge = (255 << 24) | (eb << 16) | (eg << 8) | er;
+      const hmF = Math.max(1, max / 31 * mid), hm = Math.floor(hmF), frac = hmF - hm, hb = Math.round(mean / 31 * mid);
       const top = Math.max(0, Math.round(mid - hm)), bot = Math.min(H, Math.round(mid + hm));
       const bt = Math.round(mid - hb), bb = Math.round(mid + hb);
       for (let y = top; y < bot; y++) px[y * CH + x] = y >= bt && y < bb ? body : edge;
+      if (frac > .08) { // the part-filled last pixel, top and bottom
+        const solid = hb > hm, al = Math.round(frac * 255) << 24, soft = al | (solid ? (b << 16) | (gg << 8) | r : (eb << 16) | (eg << 8) | er);
+        if (top - 1 >= 0) px[(top - 1) * CH + x] = soft;
+        if (bot < H) px[bot * CH + x] = soft;
+      }
     }
     g.putImageData(img, 0, 0);
     return cv;
@@ -100,6 +140,18 @@ const Waves = (() => {
     if (d && d.trackKey && inBar >= 1 && inBar <= 4) anchors[d.player] = { key: d.trackKey, ms: posMs, inBar };
   }
 
+  /** What a frame of the scrolling waveform is made of, as one string; null when the canvas already shows exactly that. */
+  function same(c, w, d, opt, off, W, H, r, perPx, pos) {
+    const i = d && d.info, lp = i && i.looping && d.loop, gr = opt.grid, st = opt.struct, an = anchors[d.player];
+    let sig = off + '|' + W + '|' + H + '|' + r + '|' + perPx.toFixed(5) + '|' + (opt.color || 'rgb') + '|' + w.key + '|' + w.detail.length + '|' + d.trackKey + '|' + d.trackBpm
+      + '|' + (lp ? lp[0] + '-' + lp[1] : '') + '|' + (ending(d, pos) ? 'e' : '')
+      + '|' + (gr && gr.trackKey === d.trackKey && gr.beatMs ? 'g' + gr.beatMs.length + '.' + (gr.firstDownbeat || 0) : st && st.trackKey === d.trackKey ? 's' + st.phrases.length : an && an.key === d.trackKey ? 'a' + an.ms + '.' + an.inBar : '')
+      + '|' + (st && st.trackKey === d.trackKey ? st.phrases.length : 0);
+    if (d.cuesMs && d.cuesMs.length) sig += '|c' + d.cuesMs.join();
+    if (opt.marks && opt.marks.length) for (const m of opt.marks) sig += '|m' + m.ms + (m.called ? 'c' : '') + m.label;
+    return c._dt === sig ? null : sig;
+  }
+
   const ending = (d, pos) => !!d && d.playing && d.durationMs > 0 && !(d.info && d.info.looping)
     && (d.durationMs - pos) / (1 + d.pitch / 100) < END_S * 1000;
 
@@ -110,12 +162,17 @@ const Waves = (() => {
   function detail(c, w, pos, d, opt) {
     const [g, W, H, r] = opt.fit(c);
     c._wait = null;
-    g.clearRect(0, 0, W, H);
     const perSec = w.perSec || 150, n = w.detail.length / 4;
-    if (!n || !W || !H) return;
+    if (!n || !W || !H) { g.clearRect(0, 0, W, H); c._dt = null; return; }
     const perPx = opt.windowS * perSec / W;             // segments per device pixel
     const colAt = pos / 1000 * perSec / perPx;           // the playhead's absolute column
     const off = Math.round(W / 2 - colAt);               // where absolute column 0 sits on screen
+    // #187: nothing moved by a pixel and nothing drawn on top changed (a stopped or cued deck, a wide zoom between
+    // steps): leave the canvas as it is. Everything this function draws is in the signature.
+    const sig = same(c, w, d, opt, off, W, H, r, perPx, pos);
+    if (sig === null) return;
+    c._dt = sig;
+    g.clearRect(0, 0, W, H);
     const m = strips(w, perPx, H, opt.color || 'rgb');
     const k0 = Math.floor(-off / CH), k1 = Math.floor((W - off) / CH);
     const msPx = 1000 * perPx / perSec;                  // track ms per device pixel
@@ -127,7 +184,7 @@ const Waves = (() => {
       if (x1 > x0) g.fillStyle = 'rgba(255,176,0,.22)', g.fillRect(x0, 0, x1 - x0, H);
     }
     for (let k = k0; k <= k1; k++) {
-      if ((k + 1) * CH * perPx < 0 || k * CH * perPx >= n) continue;
+      if ((k + 1) * CH * perPx <= 0 || k * CH * perPx >= n) continue; // #187: <= (a strip wholly before the track was made for nothing)
       let s = m.get(k);
       if (!s) {
         s = strip(w, k, perPx, H, opt.color || 'rgb');
@@ -156,7 +213,8 @@ const Waves = (() => {
       g.fillStyle = 'rgba(255,255,255,.55)';
       for (const x of ticks) { g.fillRect(x, 0, lw, tick); g.fillRect(x, H - tick, lw, tick); }
       g.fillStyle = '#fff';
-      for (const x of bars.concat(secs)) { g.fillRect(x, 0, lw * 2, tick * 1.4); g.fillRect(x, H - tick * 1.4, lw * 2, tick * 1.4); }
+      const big = Math.round(tick * 1.4); // whole pixels: a part-pixel end reads as a grey smudge
+      for (const x of bars.concat(secs)) { g.fillRect(x, 0, lw * 2, big); g.fillRect(x, H - big, lw * 2, big); }
     }
     // Loop edges on top of the wave.
     if (lp) {
@@ -204,15 +262,21 @@ const Waves = (() => {
     if (!W || !H) return; // not laid out yet (a canvas of 0 px can't be drawn from)
     const n = w.overview.length / 4;
     const st = opt.struct && opt.struct.trackKey === d.trackKey && d.durationMs ? opt.struct : null;
-    const bh = st ? Math.max(3 * r, H * .18) : 0;
+    const bh = st ? Math.round(Math.max(3 * r, H * .18)) : 0; // whole pixels: the band's edge stays sharp
     const sig = [w.key, W, H, opt.color, st ? st.phrases.length : 0, (d.cuesMs || []).join(), d.durationMs].join('|');
     if (!c._ov || c._ov.sig !== sig) {
       const b = document.createElement('canvas');
       b.width = W; b.height = H;
       const bg = b.getContext('2d');
+      // #187: a strip narrower than the data (a small window) shows each column's loudest moment and the colour of
+      // everything under it. It used to show one segment in three or four and skip the rest, peaks included.
+      const o = w.overview;
       for (let x = 0; n && x < W; x++) {
-        const i = Math.floor(x / W * n), h = w.overview[i * 4] / 31 * (H - bh);
-        const [rr, gg, bb] = rgb(w.overview, i, opt.color, h / H);
+        const i0 = Math.floor(x / W * n), i1 = Math.min(n, Math.max(i0 + 1, Math.floor((x + 1) / W * n)));
+        let mx = 0, wr = 0, wg = 0, wb = 0, ws = 0;
+        for (let i = i0; i < i1; i++) { const hh = o[i * 4], wt = hh * hh + 1; if (hh > mx) mx = hh; wr += o[i * 4 + 1] * wt; wg += o[i * 4 + 2] * wt; wb += o[i * 4 + 3] * wt; ws += wt; }
+        const h = mx / 31 * (H - bh);
+        const [rr, gg, bb] = opt.color === 'blue' || opt.color === 'mono' || !ws ? rgb(o, i0, opt.color, h / H) : [wr / ws | 0, wg / ws | 0, wb / ws | 0];
         bg.fillStyle = `rgb(${rr},${gg},${bb})`;
         bg.fillRect(x, H - h, 1, h);
       }
@@ -223,7 +287,7 @@ const Waves = (() => {
       }
       if (d.durationMs) {
         bg.fillStyle = '#9a9a9a';
-        for (const cue of d.cuesMs || []) bg.fillRect(Math.round(cue / d.durationMs * W), 0, Math.max(1, r), H * .3);
+        for (const cue of d.cuesMs || []) bg.fillRect(Math.round(cue / d.durationMs * W), 0, Math.max(1, Math.round(r)), Math.round(H * .3));
       }
       c._ov = { sig, b, drawn: '' };
     }
@@ -248,7 +312,7 @@ const Waves = (() => {
     const [g, W, H, r] = opt.fit(c);
     const sig = W + 'x' + H;
     if (c._wait === sig) return;
-    c._wait = sig; c._ov = null; c._blank = false;
+    c._wait = sig; c._ov = null; c._blank = false; c._dt = null;
     g.clearRect(0, 0, W, H);
     g.fillStyle = '#2a2a2a';
     g.fillRect(0, Math.round(H / 2 - r / 2), W, Math.max(1, Math.round(r)));

@@ -1,6 +1,6 @@
 'use strict';
 // #184: "SET 2" reads as an unnamed set, never as a DJ (djnames.js; var: several of the dashboard's files say this)
-var djShow = d => typeof DjNames !== 'undefined' ? DjNames.show(d) : (d || 'NO DJ SET');
+var djShow = d => typeof DjNames !== 'undefined' ? DjNames.show(d) : (d || 'NO NAME YET');
 
 /*
  * SET TIME (DECISIONS #121). Own file; uses app.js globals (S, $, post, clock, FIT, viewNight, nights, loadNightsPlan).
@@ -61,7 +61,8 @@ const SetTimeUI = (() => {
   }
 
   /** "TICK → LIL TICK". */
-  const change = (from, to) => djShow(from) + ' → ' + djShow(to);
+  const djBare = d => typeof DjNames !== 'undefined' ? DjNames.bare(d) : (d || 'NO NAME YET');
+  const change = (from, to) => djBare(from) + ' → ' + djBare(to);
 
   /** The DJs in the list, in the order they first played. */
   const djs = list => [...new Set(list.map(t => t.dj).filter(Boolean))];
@@ -82,7 +83,7 @@ const SetTimeUI = (() => {
     let j = 0;
     for (const t of list) { while (j + 1 < sets.length && t.at >= sets[j + 1].at) j++; sets[j].tracks++; }
     const f = hm || (ms2 => { const d = new Date(ms2); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); });
-    for (const x of sets) out.push(['SET ' + x.n + ' · ' + (x.n > 1 ? change(x.from, x.dj) : djShow(x.dj)) + ' · ' + f(x.at) + ' (' + x.tracks + ')', 'set:' + x.n]);
+    for (const x of sets) out.push(['SET ' + x.n + ' · ' + (x.n > 1 ? change(x.from, x.dj) : djBare(x.dj)) + ' · ' + f(x.at) + ' (' + x.tracks + ')', 'set:' + x.n]);
     return out;
   }
 

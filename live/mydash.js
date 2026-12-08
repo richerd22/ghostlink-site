@@ -252,7 +252,7 @@ const MyDash = (() => {
       const lv = S.audioLv, pk = lv ? Math.max(lv.pl, lv.pr) : null, rms = lv ? Math.max(lv.rl, lv.rr) : null;
       const level = !lv || !a.card ? '' : lv.warn === 'hot' || pk > -1 ? 'TOO HOT · ' : lv.warn === 'quiet' ? 'TOO QUIET · ' : rms <= -60 ? 'NO SOUND YET · ' : 'LEVEL OK · ';
       txt(q('.n-rec-s'), !a.card ? 'No sound card in the box: plug one into the mixer\'s REC OUT (tap for SOUND IN).'
-        : level + (r ? (r.dj ? String(r.dj).toUpperCase() + ' · ' : '') + 'tap for who started it, STOP' : 'This set, the next sets or all night.'));
+        : level + (r ? (r.clips ? 'CLIPPED ' + Number(r.clips).toLocaleString('en-US') + '× · ' : '') + (r.dj ? String(r.dj).toUpperCase() + ' · ' : '') + 'tap for who started it, STOP' : 'This set, the next sets or all night.'));
       q('.n-rec-s').classList.toggle('warn', /^TOO/.test(level));
       // MINE always shows it (it says how to get a card); DJ / SOUND only once a card is in
       const cell = rb.closest('.cell');

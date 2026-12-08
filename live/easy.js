@@ -134,7 +134,7 @@ const Easy = (() => {
     if (nf.say) add('TONIGHT', 'look', nf.say, 'nightuse', nf.use === 'box' ? "USE HARD STOP'S" : "USE THE BOX'S PLAN"); // #177: one calm row, one button
     const a = s.audio || {};
     add('SOUND IN', a.card ? 'ok' : 'none', a.card ? (a.recordOn ? 'RECORDING' : 'CARD IN') : 'No sound card (only needed to record sets).');
-    if (n && !byEar && !(S.devices || []).some(d => d.kind === 'MIXER')) add('MIXER', 'look', "Fine to play. For ON AIR, cable the mixer's LINK port to the same switch.");
+    if (n && !byEar && !(S.devices || []).some(d => d.kind === 'MIXER')) add('MIXER', 'ok', 'NOT ON THE DJ NETWORK · FINE TO PLAY'); // #186: not a fault
     for (const re of [/^Storage almost full/, /^The box is hot/, /^Power dipped/, /^Player updates are thin/]) { const q = prob(re); if (q) add(q.title.toUpperCase(), 'look', q.fix); }
     // #115 SELF-CHECK: the card and memory lines (storage, heat and clock have their own lines above).
     // #116: a card that won't save while music is on air is a calm LOOK, not FIX FIRST: nothing is lost yet, and the

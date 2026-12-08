@@ -119,6 +119,8 @@ h2 { font-size: 12px; letter-spacing: .1em; color: var(--grey); font-weight: 400
 /* ---- status ---- */
 .problems li { border: 1px solid var(--warn); color: var(--warn); padding: 10px 12px; margin-bottom: 10px; }
 .problems li b { display: block; }
+.problems li.quiet { border-color: var(--dim); color: var(--dim); } /* #186: a note, not a fault */
+.problems li.quiet b { color: var(--fg); font-weight: 400; }
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 6px 0 20px; }
 .facts dt { color: var(--grey); }
 .facts dd { margin: 0; }
