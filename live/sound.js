@@ -20,7 +20,7 @@ const Sound = (() => {
     const idle = !d.rec && !!(S.status && S.status.audio && S.status.audio.card) && !document.body.classList.contains('remote');
     if (pill.hidden !== !(d.rec || idle)) pill.hidden = !(d.rec || idle);
     pill.classList.toggle('idle', idle);
-    if (idle && pill.textContent !== '● REC') pill.textContent = '● REC';
+    if (idle && pill.textContent !== '○ REC') pill.textContent = '○ REC'; // #174: hollow and grey = ready, not recording (the red ● only while it is)
     if (d.rec) { const t = '● REC ' + hms(d.recFor) + (d.warn === 'hot' ? ' · TOO HOT' : d.warn === 'quiet' ? ' · TOO QUIET' : ''); if (pill.textContent !== t) pill.textContent = t; } // #113
     pill.classList.toggle('warn', !!(d.rec && d.warn));
     if ($('network').hidden) return;
@@ -67,7 +67,7 @@ const Sound = (() => {
       if (q) $('sndAskText').textContent = (q.dj || 'Someone new') + ' is on the decks now. Still recording (nothing was cut).';
       if (q) $('sndSplit').textContent = 'NEW FILE FOR ' + (q.dj || 'THIS SET').toUpperCase();
     }
-    if (!pill.hidden && a && !a.recording) pill.hidden = true;
+    if (!pill.hidden && a && !a.recording && !a.card) pill.hidden = true; // Dec 5: the idle ● REC stays while a card is in (it blinked off on every status change)
     if (shown && (listDirty || Date.now() - listAt >= 30000)) loadList();
   }
 

@@ -1,7 +1,7 @@
 'use strict';
 // ALL NIGHTS (PLAYED view, DECISIONS #55): every night on the box, filtered by venue, DJ, or a search (track, artist,
 // DJ). Summary, top artists / DJs / venues / genres / keys / hours, the nights it covers (tap = open that night), and
-// tracks grouped with play counts and where they were played. Plus MUSIC AT THIS VENUE (STATUS -> VENUE).
+// tracks grouped with play counts and where they were played. Plus MUSIC AT THIS VENUE (STATUS → VENUE).
 // Read-only except the venue music form (locked like the venue itself). Own file: if it throws, the rest carries on.
 const Archive = (() => {
   const ALL = '__all';
@@ -86,6 +86,8 @@ const Archive = (() => {
   }
 
   const card = (t, b) => b ? `<div class="ins"><h3>${t}</h3>${b}</div>` : '';
+  /** #184: the floor, said plainly. */
+  const notEnough = s => `<p class="small">NOT ENOUGH NIGHTS YET · ${s.showNights || 0} of ${s.boardsNeed || 3} show nights. A board of DJs shows after ${s.boardsNeed || 3}, with the DJs who played ${5} tracks or more.</p>`;
   const bars = (list, filter) => {
     if (!list || !list.length) return '';
     const top = list[0].count;
@@ -108,15 +110,16 @@ const Archive = (() => {
     $('aCards').innerHTML = !s.tracks ? '' : [
       profileCard(),
       card('MOST PLAYED ARTISTS', bars(s.topArtists, 'q')),
-      $('aDj').value ? '' : card('DJS', bars(s.topDjs, 'dj') + ((s.topDjs || []).length ? '<a class="btn mini" href="dj.html">EACH DJ\'S PAGE →</a>' : '')), // #154
-      $('aVenue').value ? '' : card('VENUES', bars(s.topVenues, 'venue')),
+      // #184: people only (never SET 2 or SOUNDCHECK), show nights only, and no podium before a few nights
+      $('aDj').value ? '' : card('DJS', s.boardsEnough === false ? notEnough(s) : bars(s.topDjs, 'dj') + ((s.topDjs || []).length ? '<a class="btn mini" href="dj.html">EACH DJ\'S PAGE →</a>' : '')), // #154
+      $('aVenue').value ? '' : s.boardsEnough === false ? '' : card('VENUES', bars(s.topVenues, 'venue')),
       card('GENRES', bars(s.genres)),
       card('KEYS', bars(s.keys)),
       hours.length ? card('WHEN IT PLAYS', hours.map(x => `<div class="ins-bar"><span>${String(x.h).padStart(2, '0')}:00</span>` +
         `<i style="--w:${Math.max(2, Math.round(x.n / hTop * 100))}%"></i><b>${x.n}</b></div>`).join('')) : '',
     ].join('');
     $('aNights').innerHTML = data.nights.map(n => `<button type="button" class="arch-night" data-night="${esc(n.night)}">` +
-      `<b>${esc(day(n.night))}</b><span>${esc(n.venues.join(' · '))}</span><span>${esc(n.djs.filter(d => d.charAt(0) !== '(').join(', ') || '')}</span>` +
+      `<b>${esc(day(n.night))}</b><span>${esc(n.venues.filter(d => d.charAt(0) !== '(').join(' · '))}</span><span>${esc(n.djs.filter(d => d.charAt(0) !== '(').join(', ') || '')}</span>` +
       `<i>${n.tracks}</i></button>`).join('') || '<p class="small">Nothing on file matches.</p>';
     drawTracks();
   }
@@ -177,7 +180,7 @@ const Archive = (() => {
     if (n) { pick.value = n.dataset.night; pick.dispatchEvent(new Event('change')); scrollTo(0, 0); }
   });
 
-  // ---- MUSIC AT THIS VENUE (STATUS -> VENUE) ----
+  // ---- MUSIC AT THIS VENUE (STATUS → VENUE) ----
   async function loadRules() {
     try {
       const j = await (await fetch('/api/venue-music')).json();

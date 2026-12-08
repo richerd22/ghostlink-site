@@ -134,18 +134,19 @@
 <dl class="kv">
   <dt>DEAD AIR</dt><dd>Music was going out, and nothing has been on air for 10 seconds.</dd>
   <dt>ENDS IN 20s</dt><dd>The only deck going out ends in under 30 seconds and nothing is loaded on another deck.</dd>
-  <dt>USB OUT</dt><dd>The USB or SD card a playing track comes from is being pulled. The track keeps going; plug it back before loading the next one.</dd>
+  <dt>USB OUT</dt><dd>The USB or SD card a loaded track comes from is being pulled. The banner names the deck, also when that deck got the track over the link from another player's USB. The track keeps going; plug it back before loading the next one.</dd>
   <dt>LOST CONNECTION</dt><dd>This phone lost the box. It reconnects by itself, a few seconds after the Wi-Fi is back. Check the phone is on the same Wi-Fi.</dd>
 </dl>
 
 <p>Android phones vibrate for dead air and USB out. iPhones can't vibrate from a web page.</p>
-<p>A warning you've seen can be put away on that phone with <b class="ui">OK, NOT TONIGHT</b>. It comes back the next night. If a phone was away for a while, it shows <b class="ui">WHILE YOU WERE AWAY</b> with what happened meanwhile.</p>
+<p>A warning you've seen can be put away on that phone with <b class="ui">OK</b>. It comes back the next night. If a phone was away for a while and something happened meanwhile, it shows <b class="ui">WHILE YOU WERE AWAY</b> with the list. Nothing happened: nothing shows.</p>
 
 <h2 id="played">PLAYED</h2>
 <p>The night's tracklist. A track counts once it has been on air for 10 seconds. Cue previews don't count.</p>
 <p>No mixer on the DJ network? PLAYED still works: it guesses from the <b class="ui">MASTER</b> deck, and a track counts after 30 seconds. See <a href="faq.html#no-mixer">no mixer</a>.</p>
 <p>Under the list: recap numbers, BPM across the night, a timeline, and THE NIGHT IN NUMBERS (pace, tempo, how the DJs mixed: cuts or long blends and how long, mixes in key, the night's energy, loops, genres, artists, who played what). Pick a past night from the menu at the top.</p>
 <p>TRANSITIONS rates how well the beats sat together while two decks or more were out loud: clean, a flam, or a gallop. BOX RECORDS keeps this box's records (fastest track, longest blend, biggest pitch, most decks at once and more) until they're beaten. HALL OF FAME shows the records, the cleanest blends and the WILD RIDES (add <code>?tv=1</code> for a TV). Names on WILD RIDES stay hidden unless the owner turns them on.</p>
+<p>To find them: <b class="ui">ALL-TIME STATS</b> at the top of <b class="ui">PLAYED</b> (also on END OF NIGHT and the NIGHT REPORT), or type rough, rides, stats, records or all time into <b class="ui">GO</b>.</p>
 
 <h2 id="exports">EXPORTS</h2>
 <dl class="kv">
@@ -202,13 +203,13 @@
 <p><b>CLOCK BATTERY</b> shows when the box has one: a small coin cell that keeps the time while it's unplugged, so the clock is right even with no internet. GOOD is fine. LOW or FLAT: swap in a new CR2032. A rechargeable ML2032 also works, but the box only charges it once charging is switched on for it; it stays off for regular coin cells, which must never be charged.</p>
 <p><b>GEAR CARE · FYI</b> shows up under the problems when something could be hard on the gear: a low-quality file (160 kbps or less) on air and, if the mixer's USB goes to the box with its controls named, a trim near the top, an EQ boosted all the way, or the master or booth near max. Each one says what to do about it. These are for the tech, never an alarm, and the box can't hear the sound itself: the red light on the mixer is the truth. With HARD STOP at the booth, its mic adds the room's level (ROOM ~98 dB) and a note after 20 minutes over 100 dB.</p>
 <p>Below it, any problems, each with the cause and the fix in plain words (for example <i>Two players are both number 2</i>, <i>No mixer on the DJ network</i>, <i>Power low</i>).</p>
-<p><b>GO TO</b> (here at the top, or <b class="ui">GO</b> in the header on any tab) finds any setting, switch or section: type <i>wifi</i>, <i>record</i> or <i>rips</i> and tap the answer. Each answer says where it lives; it opens right there and blinks. <b class="ui">PIN</b> keeps it in MY DASH. On a laptop, <b>/</b> jumps to it and <b>1</b>-<b>6</b> switch tabs. The page opens on the tab you used last.</p>
+<p><b>GO TO</b> (here at the top, or <b class="ui">GO</b> in the header on any tab) finds any setting, switch or section: type <i>wifi</i>, <i>record</i>, <i>crew call</i> or <i>stop</i> and tap the answer. Each answer says where it lives; it opens right there and blinks. <b class="ui">PIN</b> keeps it in MY DASH. On a laptop, <b>/</b> jumps to it and <b>1</b>-<b>6</b> switch tabs. The page opens on the tab you used last.</p>
 <p>Everything else sits in four groups, each line folded until you open it, then <b class="ui">MORE</b> for the specialist sections. A small <b class="ui">?</b> next to a note shows the longer version.</p>
 <dl class="kv">
-  <dt>TONIGHT</dt><dd>NIGHTS, NIGHT SAFETY.</dd>
+  <dt>TONIGHT</dt><dd>NIGHTS, NIGHT SAFETY, RECORD (a row that jumps to the recorder on NETWORK).</dd>
   <dt>THIS VENUE</dt><dd>VENUE (with MUSIC AT THIS VENUE), WI-FI.</dd>
-  <dt>WHO SEES WHAT</dt><dd>SCREENS (TV MODE, STREAM OVERLAY, CREW SCREEN, WHAT'S ON, SONG ID PAGE, PRINT STICKER, VISUALIZER, NOW PLAYING), SONG ID FOR THE CROWD, ASK THE DJ, WANTLIST, SHARE (<a href="how-to/share-links.html">share links</a>), WATCH FROM HOME.</dd>
-  <dt>THE BOX</dt><dd>CONTROLS, BACKUP (with BLACK BOX and LOGS), NIGHT DATA, UPDATES, SET UP THIS BOX, BOX DETAILS, TOOLS.</dd>
+  <dt>WHO SEES WHAT</dt><dd>SCREENS (TV MODE, STREAM OVERLAY, CREW SCREEN, WHAT'S ON, SONG ID PAGE, PRINT STICKER, VISUALIZER, NOW PLAYING), SHARE (<a href="how-to/share-links.html">share links</a>), WATCH FROM HOME, ASK THE DJ, SONG ID FOR THE CROWD, WANTLIST.</dd>
+  <dt>THE BOX</dt><dd>CONTROLS, BOX DETAILS, UPDATES, BACKUP (with BLACK BOX and LOGS), TOOLS, SET UP THIS BOX, YOUR ACCOUNT, NIGHT DATA.</dd>
   <dt>MORE</dt><dd>Folded until you open it: LIGHTS, SHOW CONTROL, OSC OUT, DECK CONTROLS, ANNOUNCEMENTS, API KEYS, ROOMS, HAND OVER (and HARD STOP HUB once HARD STOP has been seen). Its line says which are on. GO TO finds everything in it.</dd>
 </dl>
 <p>What each one does:</p>
@@ -275,7 +276,10 @@
 </dl>
 
 <p>While music plays, a little copy of him goes and sits in the top-left corner of the <b class="ui">MASTER</b> deck's waveform, over the part already played. Drag him anywhere to park him there; he stays put, even after a reload (handy in a small window). Drop him back on the big one to send him to the decks again. Tap him for a boop. He dances on the beat, with over 80 moves: calm ones in a breakdown, bigger ones on the drop (with a little flourish as it lands), a new move every few bars. He works through all of them before doing one again, and your phone remembers where he got to. Now and then he pops up to the top bar to visit the big one, in a free spot beside the name. He reacts to the room (faces at drops, loops and long blends) and never talks. He never covers the numbers.</p>
-<p>All per phone, in <b class="ui">HELP</b> &rarr; <b class="ui">DISPLAY</b> (and <b class="ui">STATUS</b> &rarr; <b class="ui">TOOLS</b>; the first two also on <b class="ui">DECKS</b> &rarr; <b class="ui">LAYOUT</b>): <b class="ui">GHOST MOODS: ON</b>, <b class="ui">GHOST: GOES TO THE DECKS</b> (or <b class="ui">GHOST: STAYS UP TOP</b>), <b class="ui">GHOST SIZE: M</b> (S, M, L, XL), and <b class="ui">GHOST SMELLS RIPS: OFF</b>: switch it on and he pulls a face at a track that looks ripped (free-download tags, rip-site names, low bitrate). It's about the file, never the DJ. The ghost switches are also under the <b class="ui">&#9881;&#xFE0E;</b> on <b class="ui">DECKS</b> and <b class="ui">NOW</b>.</p>
+<p>All per phone, in <b class="ui">HELP</b> &rarr; <b class="ui">DISPLAY</b> (the first two also on <b class="ui">DECKS</b> &rarr; <b class="ui">LAYOUT</b>): <b class="ui">GHOST MOODS: ON</b>, <b class="ui">GHOST: GOES TO THE DECKS</b> (or <b class="ui">GHOST: STAYS UP TOP</b>), <b class="ui">GHOST SIZE: M</b> (S, M, L, XL), and <b class="ui">GHOST SMELLS RIPS: OFF</b>: switch it on and he pulls a face at a track that looks ripped (free-download tags, rip-site names, low bitrate). It's about the file, never the DJ. The ghost switches are also under the <b class="ui">&#9881;&#xFE0E;</b> on <b class="ui">DECKS</b> and <b class="ui">NOW</b>.</p>
+<p id="themes"><b class="ui">THEMES</b>: <b class="ui">HELP</b> &rarr; <b class="ui">DISPLAY</b> &rarr; <b class="ui">THEMES</b> has twelve looks, from pure black to warm paper, one that moves slowly with the music, and <b class="ui">MAKE YOUR OWN</b>. Only the paint changes: the waveform colours and ON AIR red are always the same. More in <a href="how-to/themes.html">THEMES AND VENUE LOOK</a>.</p>
+<p id="the-piece"><b class="ui">THE PIECE</b>: every night draws itself as one picture. Each bar of music is one stroke, each track a run of strokes in the colour of its key, and silence is bare paper. Find it under <b class="ui">PLAYED</b> &rarr; <b class="ui">COPY &middot; SAVE</b> &rarr; <b class="ui">THE PIECE</b>, save it as a poster, or open <b class="ui">EVERY NIGHT</b> for the wall. No track names are in it.</p>
+<p id="characters"><b class="ui">CHARACTERS</b>: BOO is the house ghost, and he has company. <b class="ui">HELP</b> &rarr; <b class="ui">DISPLAY</b> &rarr; <b class="ui">CHARACTERS</b> swaps him on this phone for CRATE (a record crate), CAT (short for CAT6), ECHO (a bat who finds the beat by ear), MOTH (here for the lights), PILOT (a pilot light), SWITCH, FADER or BARS. Each has every face and every dance BOO has, and none of them talk. The owner can tap <b class="ui">SET FOR THE BOX</b> so every phone that hasn't picked its own, and the TV pages, get the same one.</p>
 
 <h2 id="black-box">BLACK BOX</h2>
 <p>The box writes a plain-text log of the night as it goes: when it started, every deck change, players found and lost, Wi-Fi, power and problems. It survives a pulled plug. It stays on the box; nothing is sent anywhere.</p>

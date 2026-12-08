@@ -1,12 +1,12 @@
 'use strict';
 // OFTEN NEXT (DECISIONS #154, RELATED TRACKS on a deck): one quiet grey word on a loaded deck tile, "OFTEN NEXT: Glass
 // Hour - Pell", the track that most often came after this one on this box's show nights before tonight (2+ times).
-// Off by default: ALL SETTINGS -> TONIGHT -> OFTEN NEXT (hints.next, read through Hints.next()). Only on a phone with
+// Off by default: ALL SETTINGS → TONIGHT → OFTEN NEXT (hints.next, read through Hints.next()). Only on a phone with
 // the crew code or the owner's password: the words come from GET /api/night/next (locked; WATCH FROM HOME never), so a
 // locked phone asks nothing and shows nothing. Never on the STACKED rows (the corner window stays as it is). Asked once
 // per loaded track. Screen only: nothing is sent, the players are never touched. Text only: app.js escapes it.
 const Related = (() => {
-  const cache = {}; // "title|artist" -> {next} | null (asked / nothing)
+  const cache = {}; // "title|artist" → {next} | null (asked / nothing)
 
   /** The words for an answer: "OFTEN NEXT: Title - Artist" / "" (nothing 2+ times). Pure. */
   function words(j) {

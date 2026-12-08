@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GHOST LINK NEXT UP</title>
 <meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="../icon-32.png">
 <script src="shim.js"></script>
 <script>/* #128 ?rotate=90|180|270, as the stage clock */
 var StageRotate = (location.search.match(/[?&]rotate=(90|180|270)\b/) || [0, '0'])[1];
@@ -27,6 +28,9 @@ html.rot-270 .stage { transform: translateY(100vh) rotate(270deg); }
 html.rot-180 .stage { transform: rotate(180deg); }
 .wrap { height: 100cqh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 4cqh 5cqw; gap: 2cqh; }
 .top { display: flex; align-items: flex-start; gap: 2cqw; color: var(--grey); font-size: 2.6cqh; letter-spacing: .14em; }
+.mid .boo { margin: 0 auto 3cqh; font-size: 3.4cqh; line-height: 3.4cqh; color: var(--fg); animation: boo-float 4s ease-in-out infinite; }
+@keyframes boo-float { 50% { transform: translateY(-1cqh); } }
+@media (prefers-reduced-motion: reduce) { .mid .boo { animation: none; } }
 .top pre { margin: 0; font-size: 1.3cqh; line-height: 1.3cqh; color: var(--fg); }
 .top .sp { flex: 1; }
 .top .wx { color: var(--fg); font-size: 3cqh; letter-spacing: .06em; align-self: center; }
@@ -64,6 +68,11 @@ html.rot-180 .stage { transform: rotate(180deg); }
 |      |
  \/\/\/</pre><span class="sp"></span><span class="wx" id="wx" hidden></span><b class="tod" id="tod"></b></div>
   <div class="mid">
+    <pre class="boo" id="boo" hidden aria-hidden="true">  .--.
+ / oo \
+|      |
+|      |
+ \/\/\/</pre><!-- #174: nothing planned = BOO above the clock, floating slowly -->
     <small id="label"></small>
     <b class="name" id="name"></b>
     <span class="sub" id="sub" hidden></span>
@@ -101,6 +110,8 @@ function draw() {
   set('tod', StageClockView.clock(now));
   $('tod').hidden = !v.label; // #144: with nothing planned the big line is already the clock: no second clock in the corner
   set('label', v.label); $('label').hidden = !v.label;
+  $('boo').hidden = !!v.label;
+  document.querySelector('.top pre').style.visibility = v.label ? '' : 'hidden'; // one ghost at a time
   set('name', v.name);
   set('sub', v.sub); $('sub').hidden = !v.sub;
   set('pause', v.pause); $('pause').hidden = !v.pause;
@@ -122,6 +133,8 @@ draw(); setInterval(draw, 250);
 addEventListener('resize', () => { sizeKey = ''; draw(); });
 </script>
 <script src="safety.js"></script><script>Safety.start('crowd');</script><!-- NIGHT SAFETY (127): SHOW STOP as the plain message -->
+<script src="asides.js"></script><!-- #180 ASIDES: only with the owner's ASIDES ON THE SCREENS -->
 <script src="plainwhy.js"></script><script src="moments.js"></script><script>Moments.start('crowd');</script><!-- #135 MOMENTS with ?moments=1: the name only -->
+<script src="characters.js"></script><!-- #182 CHARACTERS: the box's picked character in the corner (without it: BOO) -->
 </body>
 </html>

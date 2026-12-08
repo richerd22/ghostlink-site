@@ -3,7 +3,7 @@
  * WI-FI QUIET (#104, after a club Nov 21: the venue manager had Wi-Fi trouble and the box got unplugged just in case).
  * STAND BY (HARD STOP's word for it; its feeds carry `standby`). A quick, plain way to keep GHOST LINK off the venue's air for a while, and one line that says where the box shows
  * up and until when. Own file; uses app.js globals (S, $, post, unlocked, needUnlock, clock). Text nodes only.
- *  - STATUS -> WI-FI: the line, STAY OFF THEIR WI-FI / ALL WI-FI OFF, then 30 MIN / 1 HOUR / TONIGHT / UNTIL I SAY.
+ *  - STATUS → WI-FI: the line, STAY OFF THEIR WI-FI / ALL WI-FI OFF, then 30 MIN / 1 HOUR / TONIGHT / UNTIL I SAY.
  *  - The address sheet (tap GHOST LINK at the top): the same line and a WI-FI QUIET button.
  *  - WifiQuiet.say(s) for READY FOR TONIGHT, WifiQuiet.short(s) for NOW's box strip.
  * The box writes <data>/wifi-quiet; the Wi-Fi watcher obeys it (deploy/wifi-watch.sh).

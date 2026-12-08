@@ -1,5 +1,5 @@
 'use strict';
-// WRAP-UP CALLS (DECISIONS #124): three quick buttons at the top of NOW -> SEND A CREW CALL: 5 MIN, 1 MIN, WRAP IT.
+// WRAP-UP CALLS (DECISIONS #124): three quick buttons at the top of NOW → SEND A CREW CALL: 5 MIN, 1 MIN, WRAP IT.
 // Each is an ordinary crew call "WRAP IT UP" (GO in 5 min / 1 min / now) through POST /api/crew/wrap, so it shows
 // everywhere crew calls do (every dashboard's NOW as a big amber / red row, the TV, the STAGE CLOCK's banner, HARD STOP
 // panels when the app is there) and CANCEL is the crew call's own. A new one replaces the last. No sound: crew calls

@@ -7,12 +7,15 @@
 //   shades on the drop, an eyebrow for a repeat, a wince on a tempo drift, sparkles on a long blend (readRoom).
 // - Easter eggs (DECISIONS #63 lists them all; never on the public site): see eggs() below. Faces only, inside the
 //   ghost, rare, never on top of the data, and off with GHOST MOODS like everything here.
-// Off: STATUS -> TOOLS -> GHOST MOODS. Remembered per phone. Reduced-motion phones get no nod.
+// Off: STATUS → TOOLS → GHOST MOODS. Remembered per phone. Reduced-motion phones get no nod.
 const Fun = (() => {
   let on = true;
   try { on = localStorage.getItem('fun') !== '0'; } catch (e) {}
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const g = $('ghost');
+  // CHARACTERS (#182, characters.js): the page always writes BOO's own text; it is dressed on the way to the screen.
+  const put = (el, t) => { if (typeof Characters !== 'undefined') Characters.put(el, t); else if (el.textContent !== t) el.textContent = t; };
+  const read = el => typeof Characters !== 'undefined' ? Characters.read(el) : el.textContent;
   let happyUntil = 0, lastBeat = 0, seen = null;
   let pose = null, backT = 0; // GHOST DANCES (#92): the pose he's in (see onBeat below)
   const dancing = () => !!pose && performance.now() - lastBeat < 3000;
@@ -22,7 +25,7 @@ const Fun = (() => {
   //   headphones while someone cues a deck that isn't on air · a sweat drop past 6% pitch · a coffee after 3 a.m.
   let shownFace = '', heldP = 0, heldAt = 0, candP = 0, candAt = 0;
   function face() {
-    if (!on || !S.status || S.status.ghost !== 'linked') { shownFace = ''; roam(null); return; }
+    if (!on || !S.status || S.status.ghost !== 'linked' || S.status.goodnight) { shownFace = ''; roam(null); return; } // #174: asleep after GOODNIGHT
     const decks = Object.values(S.decks);
     // The XZ flips MASTER between its two decks every second or so while both play (Nov 7 box log), so hold on to
     // the last master for 4 s, and only move to a new one after it has been master for 2 s.
@@ -43,6 +46,7 @@ const Fun = (() => {
     const egg = eggs(m, new Date(Date.now() - (S.skew || 0)));
     if (drag && drag.moved) eyes = 'Oo';
     else if (now0 < dizzyUntil) eyes = '@@';
+    else if (now0 < flashUntil) eyes = flashEyes;     // #174: a short face asked for by the page (MARK DROP, ALL GOOD, a cue's GO)
     else if (egg.eyes && egg.first) eyes = egg.eyes;  // a timed egg beats the happy face it came with
     else if (now0 < happyUntil) eyes = '^^';
     else if (egg.eyes) eyes = egg.eyes;
@@ -62,7 +66,7 @@ const Fun = (() => {
     if (hour >= 3 && hour < 7) L[3] = '|      |c';
     if (dancing()) Dance.dress(L, pose); // GHOST DANCES (#92): body and hem, where the moods left them plain
     const t = L.join('\n');
-    if (t !== g.textContent) g.textContent = t;
+    put(g, t);
     shownFace = t;
     roam(m);
   }
@@ -242,9 +246,13 @@ const Fun = (() => {
 
   function roam(m) {
     const now = performance.now();
+    // #174: the little one belongs to DECKS. On any other tab he is put away at once (he sat on NETWORK's numbers
+    // for 4 s, and for good when parked); a parked one comes back with DECKS.
+    const onDecks = typeof curView === 'function' ? curView() === 'decks' : (!location.hash || location.hash.startsWith('#decks'));
+    if (rover) rover.style.visibility = onDecks ? '' : 'hidden';
     let spot = perch(m);
     if (spot) { lastSpot = spot; lastSpotAt = now; }
-    else if (rover && now - lastSpotAt < 4000) spot = lastSpot; // a blip (master flip, a re-render): stay put
+    else if (rover && onDecks && now - lastSpotAt < 4000) spot = lastSpot; // a blip (master flip, a re-render): stay put
     if (!spot && !parked) {
       if (rover) {
         // float back up into the big one, then go
@@ -265,9 +273,9 @@ const Fun = (() => {
       nextChat = now + 150000 + Math.random() * 240000;
       if (Math.random() < 0.5 || !visit(3500)) { setRoverFace('^^', 2500); setTimeout(() => happy(1800), 700); } // hi / hi back
     }
-    let text = g.textContent;
+    let text = read(g);
     if (roverFace && now < roverFaceUntil) text = faceWith(text, roverFace);
-    if (rover.textContent !== text) rover.textContent = text;
+    put(rover, text);
     if (rdrag) return;
     const vs = !parked && now < visitUntil ? visitSpot() : null;
     rover.classList.toggle('visiting', !!vs);
@@ -326,7 +334,7 @@ const Fun = (() => {
     applySize(); roamLabel();
   }));
   roamLabel(); applySize();
-  // SMELLS RIPS (off unless switched on, STATUS -> TOOLS): when the MASTER track looks ripped (free-download tags,
+  // SMELLS RIPS (off unless switched on, STATUS → TOOLS): when the MASTER track looks ripped (free-download tags,
   // YouTube / SoundCloud rip sites, "official video" titles), he goes unimpressed for 6 s every 30 s while it plays.
   // About the file, never the DJ, and never in words. Only what the player reports: title, artist, album, label, genre,
   // the file's comment tag, and its bitrate.
@@ -349,6 +357,9 @@ const Fun = (() => {
   }));
   ripLabel();
 
+  /** #174: one short face from outside this file (Fun.flash('^^', 2000)). Faces only; nothing with GHOST MOODS off. */
+  let flashEyes = '', flashUntil = 0;
+  function flash(eyes, ms) { if (!on || !/^.{2}$/u.test(eyes || '')) return; flashEyes = eyes; flashUntil = performance.now() + Math.min(ms || 2000, 5000); face(); }
   function happy(ms) {
     happyUntil = performance.now() + ms;
     face();
@@ -456,7 +467,8 @@ const Fun = (() => {
   });
   g.style.cursor = 'pointer';
 
-  function label() { document.querySelectorAll('[data-fun]').forEach(b => { b.textContent = 'GHOST MOODS: ' + (on ? 'ON' : 'OFF'); }); }
+  document.documentElement.classList.toggle('fun-off', !on); // #174: CSS-drawn faces (.boo-empty) follow the switch
+  function label() { document.documentElement.classList.toggle('fun-off', !on); document.querySelectorAll('[data-fun]').forEach(b => { b.textContent = 'GHOST MOODS: ' + (on ? 'ON' : 'OFF'); }); }
   document.querySelectorAll('[data-fun]').forEach(b => b.addEventListener('click', () => {
     on = !on;
     try { localStorage.setItem('fun', on ? '1' : '0'); } catch (e) {}
@@ -465,5 +477,5 @@ const Fun = (() => {
     label(); renderHeader();
   }));
   label();
-  return { get on() { return on; }, visit: ms => visit(ms || 3500) };
+  return { get on() { return on; }, visit: ms => visit(ms || 3500), flash };
 })();

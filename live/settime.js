@@ -1,4 +1,7 @@
 'use strict';
+// #184: "SET 2" reads as an unnamed set, never as a DJ (djnames.js; var: several of the dashboard's files say this)
+var djShow = d => typeof DjNames !== 'undefined' ? DjNames.show(d) : (d || 'NO DJ SET');
+
 /*
  * SET TIME (DECISIONS #121). Own file; uses app.js globals (S, $, post, clock, FIT, viewNight, nights, loadNightsPlan).
  * Text nodes only. From status `setTime` (the box works everything out, core/SetTime):
@@ -58,7 +61,7 @@ const SetTimeUI = (() => {
   }
 
   /** "TICK → LIL TICK". */
-  const change = (from, to) => (from || 'NO DJ SET') + ' → ' + (to || 'NO DJ SET');
+  const change = (from, to) => djShow(from) + ' → ' + djShow(to);
 
   /** The DJs in the list, in the order they first played. */
   const djs = list => [...new Set(list.map(t => t.dj).filter(Boolean))];
@@ -79,7 +82,7 @@ const SetTimeUI = (() => {
     let j = 0;
     for (const t of list) { while (j + 1 < sets.length && t.at >= sets[j + 1].at) j++; sets[j].tracks++; }
     const f = hm || (ms2 => { const d = new Date(ms2); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); });
-    for (const x of sets) out.push(['SET ' + x.n + ' · ' + (x.n > 1 ? change(x.from, x.dj) : (x.dj || 'NO DJ SET')) + ' · ' + f(x.at) + ' (' + x.tracks + ')', 'set:' + x.n]);
+    for (const x of sets) out.push(['SET ' + x.n + ' · ' + (x.n > 1 ? change(x.from, x.dj) : djShow(x.dj)) + ' · ' + f(x.at) + ' (' + x.tracks + ')', 'set:' + x.n]);
     return out;
   }
 
@@ -311,8 +314,12 @@ const SetTimeUI = (() => {
     const b = m.querySelector('.more-box');
     if (!b) return;
     b.style.left = ''; b.style.right = '';
-    const s = m.getBoundingClientRect(), w = b.offsetWidth, W = document.documentElement.clientWidth;
-    const left = Math.min(Math.max(8, s.right - w), W - 8 - w);
+    // #174: lined up with the page's own margin (it sat 8 px left of everything else on a phone)
+    const main = document.querySelector('main'), pad = Math.max(8, (main && parseFloat(getComputedStyle(main).paddingLeft)) || 8);
+    const W = document.documentElement.clientWidth;
+    b.style.maxWidth = (W - 2 * pad) + 'px';
+    const s = m.getBoundingClientRect(), w = b.offsetWidth;
+    const left = Math.min(Math.max(pad, s.right - w), W - pad - w);
     if (Math.abs(left - (s.right - w)) > 0.5) { b.style.right = 'auto'; b.style.left = Math.round(left - s.left) + 'px'; }
   }, true);
 

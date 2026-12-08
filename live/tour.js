@@ -1,8 +1,8 @@
 'use strict';
-// First-open tour: four short cards, once per phone. SKIP or DONE and it never shows again (HELP -> SHOW THE TOUR
+// First-open tour: four short cards, once per phone. SKIP or DONE and it never shows again (HELP → SHOW THE TOUR
 // brings it back). Not shown on view-only watch links, crowd/role links, or when ?notour is in the address.
-// #170 BUILD MY DASH: a second list of steps (HELP -> BUILD MY DASH, and offered once on the first EDIT, mydash.js):
-// MINE -> EDIT -> GO TO + PIN -> LAYOUT -> COPY LINK. Each step can set the page up (go) and flash a control
+// #170 BUILD MY DASH: a second list of steps (HELP → BUILD MY DASH, and offered once on the first EDIT, mydash.js):
+// MINE → EDIT → GO TO + PIN → LAYOUT → COPY LINK. Each step can set the page up (go) and flash a control
 // (target, with GO TO's own flash, which always clears).
 const Tour = (() => {
   const STEPS = [

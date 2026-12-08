@@ -39,7 +39,24 @@ const Easy = (() => {
   }
   let wifiAsked = 0;
   const GO = { venue: () => go('#status/venue'), controls: () => go('#status/controls'), plan: planTonight, joinwifi: joinWifi,
-    quietend: () => WifiQuiet.end() }; // #104 WI-FI QUIET
+    quietend: () => WifiQuiet.end(), // #104 WI-FI QUIET
+    nightuse: async () => { // #177: USE THE BOX'S PLAN / USE HARD STOP'S, for tonight
+      const use = S.status && S.status.nightFrom && S.status.nightFrom.use === 'box' ? 'usehardstop' : 'usebox';
+      try { await post('/api/tonight', { do: use }); } catch (x) { /* the lock asks; the row stays */ }
+    } };
+
+  /** #177 TONIGHT in one line: where, when, and who set it. Pure. "TONIGHT: UPSTAIRS · START 21:00 · MUSIC OFF 02:00 · FROM HARD STOP" */
+  function tonightLine(s, plan) {
+    const nf = s && s.nightFrom;
+    if (!nf || !(nf.hardStop || nf.boxPlan)) return null;
+    const parts = [];
+    if (nf.venue) parts.push(nf.venue);
+    if (nf.starts) parts.push('START ' + nf.starts);
+    if (nf.musicOff) parts.push('MUSIC OFF ' + nf.musicOff);
+    if (nf.acts) parts.push(nf.acts + (nf.acts === 1 ? ' SET' : ' SETS'));
+    if (!parts.length) return null;
+    return 'TONIGHT: ' + parts.join(' · ') + ' · ' + (nf.from === 'hardstop' ? 'FROM HARD STOP' : "FROM THE BOX'S PLAN");
+  }
 
   /** What to say about the venue Wi-Fi while the box isn't on it: is a saved name around, or something close to it? */
   function wifiAdvice(s) {
@@ -49,10 +66,10 @@ const Easy = (() => {
     const norm = x => x.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
     for (const n of saved) {
       const k = norm(n), like = near.find(x => { const y = norm(x.ssid); return y && k && (y.includes(k) || k.includes(y) || y.split(' ').some(t => t.length > 1 && k.split(' ').includes(t))); });
-      if (like) return { say: 'Saved "' + n + '" isn\'t around, but "' + like.ssid + '" is. Likely the same: VENUE -> EDIT, tap "' + like.ssid + '" under NEARBY, type its password, SAVE. The box tries it at once.', join: false };
+      if (like) return { say: 'Saved "' + n + '" isn\'t around, but "' + like.ssid + '" is. Likely the same: VENUE → EDIT, tap "' + like.ssid + '" under NEARBY, type its password, SAVE. The box tries it at once.', join: false };
     }
-    if (saved.length) return { say: 'Saved ' + saved.map(n => '"' + n + '"').join(', ') + (near.length ? ' not in range. Around: ' + near.slice(0, 3).map(x => '"' + x.ssid + '"').join(', ') + '.' : ' not seen yet.') + ' Wrong name? VENUE -> EDIT -> pick it under NEARBY.', join: true };
-    return { say: 'On its own hotspot: fine for the crew. For the venue\'s Wi-Fi: VENUE -> EDIT -> + VENUE WI-FI (pick the name under NEARBY).', join: false };
+    if (saved.length) return { say: 'Saved ' + saved.map(n => '"' + n + '"').join(', ') + (near.length ? ' not in range. Around: ' + near.slice(0, 3).map(x => '"' + x.ssid + '"').join(', ') + '.' : ' not seen yet.') + ' Wrong name? VENUE → EDIT → pick it under NEARBY.', join: true };
+    return { say: 'On its own hotspot: fine for the crew. For the venue\'s Wi-Fi: VENUE → EDIT → + VENUE WI-FI (pick the name under NEARBY).', join: false };
   }
 
   // #160 DJ CABLE: "NO LINK LIGHT · 4 H 12 MIN" (status djCable: the box's own reading of its network port)
@@ -68,23 +85,31 @@ const Easy = (() => {
     const n = s.players || 0, want = v.players || 0;
     const p = prob(/^Power low/);
     if (p) add('POWER', 'fix', p.fix);
-    const dc = s.djCable && s.djCable.problem ? s.djCable : null; // #160: which of the DJ cable's problems, and since when
-    if (dc) add('DJ CABLE', dc.state === 'NO_LINK_LIGHT' || dc.state === 'LINK_NO_GEAR' ? 'fix' : 'look', cableSay(dc));
+    // #176 BY EAR TONIGHT: SOUND IN carries the night (decks empty, or no DJ gear at all). To know, not to fix.
+    const byEar = !!s.byEarTonight;
+    const dcAll = s.djCable && s.djCable.problem ? s.djCable : null; // #160: which of the DJ cable's problems, and since when
+    const dc = dcAll && byEar && !n && (dcAll.state === 'NO_LINK_LIGHT' || dcAll.state === 'LINK_NO_GEAR') ? null : dcAll;
+    if (byEar && !n && (dcAll !== dc || s.cable === false)) { /* a laptop night: no DJ cable is how it is meant to be */ }
+    else if (dc) add('DJ CABLE', dc.state === 'NO_LINK_LIGHT' || dc.state === 'LINK_NO_GEAR' ? 'fix' : 'look', cableSay(dc));
     else if (s.cable === false) add('DJ CABLE', 'fix', "Plug the DJ cable: GHOST LINK's network port to the DJ switch, or the mixer's LINK port.");
     else if (s.cable && !s.djAddress) add('DJ CABLE', 'look', 'In, no address yet. It usually sorts itself out within a minute.');
     else if (s.cable) add('DJ CABLE', 'ok', 'IN');
     if (s.link === 'LISTEN_ONLY') add('LISTEN ONLY', 'fix', 'GHOST LINK is quiet on the DJ network: decks show BPM only. Tap REJOIN when you want titles back.', 'controls', 'REJOIN');
     else if (s.link === 'BACKED_OFF') add('BACKED OFF', 'look', 'Another device used our number. GHOST LINK comes back on a free one by itself in about 30 s.');
     if (s.cable !== false && s.link !== 'LISTEN_ONLY' && !dc) {
-      if (!traffic && (s.uptimeSeconds || 0) > 15) add('DJ NETWORK', 'fix', "Nothing on the DJ network is talking. Players on? In LINK mode, not USB to a laptop? Cable on the switch the players use?");
+      if (byEar && !n) { /* nothing to turn on */ }
+      else if (!traffic && (s.uptimeSeconds || 0) > 15) add('DJ NETWORK', 'fix', "Nothing on the DJ network is talking. Players on? In LINK mode, not USB to a laptop? Cable on the switch the players use?");
       else if (traffic && !n) add('PLAYERS', 'fix', 'None yet. Turn the players on: they show up within seconds.');
       else if (n && want && n < want) add('PLAYERS', 'look', 'Seeing ' + n + ' of ' + want + '. One is off, in laptop mode, or its cable is out of the switch.');
       else if (n) add('PLAYERS', 'ok', String(n));
     }
+    if (byEar) add('BY EAR TONIGHT', 'ok', 'SOUND IN');
     const dup = prob(/^Two players/);
     if (dup) add('PLAYER NUMBERS', 'fix', dup.fix);
     add('CLOCK', s.clockOk ? 'ok' : 'look', s.clockOk ? 'OK' : 'Not confirmed yet. Keep this page open a few seconds on a phone with the right time.');
-    if (!v.name) add('VENUE', 'look', 'None set. VENUE -> NEW: the box remembers its Wi-Fi, gear and contacts for next time.', 'venue', 'VENUE');
+    const nf = s.nightFrom || {}; // #177: what HARD STOP sends is tonight: its venue is never a question
+    if (nf.venueFrom === 'hardstop' && nf.venue) add('VENUE', 'ok', nf.venue + ' FROM HARD STOP');
+    else if (!v.name) add('VENUE', 'look', 'None set. VENUE → NEW: the box remembers its Wi-Fi, gear and contacts for next time.', 'venue', 'VENUE');
     else if (!s.venueOk) add('VENUE', 'look', 'Still ' + v.name + '? Change it under VENUE if not.', 'venue', 'VENUE');
     else add('VENUE', 'ok', v.name);
     if (s.wifiQuiet && typeof WifiQuiet !== 'undefined') add('WI-FI', 'look', WifiQuiet.say(s), 'quietend', s.wifiQuiet.kind === 'off' ? 'WI-FI BACK ON' : 'BACK ON THEIR WI-FI'); // #104
@@ -96,18 +121,20 @@ const Easy = (() => {
       const join = a.join && (typeof WifiQuiet === 'undefined' || !WifiQuiet.canJoin || WifiQuiet.canJoin(s));
       if (Date.now() - wifiAsked < 60000) add('WI-FI', 'look', 'Looking for the venue Wi-Fi now (up to a minute). If it joins, this phone loses the GHOST LINK Wi-Fi: join the venue Wi-Fi and open gl.cold.fyi.');
       else if (w.state === 'none') add('WI-FI', 'look', 'Not on Wi-Fi yet: looking for saved Wi-Fi by itself every 15 s. ' + (a.join ? '' : a.say), a.join ? null : 'venue', a.join ? null : 'VENUE WI-FI');
-      else add('WI-FI', 'look', 'On its own hotspot. ' + (join || !a.join ? a.say : 'Saved venue Wi-Fi has no password: VENUE -> EDIT, type it, SAVE (the box tries it at once).'), join ? 'joinwifi' : 'venue', join ? 'JOIN VENUE WI-FI NOW' : 'VENUE WI-FI');
+      else add('WI-FI', 'look', 'On its own hotspot. ' + (join || !a.join ? a.say : 'Saved venue Wi-Fi has no password: VENUE → EDIT, type it, SAVE (the box tries it at once).'), join ? 'joinwifi' : 'venue', join ? 'JOIN VENUE WI-FI NOW' : 'VENUE WI-FI');
     }
     else if (w.ssid) add('WI-FI', 'ok', w.ssid);
     const lineup = plan && plan.lineup && plan.lineup.length;
-    if (!lineup && !s.dj) add('LINEUP', 'look', 'Nothing planned tonight. PLAN TONIGHT: set times switch ON THE DECKS by themselves.', 'plan', 'PLAN TONIGHT');
+    if (!lineup && !s.dj && nf.from === 'hardstop') add('LINEUP', 'none', 'No set times from HARD STOP tonight. Add them there and they show here.'); // #177: set in one place
+    else if (!lineup && !s.dj) add('LINEUP', 'look', 'Nothing planned tonight. PLAN TONIGHT: set times switch ON THE DECKS by themselves.', 'plan', 'PLAN TONIGHT');
     else add('LINEUP', 'ok', lineup ? plan.lineup.length + (plan.lineup.length === 1 ? ' SET' : ' SETS') + (plan.lineupFrom === 'hardstop' ? ' FROM HARD STOP' : '') : 'ON THE DECKS: ' + s.dj);
     if (plan && plan.musicOff) add('MUSIC OFF', 'ok', plan.musicOff + (plan.musicOffFrom === 'hardstop' ? ' FROM HARD STOP' : ''));
     else add('MUSIC OFF', 'none', 'No time tonight. Add it to tonight\'s plan if the venue has one.', 'plan', 'PLAN TONIGHT');
     add('HARD STOP', s.hardstopAt ? 'ok' : 'none', s.hardstopAt ? 'TIMES AT ' + clock(s.hardstopAt) : 'Not heard from tonight (only if you use it).');
+    if (nf.say) add('TONIGHT', 'look', nf.say, 'nightuse', nf.use === 'box' ? "USE HARD STOP'S" : "USE THE BOX'S PLAN"); // #177: one calm row, one button
     const a = s.audio || {};
     add('SOUND IN', a.card ? 'ok' : 'none', a.card ? (a.recordOn ? 'RECORDING' : 'CARD IN') : 'No sound card (only needed to record sets).');
-    if (n && !(S.devices || []).some(d => d.kind === 'MIXER')) add('MIXER', 'look', "Fine to play. For ON AIR, cable the mixer's LINK port to the same switch.");
+    if (n && !byEar && !(S.devices || []).some(d => d.kind === 'MIXER')) add('MIXER', 'look', "Fine to play. For ON AIR, cable the mixer's LINK port to the same switch.");
     for (const re of [/^Storage almost full/, /^The box is hot/, /^Power dipped/, /^Player updates are thin/]) { const q = prob(re); if (q) add(q.title.toUpperCase(), 'look', q.fix); }
     // #115 SELF-CHECK: the card and memory lines (storage, heat and clock have their own lines above).
     // #116: a card that won't save while music is on air is a calm LOOK, not FIX FIRST: nothing is lost yet, and the
@@ -135,10 +162,14 @@ const Easy = (() => {
     if (!s || $('status').hidden) return;
     const all = checks(s);
     const fix = all.filter(c => c.st === 'fix'), look = all.filter(c => c.st === 'look');
-    const sig = JSON.stringify(all);
+    const sig = JSON.stringify(all) + (tonightLine(s, plan) || '');
     if (sig === readySig) return;
     readySig = sig;
     box.className = 'ready ' + (fix.length ? 'fix' : look.length ? 'look' : 'ok');
+    // #174 ALL GOOD: the first time each night nothing needs a look, the ghost nods once (^^). A face, no words.
+    if (!fix.length && !look.length && s.night) {
+      try { const k = 'readyNod'; if (localStorage.getItem(k) !== s.night) { localStorage.setItem(k, s.night); if (typeof Fun !== 'undefined' && Fun.flash) Fun.flash('^^', 2500); } } catch (e) { /* private mode: no nod */ }
+    }
     box.textContent = '';
     const head = el('div', 'rd-head');
     head.append(el('b', null, fix.length ? 'FIX FIRST: ' + fix[0].k : 'READY FOR TONIGHT'),
@@ -155,6 +186,8 @@ const Easy = (() => {
     if (list.children.length) box.append(list);
     const ok = all.filter(c => c.st === 'ok').map(c => c.k);
     if (ok.length) box.append(el('div', 'rd-ok', 'OK: ' + ok.join(' · ')));
+    const tl = tonightLine(s, plan);
+    if (tl) box.append(el('div', 'rd-ok rd-tonight', tl));
   }
 
   // ---------- NO DECKS YET ----------
@@ -165,22 +198,34 @@ const Easy = (() => {
   let emptySig = '';
   function renderEmpty() {
     const s = S.status;
-    const show = !!s && !S.demo && players().length === 0 && !(s.byEar && s.byEar.minutes); // #160: TONIGHT BY EAR says it then (and the top line has the fix)
+    const show = !!s && !S.demo && players().length === 0 && !(s.byEar && s.byEar.minutes); // #160: BY EAR TONIGHT says it then (and the top line has the fix)
     empty.hidden = !show;
     if (!show) return;
     const traffic = !!(s.djLinkTraffic && s.djLinkTraffic.arriving);
     const dc = s.djCable && s.djCable.problem ? s.djCable : null; // #160
-    const say = dc ? cableSay(dc) : s.cable === false ? "Plug the DJ cable: GHOST LINK's network port to the DJ switch, or the mixer's LINK port."
-      : s.link === 'LISTEN_ONLY' ? 'LISTEN ONLY is on. STATUS -> CONTROLS -> REJOIN to see the decks.'
-      : traffic ? 'Something is talking on the DJ network. Turn the players on: they show up within seconds.'
-      : 'Turn the players on and cable them to the same switch as GHOST LINK. Players in LINK mode, not USB to a laptop.';
-    if (say === emptySig) return;
-    emptySig = say;
+    // Dec 5 (#174): the fix is said once, here, as short numbered steps (the banner stays away on DECKS).
+    const head = dc ? dc.head + ' · ' + forHow(dc.secs || 0) : '';
+    const steps = dc && dc.state === 'NO_LINK_LIGHT' || (!dc && s.cable === false)
+      ? ['Push the DJ cable in at GHOST LINK and at the other end.', 'Still nothing: another cord, or another port on the switch.', 'The port light blinks when it is right.']
+      : dc && dc.state === 'LINK_NO_GEAR'
+      ? ['Move the cable to the switch the players use, or a player\'s LINK port.', 'Players on, in LINK mode, not USB to a laptop.']
+      : dc ? [dc.fix]
+      : s.link === 'LISTEN_ONLY' ? ['LISTEN ONLY is on. STATUS → CONTROLS → REJOIN to see the decks.']
+      : traffic ? ['Something is talking on the DJ network.', 'Turn the players on: they show up within seconds.']
+      : ['Turn the players on.', 'Cable them to the same switch as GHOST LINK.', 'Players in LINK mode, not USB to a laptop.'];
+    const sig = steps.join('|');
+    const hd = empty.querySelector('i');
+    if (sig === emptySig) { if (hd && hd.textContent !== head) hd.textContent = head; return; } // the minutes tick without a rebuild
+    emptySig = sig;
     empty.textContent = '';
     const demo = el('button', 'mini', 'SEE A DEMO'); demo.type = 'button';
     demo.onclick = () => { if (typeof Demo !== 'undefined') Demo.start(); };
-    empty.append(el('b', null, 'NO DECKS YET'), el('span', null, say), demo);
+    const list = el(steps.length > 1 ? 'ol' : 'span');
+    if (steps.length > 1) steps.forEach(t => list.append(el('li', null, t))); else list.textContent = steps[0];
+    empty.append(el('b', null, 'NO DECKS YET'), el('i', null, head), list, demo);
   }
+  /** #174: is the NO DECKS YET card on screen, saying the fix? Then the banner doesn't say it again. */
+  const emptyShown = () => !empty.hidden;
 
   // ---------- plan tonight faster ----------
   const newBtn = $('nightNewBtn');
@@ -288,5 +333,5 @@ const Easy = (() => {
   addEventListener('hashchange', () => { if (curView() === 'status') { readySig = ''; loadPlan(true).then(tick); } });
   setInterval(tick, 1000);
   setTimeout(() => { loadPlan(true).then(tick); }, 300);
-  return { checks, planTonight, liveNow, renderReady };
+  return { checks, planTonight, liveNow, renderReady, emptyShown };
 })();

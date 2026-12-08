@@ -9,11 +9,100 @@
 <meta name="apple-mobile-web-app-title" content="GHOST LINK">
 <title>GHOST LINK · DEMO</title>
 <meta name="robots" content="noindex">
-<script src="shim.js"></script>
-<script src="appmode.js"></script><!-- #133 ?app=hardstop: inside the HARD STOP app (own file) -->
-<script src="copytext.js"></script><!-- #162 COPY over plain http (the box's IP, 10.42.0.1, .local) -->
 <link rel="icon" type="image/png" sizes="32x32" href="../icon-32.png">
 <link rel="apple-touch-icon" href="../icon-180.png">
+<!-- BOOT (Dec 5: the tabs drew and the page stayed black, with no word why). Everything the first paint
+     needs is right here in the page: the line below shows before any other file has arrived, and the small script
+     watches the files load. One that fails or stalls is asked for again by itself. Inline on purpose: it can't be
+     the file that didn't arrive. The stylesheets sit at the top of the body for the same reason (a stylesheet in
+     the head holds back the whole first paint until it arrives). -->
+<style>
+html, body { background: #000; color: #fff; }
+#boot { position: fixed; left: 0; right: 0; top: 42%; z-index: 3; padding: 0 16px; text-align: center; pointer-events: none;
+  font: 14px/1.5 "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; color: inherit; }
+#boot b { display: block; font-weight: 600; letter-spacing: .12em; margin-bottom: 6px; }
+#boot small { display: block; color: #9a9a9a; font-size: 12px; margin-top: 4px; }
+#boot[hidden] { display: none; }
+:where(body > :not(#boot)) { visibility: var(--gl-css, hidden); } /* until app.css is in (it sets --gl-css: visible): never a half-styled page */
+</style>
+<script src="shim.js"></script>
+<script>
+/* GLBoot: says what the page is waiting for, and asks again by itself for a file that failed or stalled. */
+window.GLBoot = (function () {
+  var t0 = Date.now(), progressAt = t0, scriptsDone = false, live = false, failed = [], asking = false, cssTries = {};
+  var KEY = 'glBootTries', MAX = 8, STALL = 20000;
+  function tries() { try { return +sessionStorage.getItem(KEY) || 0; } catch (e) { return 0; } }
+  function setTries(n) { try { n ? sessionStorage.setItem(KEY, String(n)) : sessionStorage.removeItem(KEY); } catch (e) {} }
+  function say(text, small) {
+    var m = document.getElementById('bootMsg'), s = document.getElementById('bootSub'), b = document.getElementById('boot');
+    if (!b || live) return;
+    b.hidden = false;
+    if (m && m.textContent !== text) m.textContent = text;
+    if (s && s.textContent !== (small || '')) s.textContent = small || '';
+  }
+  function name(u) { return String(u || '').split('?')[0].split('/').pop() || 'a file'; }
+  /* The box answers again? Then load the page again: files already here come from this browser's own copy. */
+  function again(why) {
+    if (asking || live) return;
+    asking = true;
+    var n = tries();
+    if (n >= MAX) { say('The page can\'t finish loading.', 'Missing: ' + why + '. Reload the page. If it stays, the box may need a restart.'); return; }
+    var wait = Math.min(15000, 1500 * (n + 1));
+    (function probe() {
+      setTimeout(function () {
+        var ctl = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+        fetch(location.pathname, { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+          .then(function (r) { clearTimeout(timer); if (!r.ok) throw 0; setTries(n + 1); location.reload(); })
+          .catch(function () { clearTimeout(timer); wait = Math.min(15000, wait + 1500); say('Connecting to the box...', 'No answer yet. Trying again by itself; check this phone is on the same Wi-Fi as the box.'); probe(); });
+      }, wait);
+    })();
+  }
+  /* A stylesheet can be put back in place; a script can't (the ones after it already ran without it): load again. */
+  function fail(el) {
+    if (el.hasAttribute && el.hasAttribute('data-optional')) return; /* #181: the page is whole without it (themes, looks) */
+    var url = el.src || el.href || '';
+    if (el.tagName === 'LINK') {
+      if ((el.rel || '').toLowerCase() !== 'stylesheet') return;
+      var k = name(url), n = cssTries[k] = (cssTries[k] || 0) + 1;
+      say('Loading the page...', 'Part of it didn\'t arrive (' + k + '). Asking again.');
+      setTimeout(function () { var c = el.cloneNode(false); if (el.parentNode) el.parentNode.replaceChild(c, el); }, Math.min(10000, 1000 * n));
+      return;
+    }
+    if (el.tagName !== 'SCRIPT' || !el.src) return;
+    failed.push(name(url));
+    say('Loading the page...', 'Part of it didn\'t arrive (' + name(url) + '). Asking again by itself.');
+    again(name(url));
+  }
+  addEventListener('error', function (e) { var t = e.target; if (t && t !== window && t.tagName) fail(t); }, true);
+  document.addEventListener('load', function (e) { var t = e.target; if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) progressAt = Date.now(); }, true);
+  var watch = setInterval(function () {
+    if (live) { clearInterval(watch); return; }
+    var now = Date.now();
+    if (!scriptsDone && !asking) {
+      if (now - progressAt > STALL) { say('Loading the page...', 'It stalled. Asking again by itself.'); again('a file that stalled'); }
+      else if (now - t0 > 6000) say('Loading the page...', 'Slow link: the page is still arriving.');
+    } else if (scriptsDone && !asking && now - t0 > 8000) say('Connecting to the box...', 'Still trying. This page carries on by itself.');
+  }, 1000);
+  return {
+    /* the last script tag in the page calls this */
+    done: function () {
+      scriptsDone = true; progressAt = Date.now();
+      if (failed.length) return;
+      if (document.documentElement.dataset.ready !== '1') { say('Loading the page...', 'It didn\'t start properly. Loading it again.'); again('the page\'s own script'); return; }
+      setTries(0);
+    },
+    /* the first live data from the box: the page is on */
+    live: function () { if (live) return; live = true; setTries(0); var b = document.getElementById('boot'); if (b) b.hidden = true; },
+    state: function () { return { scriptsDone: scriptsDone, live: live, failed: failed.slice(), asking: asking, tries: tries() }; }
+  };
+})();
+</script>
+</head>
+<body>
+<div id="boot" role="status" aria-live="polite"><b>GHOST LINK</b><span id="bootMsg">Connecting to the box...</span><small id="bootSub"></small></div>
+<script src="appmode.js"></script><!-- #133 ?app=hardstop: inside the HARD STOP app (own file) -->
+<script src="copytext.js"></script><!-- #162 COPY over plain http (the box's IP, 10.42.0.1, .local) -->
+<script src="themes.js" data-optional></script><!-- #181 THEMES: in <head>, so the page never shows the wrong look first; without it: NIGHT / DIM / DAYLIGHT as before -->
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="soundsetup.css">
 <link rel="stylesheet" href="nightshape.css"><!-- #107 THE NIGHT'S SHAPE + GOODNIGHT, own file -->
@@ -28,11 +117,15 @@
 <link rel="stylesheet" href="calm.css"><!-- #145 CALM -->
 <link rel="stylesheet" href="lights.css"><!-- #119 LIGHTS -->
 <link rel="stylesheet" href="lightslisten.css"><!-- #169 LIGHTS LISTEN -->
+<link rel="stylesheet" href="characters.css"><!-- #182 CHARACTERS picker -->
 <link rel="stylesheet" href="requests.css"><!-- #122 ASK THE DJ -->
-</head>
-<body>
+<link rel="stylesheet" href="themes.css"><!-- #181 THEMES (after app.css: paint only) -->
 <header>
-  <pre class="ghost" id="ghost" aria-hidden="true"></pre>
+  <pre class="ghost listening" id="ghost" aria-hidden="true">  .--.  
+ / .. \ 
+|      |
+|      |
+ \/\/\/ </pre><!-- #174: the listening ghost is in the page itself, so the first paint has him -->
   <button class="mark" id="shareBtn" aria-label="Share the dashboard address">GHOST LINK</button>
   <nav>
     <a href="#now" data-view="now" title="NOW (key 1)">NOW</a>
@@ -41,8 +134,8 @@
     <a href="#played" data-view="played" title="PLAYED (key 4)">PLAYED</a>
     <a href="#status" data-view="status" title="STATUS (key 5, / to GO TO)">STATUS</a>
     <a href="#help" data-view="help" aria-label="Help" title="HELP (key 6)"><span class="nav-l">HELP</span><span class="nav-s">?</span></a>
+    <button type="button" class="go-btn" id="goBtn" title="GO TO: find any setting (/)" aria-label="GO TO: find any setting">GO</button><!-- Dec 5: with the tabs, never alone at the far right -->
   </nav>
-  <button type="button" class="go-btn" id="goBtn" title="GO TO: find any setting (/)" aria-label="GO TO: find any setting">GO</button>
   <div class="link" id="link"></div>
 </header>
 
@@ -75,7 +168,7 @@
     <div class="here-bar" id="nowHere"><button type="button" class="want-btn" id="wantNow" hidden title="Save this track to your WANTLIST (on this phone)">+ WANT</button><a class="btn arcade-door" id="arcadeDoor" href="arcade.html" hidden>BOO'S ARCADE</a><button type="button" class="want-btn" id="markDrop" title="Tap right on the drop: the box saves the exact time to check its drop timing">MARK DROP</button></div>
     <div id="crewSend"></div>
     <div id="setNoteNow" class="local-only setnote-now" hidden aria-live="polite"></div><!-- #131 the next act's SET NOTE (setnotes.js) -->
-    <div id="safetyNow" class="local-only"></div><!-- #127 SHOW STOP + HOLD (safetyctl.js); #131 WEATHER's HOLD? goes just above it (weather.js) -->
+    <span id="go-now-stop"></span><div id="safetyNow" class="local-only"></div><!-- #127 SHOW STOP + HOLD (safetyctl.js); #131 WEATHER's HOLD? goes just above it (weather.js) -->
     <div id="nnBox"></div><!-- #125 + NOTE for the NIGHT LOG (nightnote.js) -->
   </section>
 
@@ -164,8 +257,10 @@
         <button id="recapBtn">RECAP IMAGE</button>
         <details class="more-menu" id="playedMore"><summary>COPY · SAVE</summary><div class="more-box">
           <a class="btn" id="wrappedLink" href="wrapped.html" title="Your night (or every night) as swipeable cards and a picture to post" onclick="var n=(typeof viewNight!=='undefined'&&viewNight)||(typeof S!=='undefined'&&S.status&&S.status.night)||'';this.href='wrapped.html'+(n?'?night='+encodeURIComponent(n):'')">GHOST WRAPPED</a><!-- #146 -->
+          <a class="btn" id="pieceLink" href="piece.html" title="The whole night as one picture: every bar a stroke. Save it as a poster." onclick="var n=(typeof viewNight!=='undefined'&&viewNight)||'';this.href='piece.html'+(n?'?night='+encodeURIComponent(n):'')">THE PIECE</a><!-- #183 -->
           <select id="tlDj" aria-label="Downloads for" hidden></select><!-- #121: the whole night or one DJ -->
-          <button id="setlistBtn">COPY SETLIST</button>
+          <small class="more-note">SETLIST: the tracks in order. TRACKLIST: with times, for Mixcloud.</small>
+          <button id="setlistBtn" title="Artist - Title, in the order played">COPY SETLIST</button>
           <button id="tracklistBtn" title="Times from the start of each set, for Mixcloud / 1001Tracklists">COPY TRACKLIST</button>
           <a class="btn" id="m3uLink" href="/api/history?format=m3u8" download title="Playlist for rekordbox / Serato">PLAYLIST</a>
           <a class="btn" id="txtLink" href="/api/history?format=txt" download title="Times and Artist - Title, a block per set">TEXT</a>
@@ -175,6 +270,11 @@
           <button id="shareTl" class="local-only" title="The DJ decides: WATCH FROM HOME shows PLAYED only when shared, tonight only">TRACKLIST: CREW ONLY</button>
         </div></details>
       </span>
+    </div>
+    <div id="go-piece" class="piece-strip" hidden></div><!-- #183 THE PIECE: a quiet strip of the night's picture (piecethumb.js) -->
+    <div class="played-links" id="go-played-alltime"><!-- #176: the recordings and the all-time numbers, one tap from PLAYED -->
+      <a id="playedRecs" href="#network/sound" hidden></a>
+      <a id="playedAllTime" href="transitions.html" title="This box's records, the cleanest blends and the wild rides, across every night">ALL-TIME STATS · BOX RECORDS, HALL OF FAME, WILD RIDES →</a>
     </div>
     <div class="archive" id="archive" hidden>
       <div class="row arch-filters">
@@ -195,6 +295,11 @@
       <div class="buttons"><button type="button" id="wantCopy">COPY</button><button type="button" id="wantShare">SHARE</button><button type="button" id="wantClear">CLEAR</button></div>
       <ol class="want-list" id="wantList"></ol>
     </details>
+    <details class="wantlist" id="go-played-asides" hidden><summary>TONIGHT'S ASIDES <span id="asideN"></span></summary><!-- #180 ASIDES (asides.js) -->
+      <div class="note">The box's own dry one-liners from its history. Never a track's name. They show on NOW and DECKS, one every few minutes at most.</div>
+      <div class="buttons"><button type="button" id="asideMine">HIDE ON THIS PHONE</button></div>
+      <ol id="asideList"></ol>
+    </details>
     <p class="small" id="tlPrivate" hidden>The DJ hasn't shared tonight's tracklist. The decks are live above.</p>
     <form class="lineup" id="djForm">
       <small>ON THE DECKS</small><b id="djNow">not set</b>
@@ -204,6 +309,7 @@
     </form>
     <details class="sticks" id="sticksBox" hidden><summary>USBS TONIGHT</summary><div id="sticksList"></div>
       <div class="note">Each USB that went on air tonight. Say whose it is once: next time it plays, GHOST LINK names the set by itself.</div></details>
+    <div class="who-played local-only" id="whoPlayed" hidden></div><!-- #184 WHO PLAYED: each set, the box's answer, one tap -->
     <div class="plan-now note" id="planNow"></div>
     <div class="settime-late local-only" id="lateBox" hidden></div><!-- #121 RUNNING LATE (GHOST LINK's own plan) -->
     <div class="recap" id="recap"></div>
@@ -290,7 +396,7 @@
         <details class="gd-house" id="gdHouse">
           <summary>HOUSE SETTINGS</summary>
           <div class="note">Our club standard for every deck (owner password to change). <button type="button" class="q" data-tip aria-label="More">?</button></div>
-          <div class="note tip" hidden>Change any line, then SEND TO STOPPED DECKS between DJs. Decks only report jog mode and firmware back: BOOTH CHECK -> DECK SETUP shows when those are off.</div>
+          <div class="note tip" hidden>Change any line, then SEND TO STOPPED DECKS between DJs. Decks only report jog mode and firmware back: BOOTH CHECK → DECK SETUP shows when those are off.</div>
           <div class="gd-house-list" id="gdHouseList"></div>
           <div class="buttons"><button type="button" id="gdHouseSave">SAVE</button><button type="button" id="gdHouseReset">BACK TO THE STANDARD</button><button type="button" class="hold" id="gdHouseSend">SEND TO STOPPED DECKS</button></div>
         </details>
@@ -348,6 +454,9 @@
       <div class="note" id="songIdNote">A "what's playing" page and QR for the room. Only if the DJ is OK with IDs going out.</div>
       <img class="share-qr" id="songIdQr" alt="" hidden>
     </div>
+    <h2 data-k="record">RECORD</h2><!-- #174: the recorder lives on NETWORK; this row is the way there from TONIGHT -->
+    <div class="buttons"><a class="btn" href="#network/sound">&#9679; RECORD A SET</a></div>
+    <div class="note">Opens NETWORK &rarr; SOUND IN: the meter, RECORD and tonight's set recordings.</div>
     <h2 class="local-only" data-k="night-safety">NIGHT SAFETY</h2><!-- #127, safetyctl.js: CURFEW LADDER, HEARING CARD, SHOW STOP's PA line, DOOR COUNT -->
     <div class="local-only" id="safetyCard"></div>
     <div class="local-only" id="weatherCard"></div><!-- #131 WEATHER (weather.js) -->
@@ -414,10 +523,10 @@
     <div class="wq" id="wifiQuiet"></div><!-- #104 WI-FI QUIET (wifiquiet.js) -->
     <h2 data-k="rooms">ROOMS</h2>
     <div class="note">More than one GHOST LINK box? Name the rooms; NOW shows them all. <button type="button" class="q" data-tip aria-label="More">?</button></div>
-    <div class="note tip" hidden>One box per room. Name this room and list the others (e.g. 51 = ghostlink-51.local); every phone then shows all rooms on NOW. Boxes must be on the same venue Wi-Fi.</div>
+    <div class="note tip" hidden>One box per room. Name this room and list the others (e.g. UPSTAIRS = ghostlink-2.local); every phone then shows all rooms on NOW. Boxes must be on the same venue Wi-Fi.</div>
     <form id="roomsForm" class="night-form local-only">
-      <input id="roomSelf" placeholder="This room's name (e.g. UPSTAIRS)" aria-label="This room's name" maxlength="40">
-      <textarea id="roomOthers" rows="3" placeholder="Other rooms, one per line:&#10;51 = ghostlink-51.local" aria-label="Other rooms"></textarea>
+      <input id="roomSelf" placeholder="This room's name (e.g. MAIN ROOM)" aria-label="This room's name" maxlength="40">
+      <textarea id="roomOthers" rows="3" placeholder="Other rooms, one per line:&#10;UPSTAIRS = ghostlink-2.local" aria-label="Other rooms"></textarea>
       <div class="row"><button type="submit">SAVE ROOMS</button></div>
     </form>
     <div class="note" id="roomsNote"></div>
@@ -458,11 +567,11 @@
       <a class="btn" href="pocket.html" target="_blank">NOW PLAYING</a>
     </div>
     <div class="note">A booth TV, a stream, the crowd, the box's sticker. <button type="button" class="q" data-tip aria-label="More">?</button></div>
-    <div class="note tip" hidden>TV MODE: a booth screen or projector (tap for full screen). STREAM OVERLAY: now playing for OBS or any browser source (lower third, corner ticker, big card, BPM + key, played before); pick the look and COPY LINK, plus HIDE IDS and START STREAM CLOCK for the setlist. CREW SCREEN: a screen to leave on for the crew: MUSIC OFF countdown (the HOLD while one is up), who's on with the weather line, who's next with their set note, the next drop, the DOOR COUNT, crew calls; no track titles. STAGE CLOCK: for an LED wall or a monitor the DJ can see: time left in the set (amber at 10 min, red at 5, over in red), when it ends, who's on and next, the changeover, the time, WRAP-UP CALLS (also tv.html?clock=1); tap it for HOLD (crew code). STAGE CLOCK SIDEWAYS: the same for a screen mounted on its side (?rotate=90; R on its keyboard turns it again). NEXT UP: the stage clock for the crowd: who's on, who's next and when, the changeover countdown; no crew lines (add ?weather=1 for the wind line). WHAT'S ON: see-through text for a stream (who's on, who's next; the track only while SONG ID is on; ?size=48); /api/whatson?format=text for chat bots. SONG ID PAGE: what's playing for the room (turn it on under TONIGHT -> SONG ID). PRINT STICKER: the box's Wi-Fi and address as a QR. VISUALIZER: TV MODE as a full-screen picture of the music for a spare screen (tv.html?vis=1). NOW PLAYING: a lock-screen style card for a phone (art, title, time left; KEEP AWAKE).</div><!-- #132: one tip (two had piled up) -->
+    <div class="note tip" hidden>TV MODE: a booth screen or projector (tap for full screen). STREAM OVERLAY: now playing for OBS or any browser source (lower third, corner ticker, big card, BPM + key, played before); pick the look and COPY LINK, plus HIDE IDS and START STREAM CLOCK for the setlist. CREW SCREEN: a screen to leave on for the crew: MUSIC OFF countdown (the HOLD while one is up), who's on with the weather line, who's next with their set note, the next drop, the DOOR COUNT, crew calls; no track titles. STAGE CLOCK: for an LED wall or a monitor the DJ can see: time left in the set (amber at 10 min, red at 5, over in red), when it ends, who's on and next, the changeover, the time, WRAP-UP CALLS (also tv.html?clock=1); tap it for HOLD (crew code). STAGE CLOCK SIDEWAYS: the same for a screen mounted on its side (?rotate=90; R on its keyboard turns it again). NEXT UP: the stage clock for the crowd: who's on, who's next and when, the changeover countdown; no crew lines (add ?weather=1 for the wind line). WHAT'S ON: see-through text for a stream (who's on, who's next; the track only while SONG ID is on; ?size=48); /api/whatson?format=text for chat bots. SONG ID PAGE: what's playing for the room (turn it on under TONIGHT → SONG ID). PRINT STICKER: the box's Wi-Fi and address as a QR. VISUALIZER: TV MODE as a full-screen picture of the music for a spare screen (tv.html?vis=1). NOW PLAYING: a lock-screen style card for a phone (art, title, time left; KEEP AWAKE).</div><!-- #132: one tip (two had piled up) -->
     <h2 class="local-only" data-k="watch">WATCH FROM HOME</h2>
     <div class="local-only">
       <div class="buttons"><button type="button" id="remoteBtn">TURN ON</button></div>
-      <div class="note" id="remoteNote">A view-only link anyone can open from anywhere. Needs the box on a Wi-Fi with internet.</div>
+      <div class="note" id="remoteNote">A view-only link anyone can open from anywhere. Needs internet: the box on a Wi-Fi that has it.</div>
       <!-- #156 WATCH FROM HOME: OLDER NIGHTS (watchscope.js): what a viewer outside sees, one line + the owner's switch -->
       <div class="note" id="remoteShowsRow" hidden><b id="remoteShows">SHOWS: TONIGHT ONLY</b> <button type="button" class="q" data-tip aria-label="More">?</button></div>
       <div class="note tip" hidden>From outside the venue: the decks live, and PLAYED only for a night the DJ shared (TRACKLIST: SHARED, or SHARE THIS NIGHT). OLDER NIGHTS ON (owner): once tonight is shared, the older nights' PLAYED and the all-nights numbers (ALL TIME, records, WRAPPED) show too, without venue names. Never from outside: DJ pages, ALL NIGHTS search, SET INSIGHTS, the night report, milestones. Set recordings go only by their own links.</div>
@@ -473,7 +582,7 @@
         <div class="buttons"><button type="button" id="remoteCopy">COPY LINK</button></div>
       </div>
       <form class="row" id="watchTokenForm">
-        <input type="password" id="watchToken" placeholder="GitHub token for gl.cold.fyi/watch" aria-label="GitHub token" autocomplete="off">
+        <input type="password" id="watchToken" placeholder="Short-link key (optional)" aria-label="Short-link key for WATCH FROM HOME" title="Optional. With this key the box keeps one short link that stays the same every night. Without it WATCH FROM HOME still works, with a new link each time." autocomplete="off">
         <button type="submit">SAVE</button>
       </form>
     </div>
@@ -520,8 +629,7 @@
     <dl class="facts" id="facts"></dl>
     <h2 data-k="tools">TOOLS</h2>
     <div class="buttons"><button type="button" data-demo>DEMO</button><button type="button" data-tour>SHOW THE TOUR</button><a class="btn" href="arcade.html" id="arcadeLink" onclick="if(/[?&]embed/.test(location.search))this.href='arcade.html?embed=1'">BOO'S ARCADE</a><a class="btn" href="wrapped.html?night=all">GHOST WRAPPED</a><!-- #146 --></div>
-    <div class="buttons ghost-row"><small>GHOST</small><button type="button" data-fun>GHOST MOODS: ON</button><button type="button" data-roam>GHOST: GOES TO THE DECKS</button><button type="button" data-gsize>GHOST SIZE: M</button><button type="button" data-rips>GHOST SMELLS RIPS: OFF</button></div>
-    <div class="note">DEMO: made-up tracks on empty players, only on this phone. Theme and text size: HELP → DISPLAY. <button type="button" class="q" data-tip aria-label="More">?</button></div>
+    <div class="note">DEMO: made-up tracks on empty players, only on this phone. The ghost, theme and text size: <a href="#help/display">HELP &rarr; DISPLAY</a>. <button type="button" class="q" data-tip aria-label="More">?</button></div>
     <div class="note tip" hidden>DEMO plays made-up tracks on any empty player so you can show someone everything with nothing plugged in. Nothing is saved or sent. TEST RUN is for setting up a box at a new venue: each line ticks itself as that part works.</div>
     <details class="testrun" id="testRun">
       <summary>TEST RUN <b id="testCount"></b></summary>
@@ -532,28 +640,18 @@
   </section>
 
 <section id="help" class="view help" hidden>
-    <h2 id="go-display">DISPLAY (THIS PHONE)</h2>
-    <div class="buttons"><button type="button" data-tour>SHOW THE TOUR</button><button type="button" data-build-dash>BUILD MY DASH</button><button type="button" data-whatcan>WHAT CAN IT DO?</button><button type="button" data-fun>GHOST MOODS: ON</button><button type="button" data-roam>GHOST: GOES TO THE DECKS</button><button type="button" data-gsize>GHOST SIZE: M</button><button type="button" data-rips>GHOST SMELLS RIPS: OFF</button></div>
-    <div class="buttons" id="themeBtns">
-      <button data-theme-set="night">NIGHT</button><button data-theme-set="dim">DIM BOOTH</button><button data-theme-set="day">DAYLIGHT</button>
-    </div>
-    <div class="buttons" id="sizeBtns">
-      <button data-size-set="s">TEXT S</button><button data-size-set="m">M</button><button data-size-set="l">L</button><button data-size-set="xl">XL</button>
-    </div>
-    <label class="check"><input type="checkbox" id="awake"> Keep this screen awake</label>
-
-    <h2>WHERE THINGS ARE</h2>
+    <h2 id="go-wrong">IF SOMETHING'S WRONG</h2>
     <dl class="facts">
-      <dt>STATUS, top</dt><dd>READY FOR TONIGHT (the one thing to fix first, then anything worth a look), GO TO (type wifi, record, venue... and it opens there), BOOTH CHECK, warnings, the lock.</dd>
-      <dt>STATUS &rarr; TONIGHT</dt><dd>NIGHTS (plan a lineup, set notes after a name, SET TIMES FROM A SHEET), NIGHT SAFETY (SHOW STOP, HOLD, CURFEW LADDER, DOOR COUNT, WEATHER).</dd>
-      <dt>STATUS &rarr; THIS VENUE</dt><dd>VENUE (+ MUSIC AT THIS VENUE), WI-FI.</dd>
-      <dt>STATUS &rarr; WHO SEES WHAT</dt><dd>SCREENS (TV mode, stream overlay, crew screen, stage clock, next up, song page, sticker), SONG ID FOR THE CROWD, ASK THE DJ, WANTLIST, SHARE, WATCH FROM HOME.</dd>
-      <dt>STATUS &rarr; THE BOX</dt><dd>CONTROLS (rejoin, listen only, restart, shut down), BACKUP (+ black box, logs), NIGHT DATA (what the box keeps from each night; KEEP ON THE BOX or SHARE NUMBERS WITH THE TEAM), UPDATES (check, install, from a file, go back), SET UP THIS BOX, BOX DETAILS, TOOLS (demo, tour, arcade, test run).</dd>
-      <dt>STATUS &rarr; MORE</dt><dd>Folded until you open it (GO TO finds everything in it): LIGHTS, LIGHTS LISTEN, SHOW CONTROL (Link, MIDI clock, Resolume, grandMA3, QLab, VISUALS LINK), OSC OUT, DECK CONTROLS (stop all, AUTO-STOP at music off), ANNOUNCEMENTS, API KEYS, HARD STOP HUB (once HARD STOP has been seen), ROOMS, HAND OVER. Its line says which are ON.</dd>
-      <dt>NETWORK</dt><dd>Devices, MIXER (USB MIDI), SOUND IN + SET RECORDINGS, EVENTS.</dd>
-      <dt>Keys (laptop)</dt><dd>1-6 or &larr; &rarr; switch tabs (on a phone: swipe the page sideways), / opens GO TO, Esc closes it, R = READY FOR TONIGHT, P = plan tonight. The page opens on the tab you used last.</dd>
-      <dt>Links</dt><dd>Add a place to the address to open it: #status/venue, #status/wifi, #network/sound, #now/vj.</dd>
+      <dt>BACKED OFF</dt><dd>Another device used our number. GHOST LINK stepped aside and comes back on a free number in about 30 seconds. Nothing to do.</dd>
+      <dt>No DJ Link data</dt><dd>Cable on the wrong switch, or the gear is in laptop/controller mode (Serato, rekordbox USB-to-laptop). Players must be in standalone/LINK mode.</dd>
+      <dt>No DJ cable</dt><dd>Cable out or switch off. Plug it back; it recovers in seconds.</dd>
+      <dt>Two players, one number</dt><dd>On one player: Menu/Utility &rarr; PLAYER No. &rarr; a free number.</dd>
+      <dt>No titles, only BPM</dt><dd>LISTEN ONLY is on, or GHOST LINK is backed off. STATUS &rarr; CONTROLS &rarr; REJOIN.</dd>
+      <dt>Can't reach the box</dt><dd>Phone on a different Wi-Fi. Join the box's Wi-Fi, or scan the sticker (STATUS &rarr; SCREENS &rarr; PRINT STICKER).</dd>
+      <dt>USB OUT</dt><dd>The USB or SD card a playing track comes from is being pulled. The track keeps going; plug it back before loading the next one.</dd>
+      <dt>Anything weird</dt><dd>STATUS &rarr; CONTROLS &rarr; LISTEN ONLY. The box goes quiet on the DJ network. Last resort: pull the power; nothing breaks.</dd>
     </dl>
+    <p class="note">Every change and problem is in NETWORK &rarr; EVENTS and in STATUS &rarr; BACKUP &rarr; LOGS.</p>
 
     <h2>AT THE BOOTH</h2>
     <ol class="steps">
@@ -564,7 +662,40 @@
       <li>Load a track: title, art and waveform appear on DECKS.</li>
     </ol>
 
-    <h2>SCREENS</h2>
+    <h2 id="setting-up-a-night">SETTING UP A NIGHT</h2>
+    <p class="note">One way, so nothing is typed twice. Set the night in one place; the rest follows.</p>
+    <dl class="facts">
+      <dt>With HARD STOP</dt><dd><ol class="steps">
+        <li>Set the night in the HARD STOP app: venue, doors, cutoff, lineup.</li>
+        <li>Open the app on the same Wi-Fi as the box. It sends the night by itself.</li>
+        <li>GHOST LINK follows: venue, start, MUSIC OFF and lineup, without asking. STATUS shows TONIGHT ... FROM HARD STOP.</li>
+        <li>Change anything later in HARD STOP. GHOST LINK follows again.</li>
+      </ol></dd>
+      <dt>Without HARD STOP</dt><dd><ol class="steps">
+        <li>STATUS &rarr; NIGHTS &rarr; PLAN TONIGHT.</li>
+        <li>Pick the venue, type the lineup with times, add MUSIC OFF if the room has one.</li>
+        <li>SAVE. STATUS shows TONIGHT ... FROM THE BOX'S PLAN.</li>
+      </ol></dd>
+      <dt>The venue</dt><dd>On a venue's saved Wi-Fi the box takes that venue's name by itself after 2 minutes, music playing or not. It only asks when tonight's venue was already set tonight, or AUTO-STOP is armed.</dd>
+      <dt>Both set, and they differ</dt><dd>HARD STOP's is used. READY FOR TONIGHT says so in one line, with one button: USE THE BOX'S PLAN (for tonight).</dd>
+      <dt>One question at a time</dt><dd>The top of the screen never asks two things at once. The next one waits its turn; everything is also a row in READY FOR TONIGHT.</dd>
+    </dl>
+
+    <h2>WHERE THINGS ARE</h2>
+    <dl class="facts">
+      <dt>STATUS, top</dt><dd>READY FOR TONIGHT (the one thing to fix first, then anything worth a look), GO TO (type wifi, record, venue... and it opens there), BOOTH CHECK, warnings, the lock.</dd>
+      <dt>STATUS: TONIGHT</dt><dd>NIGHTS (plan a lineup, set notes after a name, SET TIMES FROM A SHEET), NIGHT SAFETY (SHOW STOP, HOLD, CURFEW LADDER, DOOR COUNT, WEATHER), RECORD (jumps to the recorder).</dd>
+      <dt>STATUS: THIS VENUE</dt><dd>VENUE (+ MUSIC AT THIS VENUE), WI-FI.</dd>
+      <dt>STATUS: WHO SEES WHAT</dt><dd>SCREENS (TV mode, stream overlay, crew screen, stage clock, next up, song page, sticker), SHARE, WATCH FROM HOME, ASK THE DJ, SONG ID FOR THE CROWD, WANTLIST.</dd>
+      <dt>STATUS: THE BOX</dt><dd>CONTROLS (rejoin, listen only, restart, shut down), BOX DETAILS, UPDATES (check, install, from a file, go back), BACKUP (+ black box, logs), TOOLS (demo, tour, arcade, test run), SET UP THIS BOX, YOUR ACCOUNT, NIGHT DATA (what the box keeps from each night; KEEP ON THE BOX or SHARE NUMBERS WITH THE TEAM).</dd>
+      <dt>How places are written</dt><dd>STATUS &rarr; WI-FI means: the STATUS tab, then the WI-FI section. The group names (TONIGHT, THE BOX...) are only headings. A section inside the MORE fold is written STATUS &rarr; MORE &rarr; ROOMS.</dd>
+      <dt>STATUS &rarr; MORE</dt><dd>Folded until you open it (GO TO finds everything in it): LIGHTS, LIGHTS LISTEN, SHOW CONTROL (Link, MIDI clock, Resolume, grandMA3, QLab, VISUALS LINK), OSC OUT, DECK CONTROLS (stop all, AUTO-STOP at music off), ANNOUNCEMENTS, API KEYS, HARD STOP HUB (once HARD STOP has been seen), ROOMS, HAND OVER. Its line says which are ON.</dd>
+      <dt>NETWORK</dt><dd>Devices, MIXER (USB MIDI), SOUND IN + SET RECORDINGS, EVENTS.</dd>
+      <dt>Keys (laptop)</dt><dd>1-6 or &larr; &rarr; switch tabs (on a phone: swipe the page sideways), / opens GO TO, Esc closes it, R = READY FOR TONIGHT, P = plan tonight. The page opens on the tab you used last.</dd>
+      <dt>Links</dt><dd>Add a place to the address to open it: #status/venue, #status/wifi, #network/sound, #now/vj.</dd>
+    </dl>
+
+    <h2>WHAT EACH THING DOES</h2>
     <dl class="facts">
       <dt>NOW</dt><dd>One big readout of what's on air. Pick who you are: DJ (set time left, next DJ, the other deck), PHOTO (big drop countdown), VJ and LIGHTS (section, next, bars to the drop, show control), SOUND (sound-in level, room dB), TECH (box health), MANAGER (the night in numbers, lineup), HOST (who's on next, music off). EDIT to show or hide anything. Saved on this phone. Share a role: add <code>?role=photo</code> to the address. ALL DECKS shows every deck on one screen.</dd>
       <dt>DECKS</dt><dd>Every player: track, art, BPM, pitch, time left, key, waveform, song sections (intro, up, chorus, down...) when rekordbox has phrase analysis, and a beat counter.</dd>
@@ -575,43 +706,50 @@
       <dt>Share links</dt><dd>STATUS &rarr; SHARE (owner): NEW LINK gives someone a link instead of the password, doing only what you tick (WATCH, CREW CALLS, STOP / START THE DECKS, SETTINGS), until the end of the night unless you choose longer. REVOKE ends one at once; REMOTE OFF refuses them from outside the venue, or all of them.</dd>
       <dt>ghostlink.local doesn't open</dt><dd>Some phones or guest Wi-Fi don't support it. Tap GHOST LINK at the top for the number address and QR, or use the GHOST LINK Wi-Fi (10.42.0.1).</dd>
       <dt>Watch from home</dt><dd>STATUS &rarr; WATCH FROM HOME &rarr; TURN ON (box on a Wi-Fi with internet). Send the link; it's view only. TURN OFF ends it.</dd>
-      <dt>Rooms</dt><dd>More than one box? STATUS &rarr; ROOMS: name this room, list the others (e.g. 51 = ghostlink-51.local). NOW shows them all.</dd>
+      <dt>Rooms</dt><dd>More than one box? STATUS &rarr; MORE &rarr; ROOMS: name this room, list the others (e.g. UPSTAIRS = ghostlink-2.local). NOW shows them all.</dd>
       <dt>Mixer FX</dt><dd>USB cable from the DJM's USB port to the box (venue's OK first). NETWORK &rarr; MIXER: touch a control, NAME it, WATCH it for FX LEFT ON warnings. Listen only.</dd>
       <dt>PLAYED / MIX tags</dt><dd>On a deck: PLAYED 23:14 means it was on air earlier tonight; LAST PLAYED is a past night. MIX 8A→9A ✓ +2.1% on a cued deck: the key fits what's on air and the tempo change needed.</dd>
       <dt>TV mode / stream</dt><dd>STATUS &rarr; SCREENS &rarr; TV MODE for a booth screen or projector (tap for full screen). STREAM OVERLAY: pick the look, COPY LINK, paste it into an OBS Browser source.</dd>
       <!-- #132: one line for each Nov 22-23 card, each with its help page (online) -->
-      <dt>Lights</dt><dd>STATUS &rarr; MORE &rarr; LIGHTS (owner): a WLED strip or Art-Net / sACN lights follow the beat, with crew calls, the drop and silence on top. Off until the owner turns it on; BLACKOUT is one tap. <a href="https://ghostlink.cold.fyi/help/how-to/lights.html" target="_blank" rel="noopener">HELP PAGE</a></dd>
-      <dt>Visuals link</dt><dd>STATUS &rarr; MORE &rarr; SHOW CONTROL &rarr; VISUALS LINK: a Resolume clip per track and cues on the song sections. Off until the owner turns it on. <a href="https://ghostlink.cold.fyi/help/how-to/with-resolume.html" target="_blank" rel="noopener">HELP PAGE</a></dd>
-      <dt>On stream</dt><dd>STATUS &rarr; SCREENS &rarr; STREAM OVERLAY: pick the look, COPY LINK for OBS, HIDE IDS, START STREAM CLOCK for the setlist. <a href="https://ghostlink.cold.fyi/help/how-to/with-obs.html" target="_blank" rel="noopener">HELP PAGE</a></dd>
-      <dt>Ask the DJ</dt><dd>STATUS &rarr; TONIGHT &rarr; ASK THE DJ: song requests and votes from the crowd's phones. No money, no sign-up. Off until the owner turns it on. <a href="https://ghostlink.cold.fyi/help/how-to/ask-the-dj.html" target="_blank" rel="noopener">HELP PAGE</a></dd>
-      <dt>Stage clock</dt><dd>STATUS &rarr; SCREENS &rarr; STAGE CLOCK (or STAGE CLOCK SIDEWAYS): the set's time left for the DJ, wrap-up calls from NOW. Tap it for HOLD (crew code). NEXT UP is the crowd's version. <a href="https://ghostlink.cold.fyi/help/how-to/stage-clock.html" target="_blank" rel="noopener">HELP PAGE</a></dd>
-      <dt>Night safety</dt><dd>NOW: SHOW STOP and HOLD (crew code). STATUS &rarr; TONIGHT &rarr; NIGHT SAFETY: the CURFEW LADDER, the HEARING card, the DOOR COUNT. <a href="https://ghostlink.cold.fyi/help/how-to/night-safety.html" target="_blank" rel="noopener">HELP PAGE</a></dd>
-      <dt>Weather</dt><dd>STATUS &rarr; NIGHT SAFETY &rarr; WEATHER (owner): wind, gusts and thunder for outdoor nights; it asks HOLD?, never holds by itself. Each venue remembers its gust number. <a href="https://ghostlink.cold.fyi/help/how-to/weather.html" target="_blank" rel="noopener">HELP PAGE</a></dd>
-      <dt>API keys</dt><dd>STATUS &rarr; MORE &rarr; API KEYS (owner): a key for a Stream Deck, Companion or a script, with only the powers you tick. REVOKE ends it. <a href="https://ghostlink.cold.fyi/help/how-to/buttons-and-tools.html" target="_blank" rel="noopener">HELP PAGE</a></dd>
-      <dt>Set times from a sheet</dt><dd>STATUS &rarr; NIGHTS: paste the cells or a published Google Sheet link, PREVIEW, USE THESE TIMES. <a href="https://ghostlink.cold.fyi/help/how-to/plan-a-night.html" target="_blank" rel="noopener">HELP PAGE</a></dd>
-      <dt>Lights & visuals (OSC)</dt><dd>STATUS &rarr; OSC OUT: add the lighting/visuals computer as host:port. It gets every beat, downbeat, BPM, section and the on-air track.</dd>
+      <dt>Asides</dt><dd>Now and then the box says one dry, true line from its own history on NOW and DECKS, like 16TH TIME THIS ONE HAS PLAYED IN THIS ROOM. Never a track's name, never over a warning or a crew call. PLAYED &rarr; TONIGHT'S ASIDES keeps the night's.</dd>
+      <dt>Asides off</dt><dd>On this phone: HELP &rarr; DISPLAY &rarr; ASIDES. For everyone, or to put them on the TV screens too: STATUS &rarr; SETTINGS &rarr; ALL SETTINGS &rarr; ASIDES (owner).</dd>
+      <dt>Lights</dt><dd>STATUS &rarr; MORE &rarr; LIGHTS (owner): a WLED strip or Art-Net / sACN lights follow the beat, with crew calls, the drop and silence on top. Off until the owner turns it on; BLACKOUT is one tap. <a href="https://ghostlink.cold.fyi/help/how-to/lights.html" target="_blank" rel="noopener">HELP PAGE</a> <small class="net">(needs internet)</small></dd>
+      <dt>Visuals link</dt><dd>STATUS &rarr; MORE &rarr; SHOW CONTROL &rarr; VISUALS LINK: a Resolume clip per track and cues on the song sections. Off until the owner turns it on. <a href="https://ghostlink.cold.fyi/help/how-to/with-resolume.html" target="_blank" rel="noopener">HELP PAGE</a> <small class="net">(needs internet)</small></dd>
+      <dt>On stream</dt><dd>STATUS &rarr; SCREENS &rarr; STREAM OVERLAY: pick the look, COPY LINK for OBS, HIDE IDS, START STREAM CLOCK for the setlist. <a href="https://ghostlink.cold.fyi/help/how-to/with-obs.html" target="_blank" rel="noopener">HELP PAGE</a> <small class="net">(needs internet)</small></dd>
+      <dt>Ask the DJ</dt><dd>STATUS &rarr; ASK THE DJ: song requests and votes from the crowd's phones. No money, no sign-up. Off until the owner turns it on. <a href="https://ghostlink.cold.fyi/help/how-to/ask-the-dj.html" target="_blank" rel="noopener">HELP PAGE</a> <small class="net">(needs internet)</small></dd>
+      <dt>Stage clock</dt><dd>STATUS &rarr; SCREENS &rarr; STAGE CLOCK (or STAGE CLOCK SIDEWAYS): the set's time left for the DJ, wrap-up calls from NOW. A DJ who runs past the next start: OVER, and the next DJ stays NEXT (WAS DUE 23:30), on NOW, the TV and the CREW SCREEN too. Tap it for HOLD (crew code). NEXT UP is the crowd's version. <a href="https://ghostlink.cold.fyi/help/how-to/stage-clock.html" target="_blank" rel="noopener">HELP PAGE</a> <small class="net">(needs internet)</small></dd>
+      <dt>Night safety</dt><dd>NOW: SHOW STOP and HOLD (crew code). STATUS &rarr; NIGHT SAFETY: the CURFEW LADDER, the HEARING card, the DOOR COUNT. <a href="https://ghostlink.cold.fyi/help/how-to/night-safety.html" target="_blank" rel="noopener">HELP PAGE</a> <small class="net">(needs internet)</small></dd>
+      <dt>Weather</dt><dd>STATUS &rarr; NIGHT SAFETY &rarr; WEATHER (owner): wind, gusts and thunder for outdoor nights; it asks HOLD?, never holds by itself. Each venue remembers its gust number. <a href="https://ghostlink.cold.fyi/help/how-to/weather.html" target="_blank" rel="noopener">HELP PAGE</a> <small class="net">(needs internet)</small></dd>
+      <dt>API keys</dt><dd>STATUS &rarr; MORE &rarr; API KEYS (owner): a key for a Stream Deck, Companion or a script, with only the powers you tick. REVOKE ends it. <a href="https://ghostlink.cold.fyi/help/how-to/buttons-and-tools.html" target="_blank" rel="noopener">HELP PAGE</a> <small class="net">(needs internet)</small></dd>
+      <dt>Set times from a sheet</dt><dd>STATUS &rarr; NIGHTS: paste the cells or a published Google Sheet link, PREVIEW, USE THESE TIMES. <a href="https://ghostlink.cold.fyi/help/how-to/plan-a-night.html" target="_blank" rel="noopener">HELP PAGE</a> <small class="net">(needs internet)</small></dd>
+      <dt>Lights & visuals (OSC)</dt><dd>STATUS &rarr; MORE &rarr; OSC OUT: add the lighting/visuals computer as host:port. It gets every beat, downbeat, BPM, section and the on-air track.</dd>
       <dt>Song ID</dt><dd>STATUS &rarr; SONG ID FOR THE CROWD: a "what's playing" page and QR for the room. Off unless the DJ says yes.</dd>
       <dt>Layout</dt><dd>DECKS &rarr; LAYOUT: tiles or stacked waveforms, decks across, waveform height, zoom and colour (full, blue, white), text size, what shows, remaining or elapsed time, dim decks not on air, which decks. COPY LINK TO THIS LAYOUT sends it to another phone or screen. Tap a waveform to zoom. Saved per phone. Bookmark ?layout=stack (or big, waves, compact) for a booth screen. STACKED in a small window: every deck fits, the one out loud is biggest, mixing and NEXT decks grow, empty ones are a thin line.</dd>
-      <dt>Demo</dt><dd>STATUS &rarr; THE BOX &rarr; TOOLS &rarr; DEMO: made-up tracks on empty players to show someone the whole thing. Only on that phone. END DEMO at the top.</dd>
+      <dt>Demo</dt><dd>STATUS &rarr; TOOLS &rarr; DEMO: made-up tracks on empty players to show someone the whole thing. Only on that phone. END DEMO at the top.</dd>
       <dt>Ghost moods</dt><dd>The ghost dances to the beat (calm in a breakdown, bigger on the drop, a new move every few bars), smiles at each new track, and tells you the night so far when you tap it. Keep tapping for a little lore. HELP &rarr; DISPLAY &rarr; GHOST MOODS to switch off; GHOST: GOES TO THE DECKS lets him leave the corner and sit on whichever deck is MASTER.</dd>
-      <dt>Wantlist</dt><dd>Off until the owner turns it on (STATUS &rarr; TONIGHT &rarr; WANTLIST). Then + WANT on NOW and DECKS saves the track playing to a list on your own phone (nothing goes to the DJ). PLAYED &rarr; WANTLIST: copy, share, search links.</dd>
+      <dt>Themes</dt><dd>HELP &rarr; DISPLAY &rarr; THEMES: twelve looks, one that moves with the music (LIVE GRADIENT), or MAKE YOUR OWN. Only the paint changes: waveform colours, ON AIR red and warning amber stay the same. The owner can give each venue its own colour and logo in VENUE LOOK.</dd>
+      <dt>The piece</dt><dd>Every night draws itself as one picture: a stroke for each bar, a colour for each key. PLAYED &rarr; COPY &middot; SAVE &rarr; THE PIECE. Save it as a poster, or open EVERY NIGHT for the wall. No track names are in it.</dd>
+      <dt>Characters</dt><dd>BOO is the house ghost. HELP &rarr; DISPLAY &rarr; CHARACTERS swaps him for one of the cast on this phone: CRATE, CAT, ECHO, MOTH, PILOT, SWITCH, FADER or BARS. Same faces, same dances, and none of them talk. The owner can set one for the box.</dd>
+      <dt>Wantlist</dt><dd>Off until the owner turns it on (STATUS &rarr; WANTLIST). Then + WANT on NOW and DECKS saves the track playing to a list on your own phone (nothing goes to the DJ). PLAYED &rarr; WANTLIST: copy, share, search links.</dd>
       <dt>&#9881;&#xFE0E;</dt><dd>On NOW and DECKS: the few switches for that screen (the ghost, the look, text size, WANTLIST). STATUS still has every setting.</dd>
-      <dt>Test run</dt><dd>STATUS &rarr; THE BOX &rarr; TOOLS &rarr; TEST RUN ticks itself as each part works. START OVER to run it again.</dd>
-      <dt>Backup</dt><dd>STATUS &rarr; THE BOX &rarr; BACKUP keeps venues, nights, played lists and lineups in one file. RESTORE puts it back.</dd>
+      <dt>Test run</dt><dd>STATUS &rarr; TOOLS &rarr; TEST RUN ticks itself as each part works. START OVER to run it again.</dd>
+      <dt>Backup</dt><dd>STATUS &rarr; BACKUP keeps venues, nights, played lists and lineups in one file. RESTORE puts it back.</dd>
     </dl>
 
-    <h2>IF SOMETHING'S WRONG</h2>
-    <dl class="facts">
-      <dt>BACKED OFF</dt><dd>Another device used our number. GHOST LINK stepped aside and comes back on a free number in about 30 seconds. Nothing to do.</dd>
-      <dt>No DJ Link data</dt><dd>Cable on the wrong switch, or the gear is in laptop/controller mode (Serato, rekordbox USB-to-laptop). Players must be in standalone/LINK mode.</dd>
-      <dt>No DJ cable</dt><dd>Cable out or switch off. Plug it back; it recovers in seconds.</dd>
-      <dt>Two players, one number</dt><dd>On one player: Menu/Utility &rarr; PLAYER No. &rarr; a free number.</dd>
-      <dt>No titles, only BPM</dt><dd>LISTEN ONLY is on, or GHOST LINK is backed off. STATUS &rarr; REJOIN.</dd>
-      <dt>Can't reach the box</dt><dd>Phone on a different Wi-Fi. Join the box's Wi-Fi, or scan the sticker (STATUS &rarr; SCREENS &rarr; PRINT STICKER).</dd>
-      <dt>USB OUT</dt><dd>The USB or SD card a playing track comes from is being pulled. The track keeps going; plug it back before loading the next one.</dd>
-      <dt>Anything weird</dt><dd>STATUS &rarr; LISTEN ONLY. The box goes quiet on the DJ network. Last resort: pull the power; nothing breaks.</dd>
-    </dl>
-    <p class="note">Every change and problem is in NETWORK &rarr; EVENTS and in STATUS &rarr; BACKUP &rarr; LOGS.</p>
+    <h2 id="go-display">DISPLAY (THIS PHONE)</h2>
+    <div class="buttons"><button type="button" data-tour>SHOW THE TOUR</button><button type="button" data-build-dash>BUILD MY DASH</button><button type="button" data-whatcan>WHAT CAN IT DO?</button><button type="button" data-fun>GHOST MOODS: ON</button><button type="button" data-roam>GHOST: GOES TO THE DECKS</button><button type="button" data-gsize>GHOST SIZE: M</button><button type="button" data-rips>GHOST SMELLS RIPS: OFF</button></div>
+    <h3 id="go-characters" class="char-h">CHARACTERS</h3>
+    <div id="charPick"></div><!-- #182 CHARACTERS (characters.js): BOO and the cast, picked for this phone -->
+    <div class="buttons" id="themeBtns">
+      <button data-theme-set="night">NIGHT</button><button data-theme-set="dim">DIM BOOTH</button><button data-theme-set="day">DAYLIGHT</button><button type="button" id="themesOpen" hidden>THEMES &middot; ALL 12, MAKE YOUR OWN</button>
+    </div>
+    <div id="go-themes" class="th-panel" hidden></div><!-- #181 THEMES (themeedit.js fills it): every theme, the accent, MAKE YOUR OWN -->
+    <div class="buttons" id="sizeBtns">
+      <button data-size-set="s">TEXT S</button><button data-size-set="m">M</button><button data-size-set="l">L</button><button data-size-set="xl">XL</button>
+    </div>
+    <label class="check"><input type="checkbox" id="awake"> Keep this screen awake</label>
+    <h2 id="go-venuelook">VENUE LOOK (THE BOX)</h2>
+    <div id="venueLook" class="vl"><div class="note">A logo and a colour for each venue, set by the owner. Unlock STATUS with the owner's password first.</div></div><!-- #181 VENUE LOOK (venuelook.js) -->
   </section>
 </main>
 <button type="button" class="to-top" id="toTop" hidden aria-label="Back to top">TOP</button>
@@ -638,6 +776,8 @@
 <script src="thin.js"></script><!-- #125 THIN TRACK NOTE -->
 <script src="hints.js"></script><!-- #147 SET INSIGHTS live tags: PLAYED 23:14 / HERE NOV 12 -->
 <script src="related.js"></script><!-- #154 RELATED TRACKS: OFTEN NEXT on a loaded deck (off by default) -->
+<script src="onnow.js"></script><!-- #178: ON NOW / NEXT said one way -->
+<script src="djnames.js"></script><!-- #184 WHO IS A PERSON: the one definition (twin of core/DjNames.java) -->
 <script src="app.js"></script>
 <script src="showctl.js"></script>
 <script src="visuals.js"></script>
@@ -657,6 +797,7 @@
 <script src="announce.js"></script>
 <script src="hardstoppa.js"></script>
 <script src="soundboard.js"></script>
+<script src="characters.js"></script><!-- #182 CHARACTERS: BOO and the cast (before fun.js; without it everyone is BOO) -->
 <script src="dances.js"></script>
 <script src="fun.js"></script>
 <script src="updates.js"></script>
@@ -675,7 +816,7 @@
 <script src="nightshape.js"></script><script>NightShape.dashboard();</script><!-- #107 THE NIGHT'S SHAPE + GOODNIGHT -->
 <script src="wantlist.js"></script>
 <script src="here.js"></script>
-<script src="requests.js"></script><!-- #122 ASK THE DJ: the badge, REQUESTS, STATUS -> ASK THE DJ -->
+<script src="requests.js"></script><!-- #122 ASK THE DJ: the badge, REQUESTS, STATUS → ASK THE DJ -->
 <script src="why.js"></script>
 <script src="sharelinks.js"></script>
 <script src="ear.js"></script><!-- THE EAR (#108): BPM by ear for laptop DJs, own file -->
@@ -687,6 +828,7 @@
 <script src="settings.js"></script><!-- SETTINGS · NIGHT PRESETS (#114), own file -->
 <script src="onstream.js"></script><!-- ON STREAM (#120): HIDE in PLAYED while HIDE IDS is on, own file -->
 <script src="settime.js"></script><!-- SET TIME (#121), own file -->
+<script src="whoplayed.js"></script><!-- #184 WHO PLAYED: check the names the box worked out, own file -->
 <script src="apikeys.js"></script><script src="sheettimes.js"></script><!-- #126 API KEYS + SET TIMES FROM A SHEET, own files -->
 <script src="hub.js"></script><!-- HARD STOP HUB (#130), own file -->
 <script src="safety.js"></script><script>Safety.start('dash');</script><script src="safetyctl.js"></script><!-- NIGHT SAFETY (#127), own files -->
@@ -694,12 +836,24 @@
 <script src="moments.js"></script><script>Moments.start('dash');</script><script src="cues.js"></script><script>Cues.start('dash');</script><!-- #163 CUES: CO2 IN 4 - CONFIRMED, own file --><script src="whatcan.js"></script><script src="hsonly.js"></script><script src="milestones.js"></script><!-- #146 MILESTONES: one quiet line, owner only, once --><script src="lines.js"></script><!-- #135 MOMENTS + THE LINE RULE (at most 2 lines in the corner window), own files -->
 <script src="watchscope.js"></script><!-- #156 WATCH FROM HOME: OLDER NIGHTS, own file -->
 <script src="address.js"></script><script src="hsapp.js"></script><script src="tonight.js"></script><!-- #162 OPEN IT: addresses, USE IN THE HARD STOP APP, TONIGHT ISN'T SET UP (own files) -->
+<script src="asides.js"></script><!-- #180 ASIDES: one dry line now and then, own file -->
 <script src="mydash.js"></script><!-- #170 MY DASH: pins, MINE's action blocks, own file -->
+<script src="livegradient.js" data-optional></script><script src="themeedit.js" data-optional></script><script src="venuelook.js" data-optional></script><!-- #181 LIVE GRADIENT, the THEMES picker + MAKE YOUR OWN, VENUE LOOK: own files -->
 <script src="calm.js"></script><!-- #145 CALM: STATUS order + MORE, ALL SETTINGS sections, NOW hides empty blocks; last, own file -->
 <div id="offScreen" class="off-screen" hidden><pre class="ghost asleep">  .--.
  / -- \
 |      |
 |      |
  \/\/\/</pre><h2 id="offTitle">SHUTTING DOWN</h2><p id="offText">Don't unplug yet.</p></div>
+<script>/* #183 THE PIECE: its two files are asked for only once the page is live, so a missing or slow one can never hold the dashboard */
+(function wait(n) {
+  try {
+    if (window.GLBoot && GLBoot.state().live) {
+      var add = function (src, then) { var s = document.createElement('script'); s.src = src; s.onload = then; document.body.appendChild(s); };
+      add('piece.js', function () { add('piecethumb.js', function () { try { PieceThumb.dashboard(); } catch (e) {} }); });
+    } else if (n < 900) setTimeout(function () { wait(n + 1); }, 2000);
+  } catch (e) {}
+})(0);</script>
+<script>GLBoot.done();</script><!-- Dec 5 BOOT: every script above has run (or failed, and is being asked for again) -->
 </body>
 </html>

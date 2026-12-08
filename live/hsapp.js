@@ -4,7 +4,7 @@
 //  - a phone's own browser: touch, a small screen, not inside the HARD STOP app (?app=hardstop, AppMode), not in a
 //    frame (the website's demo), not ?embed / ?demo, not WATCH FROM HOME;
 //  - this box has seen HARD STOP (GET /api/hardstop/hub `seen`): a GHOST LINK-only owner never sees it;
-//  - the owner's switch (ALL SETTINGS -> USE IN THE HARD STOP APP, on by default) and this phone hasn't closed it
+//  - the owner's switch (ALL SETTINGS → USE IN THE HARD STOP APP, on by default) and this phone hasn't closed it
 //    (× = never again on this phone, localStorage);
 //  - a page the HARD STOP app covers with the plug: NOW and DECKS (hardstop://ghostlink), PLAYED (hardstop://night).
 //    Never on STATUS (the password, owner settings, Wi-Fi), NETWORK or HELP.

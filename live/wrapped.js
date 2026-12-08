@@ -8,24 +8,21 @@
 const Wrapped = (() => {
   const GHOST = eyes => ['  .--.  ', ' / ' + (eyes || 'oo') + ' \\ ', '|      |', '|      |', ' \\/\\/\\/ '];
 
-  /** 3.6 -> "3.6"; whole numbers without .0 */
+  /** 3.6 → "3.6"; whole numbers without .0 */
   const num = v => v == null ? '--' : Number.isInteger(+v) ? Number(v).toLocaleString('en-US') : String(v);
-  /** ms on air -> "3 H 35 MIN" (under an hour: "42 MIN") */
+  /** ms on air → "3 H 35 MIN" (under an hour: "42 MIN") */
   function hours(ms) {
     const m = Math.round((ms || 0) / 60000), h = Math.floor(m / 60);
     return h ? h.toLocaleString('en-US') + ' H ' + String(m % 60).padStart(2, '0') + ' MIN' : m + ' MIN';
   }
-  /** "03:40" -> "3:40 AM" (the box sends 24 h) */
-  function clock(t) {
-    const m = /^(\d{2}):(\d{2})$/.exec(t || '');
-    if (!m) return '--';
-    const h = +m[1];
-    return ((h + 11) % 12 + 1) + ':' + m[2] + (h < 12 ? ' AM' : ' PM');
-  }
-  const hourWord = h => h == null ? '--' : ((h + 11) % 12 + 1) + (h < 12 ? ' AM' : ' PM');
+  /** #174 one clock: 24 h, as the box sends it and every other screen shows it ("03:40"). */
+  function clock(t) { return /^(\d{2}):(\d{2})$/.test(t || '') ? t : '--'; }
+  const hourWord = h => h == null ? '--' : String(h).padStart(2, '0') + ':00';
   const secs = s => s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') + ' MIN' : s + ' S';
   const name = (t, a) => (t || '') + (a ? ' - ' + a : '');
-  const nightWord = n => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(n || ''); if (!m) return n || ''; return ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][+m[2] - 1] + ' ' + (+m[3]) + ' ' + m[1]; };
+  /** #174 one date: "SAT NOV 21 2026" (a picture to post keeps its year). */
+  const nightWord = n => { const year = true; return (n => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(n || ''); if (!m) return n || ''; const d = new Date(+m[1], +m[2] - 1, +m[3], 12);
+    return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()] + ' ' + ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][+m[2] - 1] + ' ' + (+m[3]) + (year || +m[1] !== new Date().getFullYear() ? ' ' + m[1] : ''); })(n); };
 
   /**
    * The cards, as plain words: [{id, kicker, big, lines: [[label, value], ...], eyes?}]. A card with nothing to say
@@ -99,7 +96,7 @@ const Wrapped = (() => {
     return out;
   }
 
-  /** Camelot -> the same colour as SET DNA (colour that carries data: the key). */
+  /** Camelot → the same colour as SET DNA (colour that carries data: the key). */
   function keyColour(cam) {
     const m = /^(\d+)([AB])$/.exec(cam || '');
     return m ? 'hsl(' + ((+m[1] - 1) * 30) + ', 85%, ' + (m[2] === 'A' ? 52 : 66) + '%)' : '#777';

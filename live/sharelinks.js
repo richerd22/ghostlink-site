@@ -1,5 +1,5 @@
 'use strict';
-// SHARE LINKS (STATUS -> SHARE, DECISIONS #97). Owner only. NEW LINK: a preset (WATCH / CREW / VJ / MANAGER CAN STOP
+// SHARE LINKS (STATUS → SHARE, DECISIONS #97). Owner only. NEW LINK: a preset (WATCH / CREW / VJ / MANAGER CAN STOP
 // DECKS) or your own pick of what it can do, a name, how long; the box signs it and shows a QR + COPY. The list: who,
 // what, until when, last used, SHOW, REVOKE. REMOTE OFF (this Wi-Fi only) refuses links from outside, or every link.
 // CLAIM THIS BOX: a one-time code for a GHOST LINK account later. Own file: if anything here throws, the rest of the

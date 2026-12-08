@@ -19,6 +19,7 @@ body { font: 400 15px/1.4 "JetBrains Mono", ui-monospace, Menlo, monospace; font
 .wrap { max-width: 860px; margin: 0 auto; padding: 14px 16px 40px; }
 .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .bar .grow { flex: 1; }
+select { max-width: 100%; } /* #184: a long set label never widens the page */
 a.btn, button, select, input { font: inherit; font-size: 13px; color: var(--fg); background: var(--bg); border: 1px solid var(--fg); padding: 6px 10px; text-decoration: none; cursor: pointer; border-radius: 0; }
 input { cursor: text; }
 .card { margin-top: 14px; border: 1px solid var(--line); padding: 18px 16px; }
@@ -86,6 +87,7 @@ li:first-child { border-top: 0; }
     <select id="pick" aria-label="Night"></select>
     <span class="grow"></span>
     <a class="btn" id="insights" href="setinsights.html">SET INSIGHTS</a><!-- #147 -->
+    <a class="btn" href="transitions.html" title="This box's records, the cleanest blends and the wild rides, across every night">ALL-TIME STATS</a><!-- #176 -->
     <button type="button" id="print">PRINT</button>
   </div>
   <form class="unlock" id="unlock" hidden>
@@ -97,6 +99,7 @@ li:first-child { border-top: 0; }
 </div>
 <script src="shim.js"></script>
 <script src="plainwhy.js"></script><!-- #144 errors in plain words -->
+<script src="djnames.js"></script><!-- #184 WHO IS A PERSON -->
 <script src="night.js"></script>
 <script>NightPage.page();</script>
 </body>

@@ -1,6 +1,6 @@
 'use strict';
 /*
- * NIGHT DATA (DECISIONS #168): STATUS -> THE BOX -> NIGHT DATA. Owner only. What the box keeps from each night
+ * NIGHT DATA (DECISIONS #168): STATUS → NIGHT DATA. Owner only. What the box keeps from each night
  * (drop timing, how the players talked, gear: numbers, no titles), each night's size, VIEW / DOWNLOAD (a zip of the
  * night's NIGHT DATA and its PLAYED files), DELETE, and the one switch: KEEP ON THE BOX (default) / SHARE NUMBERS
  * WITH THE TEAM (a numbers-only pack waits in the box's outbox at END OF NIGHT; nothing is sent yet).

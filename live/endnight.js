@@ -1,14 +1,20 @@
 'use strict';
+// #184: "SET 2" reads as an unnamed set, never as a DJ (djnames.js; var: several of the dashboard's files say this)
+var djShow = d => typeof DjNames !== 'undefined' ? DjNames.show(d) : (d || 'NO DJ SET');
+
 // END OF NIGHT (#82): one card per night: tracks, hours, DJs, BPM range, the night's BOX RECORDS and TRANSITIONS
 // highlights, and whether the HARD STOP cutoff was kept (how many seconds before MUSIC OFF the music stopped).
 // endnight.html?night=YYYY-MM-DD shows it and saves it as a 1080 x 1350 image. From GET /api/endofnight.
 // The tracklist is the DJ's: track titles are only in the card when that night's tracklist was shared (the box
-// leaves them out otherwise). On the dashboard: PLAYED -> END OF NIGHT, and a line on every tab once MUSIC OFF passed.
+// leaves them out otherwise). On the dashboard: PLAYED → END OF NIGHT, and a line on every tab once MUSIC OFF passed.
 // Text nodes only.
 const EndNight = (() => {
   const GHOST = ['  .--.  ', ' / oo \\ ', '|      |', '|      |', ' \\/\\/\\/ '];
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const hm = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  /** #174 one date: "FRI DEC 4 2026" (a card to keep carries its year). */
+  const dayWord = n => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(n || ''); if (!m) return n || ''; const d = new Date(+m[1], +m[2] - 1, +m[3], 12);
+    return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()] + ' ' + ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][+m[2] - 1] + ' ' + (+m[3]) + ' ' + m[1]; };
   const hms = ms => hm(ms) + ':' + String(new Date(ms).getSeconds()).padStart(2, '0');
   const dur = s => { s = Math.abs(s); const m = Math.floor(s / 60), x = s % 60; return m ? m + ' MIN ' + String(x).padStart(2, '0') + ' S' : x + ' S'; };
   const bpm = c => c.bpmLow == null ? '--' : Math.round(c.bpmLow) === Math.round(c.bpmHigh) ? String(Math.round(c.bpmLow)) : Math.round(c.bpmLow) + '-' + Math.round(c.bpmHigh);
@@ -40,6 +46,7 @@ const EndNight = (() => {
       if (t.longest && (!t.cleanest || t.longest.at !== t.cleanest.at)) out.push(['LONGEST BLEND', Math.round(t.longest.bars) + ' bars' + (t.longest.dj ? ' · ' + t.longest.dj : '')]);
       if (t.worst) out.push(['WILDEST RIDE', Math.round(t.worst.bars) + ' bars' + (t.worst.dj ? ' · ' + t.worst.dj : '')]);
     }
+    (c.asides || []).slice(0, 6).forEach(t => out.push(['THE BOX SAID', String(t).slice(0, 60)])); // #180 ASIDES: the night's best few, last (never a title)
     return out;
   }
 
@@ -74,7 +81,7 @@ const EndNight = (() => {
     const head = el('div', 'head');
     head.append(el('pre', 'boo', GHOST.join('\n')));
     const t = el('div');
-    t.append(el('h1', null, c.home ? 'END OF NIGHT · PRACTICE' : 'END OF NIGHT'), el('div', 'sub', (c.venue ? c.venue.toUpperCase() + ' · ' : '') + 'NIGHT OF ' + c.night));
+    t.append(el('h1', null, c.home ? 'END OF NIGHT · PRACTICE' : 'END OF NIGHT'), el('div', 'sub', (c.venue ? c.venue.toUpperCase() + ' · ' : '') + 'NIGHT OF ' + dayWord(c.night)));
     if (ear(c)) t.append(el('div', 'line', 'HEARD BY EAR: no DJ Link decks tonight, so this is the sound card\'s night (no titles).'));
     if (c.home) t.append(el('div', 'line', 'A practice night: kept, never counted as a show or a record.'));
     head.append(t);
@@ -107,12 +114,12 @@ const EndNight = (() => {
       const ol = el('ol', 'tl');
       let dj;
       c.tracklist.forEach(x => {
-        if (x.dj !== dj && c.djs.length > 1) { ol.append(el('li', 'dj', (x.dj || 'NO DJ SET').toUpperCase())); dj = x.dj; }
+        if (x.dj !== dj && (c.djs.length > 1 || c.sets > 1)) { ol.append(el('li', 'dj', djShow(x.dj).toUpperCase())); dj = x.dj; }
         const li = el('li'); li.append(el('span', null, hm(x.at)), el('b', null, (x.artist ? x.artist + ' - ' : '') + x.title)); ol.append(li);
       });
       box.append(ol);
     } else if (ear(c)) box.append(el('div', 'private', 'No tracklist: the night was heard by ear (no DJ Link). GHOST LINK never guesses titles.'));
-    else box.append(el('div', 'private', c.shared ? 'Nothing played.' : 'The DJ\'s call: the tracklist shows here only when it was shared (PLAYED -> COPY · SAVE -> TRACKLIST).'));
+    else box.append(el('div', 'private', c.shared ? 'Nothing played.' : 'The DJ\'s call: the tracklist shows here only when it was shared (PLAYED → COPY · SAVE → TRACKLIST).'));
     box.append(el('div', 'foot', 'GHOST LINK · made with <3 in Boston, MA by Third Polar Arch'));
   }
 
@@ -128,7 +135,7 @@ const EndNight = (() => {
     g.font = F(600, 22); GHOST.forEach((l, i) => g.fillText(l, 72, 72 + i * 22));
     g.font = F(600, 44); g.fillText(c.home ? 'END OF NIGHT · PRACTICE' : 'END OF NIGHT', 220, 84);
     g.fillStyle = '#9a9a9a'; g.font = F(400, 26);
-    g.fillText(fit((c.venue ? c.venue.toUpperCase() + ' · ' : '') + 'NIGHT OF ' + c.night, W - 300), 220, 144);
+    g.fillText(fit((c.venue ? c.venue.toUpperCase() + ' · ' : '') + 'NIGHT OF ' + dayWord(c.night), W - 300), 220, 144);
     numbers(c).forEach(([k, v], i) => {
       const x = 72 + i * 240;
       g.fillStyle = '#9a9a9a'; g.font = F(400, 22); g.fillText(k, x, 240);
@@ -240,7 +247,7 @@ const EndNight = (() => {
     }
   }
 
-  /** The dashboard: PLAYED -> END OF NIGHT, and the READY line on every tab after MUSIC OFF (until tapped / closed). */
+  /** The dashboard: PLAYED → END OF NIGHT, and the READY line on every tab after MUSIC OFF (until tapped / closed). */
   function dashboard() {
     const btn = document.getElementById('eonBtn'), ready = document.getElementById('eonReady');
     if (btn) btn.addEventListener('click', () => {

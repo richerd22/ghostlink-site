@@ -1,4 +1,7 @@
 'use strict';
+// #184: "SET 2" reads as an unnamed set, never as a DJ (djnames.js; var: several of the dashboard's files say this)
+var djShow = d => typeof DjNames !== 'undefined' ? DjNames.show(d) : (d || 'NO DJ SET');
+
 // THE NIGHT IN NUMBERS (PLAYED view): everything we can work out from what went on air. Pace, mixing, keys, genres,
 // decks, pitch, repeats, each DJ, tracks per hour, and every night on file added up.
 // Read-only: it only reads the played list, /api/history/meta (key, genre, length per track), /api/stats and
@@ -47,7 +50,7 @@ const Insights = (() => {
   }
   const secs = s => s == null ? '--' : s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s + ' s';
   const STYLE = { CUT: 'CUTS', QUICK: 'QUICK MIXES', BLEND: 'BLENDS', LONG: 'LONG BLENDS' };
-  const hour = h => (h % 12 || 12) + (h < 12 ? ' AM' : ' PM');
+  const hour = h => String(h).padStart(2, '0') + ':00'; // #174: one clock, 24 h
 
   /** A small line of the night's tempo, a quarter hour a step; the mood (HIGH / MID / LOW) as the bar under it. */
   function energySvg(en) {
@@ -275,7 +278,7 @@ const Insights = (() => {
     else if (list.some(t => t.dj)) {
       const by = {};
       list.forEach((t, i) => {
-        const d = t.dj || 'NO DJ SET';
+        const d = djShow(t.dj);
         (by[d] = by[d] || { n: 0, first: t.at, last: t.at, bpm: [] }).n++;
         by[d].last = i < list.length - 1 ? list[i + 1].at : t.at;
         if (t.bpm > 0) by[d].bpm.push(t.bpm);

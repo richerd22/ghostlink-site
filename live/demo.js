@@ -2,7 +2,7 @@
 // DEMO: shows the whole dashboard working with nothing plugged in, for showing a tech, a venue manager or another
 // DJ. Real decks stay real; any of players 1-4 without a real track gets a made-up one that plays, mixes and
 // hands over like a set. Lives only in this browser tab's page: nothing is sent to the box, nothing is logged,
-// and other phones never see it. Start: STATUS -> TOOLS -> DEMO, or add ?demo=1 to the address.
+// and other phones never see it. Start: STATUS → TOOLS → DEMO, or add ?demo=1 to the address.
 const Demo = (() => {
   const TRACKS = [
     ['Harbour Lights', 'Tessa Quill', 124, '8A', 'House', '#2fb8ff'],

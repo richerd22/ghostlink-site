@@ -47,7 +47,7 @@ const Recordings = (() => {
   trimBox.addEventListener('change', () => { trim = trimBox.checked; try { localStorage.setItem('recTrim', trim ? '1' : '0'); } catch (e) {} redraw(); });
 
   let roomNow = null, files = [];
-  const busy = {};          // name|trim -> latest state while waiting / making (polled)
+  const busy = {};          // name|trim → latest state while waiting / making (polled)
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const hrs = m => m == null ? null : m < 60 ? m + ' min' : m < 600 ? (Math.round(m / 6) / 10) + ' h' : Math.round(m / 60) + ' h';
   const mb = b => b > 1e9 ? (b / 1e9).toFixed(1) + ' GB' : Math.round(b / 1e6) + ' MB';
@@ -165,7 +165,7 @@ const Recordings = (() => {
     if (!unlocked) return needUnlock();
     hand.textContent = '';
     hand.hidden = false;
-    const who = f.dj || 'the set';
+    const who = DjNames.isPerson(f.dj) ? f.dj : 'the set'; // #184
     hand.appendChild(el('small', null, 'HAND IT TO THE DJ · ' + who.toUpperCase()));
     const msg = el('div', 'note');
     hand.appendChild(msg);
@@ -210,7 +210,7 @@ const Recordings = (() => {
     hand.textContent = '';
     hand.hidden = false;
     const url = (short || shareAddress().replace(/\/$/, '')) + l.path;
-    hand.appendChild(el('small', null, 'FOR ' + (f.dj || 'THE SET').toUpperCase() + ' · UNTIL ' + when(l.exp).toUpperCase()));
+    hand.appendChild(el('small', null, 'FOR ' + (DjNames.isPerson(f.dj) ? f.dj : 'THE SET').toUpperCase() + ' · UNTIL ' + when(l.exp).toUpperCase()));
     hand.appendChild(el('div', 'note', 'The DJ scans this or opens the link: the MP3 of this set' +
       (l.scopes.includes('outside') ? ', on this Wi-Fi or from anywhere while WATCH FROM HOME is on.' : ', on this Wi-Fi.')));
     const img = el('img', 'share-qr'); img.alt = 'QR code for the link';
@@ -237,7 +237,7 @@ const Recordings = (() => {
     // #154: their GHOST WRAPPED picture, made on this phone for the owner to hand over (AirDrop, a message). The DJ's
     // link itself stays this one set (#117: never another night, never the venue).
     const dj = String(f.dj || '').trim();
-    if (dj && dj.charAt(0) !== '(' && !/^(SOUNDCHECK|NEXT DJ|SET \d+)$/.test(dj)) {
+    if (DjNames.isPerson(dj)) { // #184: the one definition
       const w = el('a', 'btn mini', 'THEIR GHOST WRAPPED →');
       w.href = 'wrapped.html?dj=' + encodeURIComponent(dj);
       hand.append(el('div', 'note', 'Their nights on this box as a picture to save and send them yourself (the link above stays just this set):'), w);

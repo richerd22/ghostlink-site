@@ -1,4 +1,4 @@
-// LIGHTS (DECISIONS #119): WLED (DDP) / Art-Net / sACN lights from the beat and the night. STATUS -> SCREENS & OUTPUTS.
+// LIGHTS (DECISIONS #119): WLED (DDP) / Art-Net / sACN lights from the beat and the night. STATUS → SCREENS & OUTPUTS.
 // Loaded after app.js; uses its globals: $, post(), unlocked, pending, needUnlock().
 // Built with createElement + textContent only (addresses come back from the box; nothing is put in as HTML).
 (() => {

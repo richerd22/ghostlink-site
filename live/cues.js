@@ -243,7 +243,21 @@ const Cues = (() => {
       msg.textContent = r.ok ? '' : r.status === 401 ? 'Cues not saved: unlock, then SAVE again.' : (j.error || 'Cues not saved: ' + glWhy(r.status, j));
       return r.ok ? j : null;
     }
+    // #174: a cue with no time used to vanish on SAVE without a word. The form stays open and says what's missing.
+    // (Capture on the document, so it runs before the night itself is saved.) A row left wholly blank is just dropped.
+    document.addEventListener('submit', e => {
+      if (e.target !== form || ed.hidden) return;
+      const bad = [...rowsBox.children].find(r => (r.children[0].value.trim() !== '') !== (r.children[1].value !== ''));
+      if (!bad) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      const name = bad.children[0].value.trim().toUpperCase();
+      msg.textContent = name ? name + ' needs a time. Nothing is saved yet.' : 'The cue at ' + bad.children[1].value + ' needs a name. Nothing is saved yet.';
+      msg.classList.add('warn');
+      (name ? bad.children[1] : bad.children[0]).focus();
+      bad.scrollIntoView({ block: 'center' });
+    }, true);
     form.addEventListener('submit', async () => {
+      msg.classList.remove('warn');
       if (!date.value || (!shown && !rowsBox.children.length)) return;
       try { await save(); } catch (e) { msg.textContent = 'Cues not saved: no answer from the box.'; }
     });

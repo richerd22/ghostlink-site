@@ -1,7 +1,7 @@
 'use strict';
 // NO DECKS NIGHT (DECISIONS #160). a club Nov 25: no DJ Link after 21:52 (the box's network port never saw a link
 // again), four hours on SOUND IN only. A night with no decks is still a full night:
-// - TONIGHT BY EAR (NOW and DECKS, under THE EAR's card): music on / off, how long, the BPM by ear (one decimal when
+// - BY EAR TONIGHT (NOW and DECKS, under THE EAR's card): music on / off, how long, the BPM by ear (one decimal when
 //   steady), big drops, the line's loudness, the room, the part of the night, and the last drop's place in the
 //   recording. status.byEar. Never a title: there are none by ear.
 // - VENUE FROM WI-FI (a line, THE LINE RULE 'venue'): "YOU'RE AT X (Wi-Fi "N") - SWITCH TONIGHT?" / WHICH ONE TONIGHT /
@@ -35,9 +35,10 @@ const NoDecks = (() => {
     return sp;
   };
   /** BPM by ear as this phone wants it: whole numbers, or one decimal once steady (never two: the ear isn't that exact). */
-  const earBpm = e => (typeof glBpmDp === 'function' && glBpmDp() === 0) || !e.steady ? '~' + Math.round(e.bpm) : e.bpm.toFixed(1);
+  const earBpm = e => (typeof e.sure === 'number' ? e.sure < 80 : !e.steady) ? '~' + Math.round(e.bpm) // #179: "~" while the box is not sure
+    : (typeof glBpmDp === 'function' && glBpmDp() === 0) || !e.steady ? String(Math.round(e.bpm)) : e.bpm.toFixed(1);
 
-  // ---------- TONIGHT BY EAR ----------
+  // ---------- BY EAR TONIGHT ----------
   function card() {
     const c = el('div', 'byear-card'); c.hidden = true;
     const head = el('div', 'be-head'), facts = el('div', 'be-facts'), note = el('div', 'be-note');
@@ -56,7 +57,8 @@ const NoDecks = (() => {
     const b = s && s.byEar;
     if (!b || !b.minutes || decksInFocus) return null;
     const m = s.music || {}, e = s.ear;
-    const out = { head: 'TONIGHT BY EAR', state: m.on && m.src === 'ear' ? 'MUSIC ON' : b.on ? 'MUSIC ON' : 'MUSIC OFF', facts: [], note: '' };
+    // #176: BY EAR TONIGHT = SOUND IN carries the night (decks empty, or no DJ gear). A normal night, said once, here.
+    const out = { head: 'BY EAR TONIGHT', state: m.on && m.src === 'ear' ? 'MUSIC ON' : b.on ? 'MUSIC ON' : 'MUSIC OFF', facts: [], note: '' };
     out.facts.push(['MUSIC', b.hours]);
     const bpmNow = e && e.bpm ? earBpm(e) : null;
     const conf = e && e.conf != null ? ' Sure: ' + Math.round(e.conf * 100) + '%.' : '';
@@ -79,7 +81,8 @@ const NoDecks = (() => {
       + (b.part.avgBpm != null ? ', ~' + Math.round(b.part.avgBpm) + ' BPM' : '') + (b.part.dj ? ', ' + b.part.dj : '') + '.']);
     const notes = [];
     const dc = s.djCable;
-    if (dc && dc.problem) notes.push('No DJ Link (' + dc.head + '): the night is kept by sound.');
+    if (s.byEarTonight) notes.push((s.players ? 'The decks have nothing loaded.' : 'No DJ Link decks tonight.') + ' Tempo, drops and level come from SOUND IN.');
+    else if (dc && dc.problem) notes.push('No DJ Link (' + dc.head + '): the night is kept by sound.');
     if (b.lastDrop && b.lastDrop.recAt != null) notes.push('Last drop ' + into(b.lastDrop.recAt) + ' into the recording.');
     out.note = notes.join(' ');
     out.night = b.night;
@@ -120,6 +123,9 @@ const NoDecks = (() => {
     if (!h) return null;
     if (h.learn) return { say: 'SAVE Wi-Fi "' + h.learn.ssid + '" FOR ' + h.learn.venue + '? Next time the box knows where it is.',
       buttons: [['SAVE', { learn: true }, 'Save the Wi-Fi "' + h.learn.ssid + '" for ' + h.learn.venue + '?'], ['NOT TONIGHT', { no: true }]] };
+    // #177: HARD STOP said where tonight is; this Wi-Fi is saved for one other venue. Said once, calmly: never a question.
+    if (!h.ask && h.other) return { say: 'TONIGHT: ' + h.tonight + ' · FROM HARD STOP. This Wi-Fi ("' + h.ssid + '") is saved for ' + h.other.venue + '.',
+      buttons: [['USE ' + h.other.venue, { id: h.other.id }], ['OK', { no: true }]] };
     if (!h.ask) return null;
     const hs = h.tonightFrom === 'hardstop' && h.tonight ? ' HARD STOP has ' + h.tonight + '.' : h.tonight ? ' The box has ' + h.tonight + '.' : '';
     if (h.venues.length === 1) return { say: "YOU'RE AT " + h.venues[0] + ' (Wi-Fi "' + h.ssid + '") - SWITCH TONIGHT?' + hs,
@@ -152,7 +158,7 @@ const NoDecks = (() => {
   const dispRow = document.querySelector('#status .buttons [data-tour]');
   if (dispRow) {
     const b = el('button'); b.type = 'button'; b.dataset.bpmdp = '';
-    const label = () => { b.textContent = 'BPM: ' + ['137', '136.9', '136.90'][typeof glBpmDp === 'function' ? glBpmDp() : 1]; };
+    const label = () => { b.textContent = 'BPM SHOWN AS: ' + ['137', '136.9', '136.90'][typeof glBpmDp === 'function' ? glBpmDp() : 1]; };
     b.onclick = () => { const n = ((typeof glBpmDp === 'function' ? glBpmDp() : 1) + 1) % 3; try { localStorage.setItem('gl-bpm-dp', String(n)); } catch (x) { /* private mode */ } label(); };
     b.title = 'How decks show their BPM on this phone. 2 decimals only from the decks; by ear it stays at 1 at most.';
     label();

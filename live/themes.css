@@ -1,0 +1,119 @@
+/*
+ * THEMES (DECISIONS #181). Paint only: background, surfaces, text, lines and one accent. Layout and sizes stay put
+ * (FAR is the one that also makes type heavier and a step bigger: that is its job). Never set here: --air, --warn,
+ * --bad or any waveform colour (themes.test.js reads this file and fails if a theme block does).
+ * NIGHT is the default and is not in this file: with this file missing the dashboard is exactly NIGHT.
+ * DIM BOOTH and DAYLIGHT keep their own rules in app.css. Colours here match THEMES in themes.js (the test checks).
+ */
+:root { --surface: #111; --accent: var(--fg); --accent-ink: var(--bg); }
+
+/* Where the accent may show: what is picked, where you are, where you type. Never on data. */
+nav a.on { border-color: var(--accent); }
+button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.roles button.on { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.deckbar button.on { border-color: var(--accent); }
+input:focus, textarea:focus { border-color: var(--accent); }
+.deck .art, .now .hero img { background: var(--surface); }
+
+/* BESIDE VISUALS: next to VJ software in a dark booth. Nothing white; waveforms and ON AIR keep their own light. */
+:root[data-theme="vj"] { --bg: #000000; --surface: #0a0a0a; --fg: #8f8f8f; --grey: #7c7c7c; --dim: #3a3a3a; --line: #131313; --accent: #8f8f8f; --accent-ink: #000000; }
+:root[data-theme="vj"] .deck .art, :root[data-theme="vj"] .now .hero img, :root[data-theme="vj"] .share-qr { filter: brightness(.6); }
+
+/* WARM: late hours, tired eyes. Cream on warm black, less blue. */
+:root[data-theme="warm"] { --bg: #0b0806; --surface: #17110c; --fg: #f2e3cc; --grey: #a89886; --dim: #5e5145; --line: #2a2018; --accent: #f2e3cc; --accent-ink: #0b0806; }
+
+/* OLED: pure black, hairlines off, fewer lit pixels (battery, burn-in). */
+:root[data-theme="oled"] { --bg: #000000; --surface: #000000; --fg: #cfcfcf; --grey: #8a8a8a; --dim: #444444; --line: #000000; --accent: #cfcfcf; --accent-ink: #000000; }
+:root[data-theme="oled"] header { border-bottom-color: #1c1c1c; }
+
+/* FAR: read it from across the booth. Heavier type, brighter second text, one size step up. */
+:root[data-theme="far"] { --bg: #000000; --surface: #1a1a1a; --fg: #ffffff; --grey: #cfcfcf; --dim: #8a8a8a; --line: #4a4a4a; --accent: #ffffff; --accent-ink: #000000; }
+:root[data-theme="far"] body { font-weight: 600; }
+@media (min-height: 520px) { /* not in the corner window: there every deck has to fit */
+  :root[data-theme="far"][data-size="s"] main { zoom: 1; }
+  :root[data-theme="far"][data-size="m"] main { zoom: 1.18; }
+  :root[data-theme="far"][data-size="l"] main { zoom: 1.4; }
+  :root[data-theme="far"][data-size="xl"] main { zoom: 1.6; }
+}
+
+/* COLOUR SAFE: every state also has a shape or a mark, and the accent is a blue that no kind of colour blindness
+   mixes up with ON AIR red or warning amber. */
+:root[data-theme="safe"] { --bg: #000000; --surface: #111111; --fg: #ffffff; --grey: #a6a6a6; --dim: #5c5c5c; --line: #2a2a2a; --accent: #6fb1ff; --accent-ink: #000000; }
+:root[data-theme="safe"] .deck.air { outline: 2px solid var(--air); outline-offset: -5px; }            /* on air: a double frame */
+:root[data-theme="safe"] .stack .srow.air { box-shadow: inset 4px 0 0 var(--air); }
+:root[data-theme="safe"] .alert, :root[data-theme="safe"] .tag.seen { border-style: dashed; }             /* warnings: dashed */
+:root[data-theme="safe"] .alert b::before, :root[data-theme="safe"] .note.warn:not(:empty)::before,
+:root[data-theme="safe"] .link.warn::before { content: "! "; font-weight: 600; }
+:root[data-theme="safe"] .ghost.backed-off::after { content: "!"; position: absolute; right: -1ch; top: 0; }
+:root[data-theme="safe"] main a { text-decoration: underline; }
+:root[data-theme="safe"] .events li.ERROR span::before, :root[data-theme="safe"] .devices tr.clash td:first-child::before { content: "!! "; font-weight: 600; }
+:root[data-theme="safe"] .events li.WARN span::before, :root[data-theme="safe"] .gd-log li.warn::before { content: "! "; font-weight: 600; }
+:root[data-theme="safe"] .all-decks .ad.air { box-shadow: inset 4px 0 0 var(--air); }
+:root[data-theme="safe"] .rooms-strip .air { text-decoration: underline; }
+:root[data-theme="safe"] .sc-dot.warn { border-radius: 0; }                                             /* a square, not a ring */
+
+/* PAPER: a light one that is kind to the eye and prints. Warm paper, soft ink. */
+:root[data-theme="paper"] { --bg: #f3eee4; --surface: #e6dfd2; --fg: #1b1814; --grey: #5c544b; --dim: #9a9186; --line: #d6cdbf; --accent: #1b1814; --accent-ink: #f3eee4; color-scheme: light; }
+
+/* COLD: the cold.fyi family look. Near-black blue, white, one cold blue. */
+:root[data-theme="cold"] { --bg: #0a0a10; --surface: #13131c; --fg: #ffffff; --grey: #8c8c94; --dim: #4a4a58; --line: #1d1d2a; --accent: #9cc4d9; --accent-ink: #0a0a10; }
+
+/* OXBLOOD: cream on deep red-black, like an old amp panel. For a room with velvet in it. */
+:root[data-theme="oxblood"] { --bg: #17080a; --surface: #241012; --fg: #f0e3cf; --grey: #b59e90; --dim: #6e4c4a; --line: #371a1d; --accent: #f0e3cf; --accent-ink: #17080a; }
+
+/* LIVE GRADIENT: a slow, dark field of colour behind everything (livegradient.js draws it; its light is capped so
+   white text always clears AA). Panels that sit on top stay black. Second text is a little brighter here. */
+:root[data-theme="live"] { --bg: #000000; --surface: #111111; --fg: #ffffff; --grey: #b8b8b8; --dim: #6a6a6a; --line: #2e2e2e; --accent: #ffffff; --accent-ink: #000000; }
+:root[data-theme="live"] { background: #000; }
+:root[data-theme="live"] body { background: transparent; }
+#glField { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; display: none; }
+:root[data-theme="live"] #glField { display: block; }
+
+/* Any light theme (PAPER, a light one of your own): waveforms keep their black ground, and amber words get a dark
+   label under them so a warning still reads (amber on paper is too faint by itself). DAYLIGHT is left as shipped. */
+:root[data-light] { color-scheme: light; }
+:root[data-light] .alert, :root[data-light] .note.warn:not(:empty), :root[data-light] .link.warn, :root[data-light] .tag.seen {
+  background: #0b0b0c; }
+:root[data-light] .note.warn:not(:empty), :root[data-light] .link.warn { padding: 2px 6px; }
+:root[data-light] #decks.fit .stack .srow .sb .t-next, :root[data-theme="day"] #decks.fit .stack .srow .sb .t-next { color: #fff; /* not var(--bg): inside a deck row --bg stays black for the waveform */ }
+:root[data-light] .sb { --sb-red: #c41d1d; --sb-orange: #c25a00; --sb-yellow: #8a6d00; --sb-green: #127a3a; --sb-blue: #135fbf; --sb-purple: #6d2bbf; }
+
+/* ---- the picker (HELP → DISPLAY → THEMES) ---- */
+.th-panel { border: 1px solid var(--line); padding: 12px; margin: 8px 0 12px; display: grid; gap: 12px; }
+.th-panel[hidden] { display: none; }
+.th-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.th-card { display: grid; grid-template-columns: 34px 1fr; gap: 2px 8px; align-items: center; text-align: left; padding: 8px; min-height: 52px; }
+.th-card i { grid-row: 1 / span 2; width: 34px; height: 34px; border: 1px solid var(--dim); display: block; position: relative; }
+.th-card i::before { content: ""; position: absolute; left: 6px; right: 6px; top: 8px; height: 4px; background: var(--sw-fg); }
+.th-card i::after { content: ""; position: absolute; left: 6px; width: 12px; bottom: 8px; height: 4px; background: var(--sw-accent); }
+.th-card b { font-size: 12px; letter-spacing: .08em; font-weight: 600; }
+.th-card small { font-size: 11px; color: var(--grey); grid-column: 2; line-height: 1.25; }
+.th-card.on small { color: inherit; }
+.th-card .th-x { grid-column: 2; }
+.th-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.th-row label { color: var(--grey); font-size: 12px; letter-spacing: .08em; }
+.th-panel input[type="color"], .vl input[type="color"] { flex: 0 0 44px; width: 44px; height: 34px; padding: 2px; max-width: 44px; cursor: pointer; }
+.th-panel select, .vl select { font: inherit; font-size: 14px; background: var(--bg); color: var(--fg); border: 1px solid var(--dim); border-radius: 0; padding: 8px; max-width: 100%; }
+.th-row input[type="range"] { flex: 1 1 120px; max-width: 220px; padding: 0; border: 0; accent-color: var(--fg); }
+.th-h { font-size: 12px; letter-spacing: .1em; color: var(--grey); margin: 0; font-weight: 600; }
+.th-say { font-size: 13px; min-height: 1.3em; color: var(--grey); }
+.th-say.warn { color: var(--warn); }
+.th-edit { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.th-edit[hidden] { display: none; }
+.th-edit .th-colors { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.th-edit .th-colors label { display: flex; gap: 8px; align-items: center; font-size: 12px; letter-spacing: .08em; color: var(--grey); }
+.th-edit textarea { font-size: 12px; min-height: 5.5em; margin: 0; }
+.th-proof { border: 1px solid var(--pv-line); background: var(--pv-bg); color: var(--pv-fg); padding: 10px; display: grid; gap: 6px; font-size: 13px; }
+.th-proof span { color: var(--pv-grey); }
+.th-proof u { text-decoration: none; background: var(--pv-accent); color: var(--pv-ink); padding: 2px 8px; justify-self: start; font-weight: 600; letter-spacing: .08em; font-size: 12px; }
+.th-proof em { font-style: normal; background: var(--pv-surface); padding: 2px 8px; justify-self: start; }
+
+/* ---- VENUE LOOK ---- */
+.vl { display: grid; gap: 10px; justify-items: start; }
+.vl[hidden] { display: none; }
+.vl-logo { max-width: 160px; max-height: 64px; display: block; background: #000; border: 1px solid var(--line); object-fit: contain; }
+.vl-on { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.venue-logo { grid-area: mark; justify-self: end; align-self: center; max-height: 22px; max-width: 88px; object-fit: contain; pointer-events: none; }
+.venue-logo[hidden] { display: none; }
+@media (max-width: 560px), (max-height: 480px) { header .venue-logo { display: none; } } /* the corner window and phones: the bar is full */
+.venue-logo-screen { height: 1.6em; max-width: 6em; object-fit: contain; margin-left: .6em; }

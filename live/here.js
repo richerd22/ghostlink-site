@@ -3,7 +3,7 @@
 // Richard, Nov 20: "good having all in one master place. But need to make that a lil less overwhelming ... And have
 // access to all of them also like .. where they are needed". And: the arcade is "v buried rn".
 // - A small ⚙ on NOW and on DECKS opens the few switches that change that screen. Each one is the same switch as in
-//   STATUS / HELP -> DISPLAY (a tap here taps that one), so there's still one master list and nothing can disagree.
+//   STATUS / HELP → DISPLAY (a tap here taps that one), so there's still one master list and nothing can disagree.
 // - BOO'S ARCADE: a small door at the bottom of NOW for every role but DJ (never in the DJ's face during a set), a
 //   SHOW ITS CODE on the share card (tap GHOST LINK), and GO TO "arcade" opens it straight away.
 const Here = (() => {

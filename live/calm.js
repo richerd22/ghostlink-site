@@ -16,7 +16,7 @@
  *    off, ROOM without a panel mic, SOUND IN without a card). EDIT still lists and shows every block.
  *    SHOW STOP / HOLD sit on NOW for a phone with the crew code or the owner password (or while the box's HOLD is on:
  *    RESUME); a locked phone doesn't get two big buttons it can't use. #152: the owner's WHO SEES SHOW STOP / HOLD
- *    (ALL SETTINGS -> TONIGHT) can put them on EVERY PHONE; pressing still needs the code. The picker and WEATHER's
+ *    (ALL SETTINGS → TONIGHT) can put them on EVERY PHONE; pressing still needs the code. The picker and WEATHER's
  *    HOLD? are unchanged.
  * Nothing here turns anything on or off, sends or records: it only orders, folds and hides empty cards.
  * Loaded after app.js, settings.js, firstrun.js and safetyctl.js; the pure parts load under Node for the tests.
@@ -25,10 +25,10 @@ const Calm = (() => {
   // ---------- STATUS ----------
   const TOP = ['presets'];
   const GROUPS = [
-    ['g-tonight', 'TONIGHT', ['nights', 'night-safety']],
+    ['g-tonight', 'TONIGHT', ['nights', 'night-safety', 'record']], // #174: RECORD = one row that jumps to the recorder
     ['g-venue', 'THIS VENUE', ['venue', 'wifi']],
-    ['g-screens', 'WHO SEES WHAT', ['screens', 'song-id', 'ask-dj', 'wantlist', 'share', 'watch']],
-    ['g-box', 'THE BOX', ['controls', 'backup', 'nightdata', 'updates', 'setup', 'account', 'box', 'tools']],
+    ['g-screens', 'WHO SEES WHAT', ['screens', 'share', 'watch', 'ask-dj', 'song-id', 'wantlist']], // #174: who sees it first, then the crowd's three
+    ['g-box', 'THE BOX', ['controls', 'box', 'updates', 'backup', 'tools', 'setup', 'account', 'nightdata']], // #174: the everyday ones first
   ];
   const MORE = ['lights', 'lights-listen', 'show-control', 'osc', 'deck-controls', 'announce', 'api-keys', 'hardstop-hub', 'rooms', 'sell'];
   const KNOWN = new Set([...TOP, ...GROUPS.flatMap(g => g[2]), ...MORE]);
@@ -70,7 +70,7 @@ const Calm = (() => {
   const SHEET = [
     ['TONIGHT', false, k => ['tonight.home', 'tonight.nudge', 'ear', 'ear.mode', 'rec.autoMp3', 'rec.autoStop', 'crew.autoDrop', 'safety.phones', 'moments.crewCall'].includes(k) || k.startsWith('cues.') || k.startsWith('safety.') || k.startsWith('hints.')], // #159 rec.autoStop // #152: WHO SEES SHOW STOP / HOLD, A MOMENT SENDS ITS CREW CALL; #163 CUES
     ['THIS VENUE', false, k => k === 'wifi.mode'],
-    ['WHO SEES WHAT', false, k => ['songid', 'stream.hideIds', 'wantlist', 'fun.tvGhost', 'rec.onTv', 'watch.olderNights'].includes(k) || k.startsWith('requests.') || k.startsWith('transitions.')],
+    ['WHO SEES WHAT', false, k => ['songid', 'stream.hideIds', 'wantlist', 'fun.tvGhost', 'rec.onTv', 'watch.olderNights', 'asides.on', 'asides.screens'].includes(k) || k.startsWith('requests.') || k.startsWith('transitions.')],
     ['THE BOX', false, k => k === 'unit' || k === 'password' || k === 'fun.milestones'],
     ['LIGHTS', true, k => k.startsWith('lights.')],
     ['SHOW CONTROL', true, k => k.startsWith('showctl.') || k.startsWith('osc.')],

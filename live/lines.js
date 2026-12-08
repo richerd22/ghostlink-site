@@ -9,6 +9,10 @@
  *   - A line never folds away a line above it in ORDER; a folded line is one tap away (+N MORE), never gone. The opened
  *     list folds itself again after 30 s (or on LESS).
  *   - Lines nobody wants twice can be put away for the night here (the MIXCLOUD CHECK line: tap = gone tonight).
+ *   - ONE QUESTION AT A TIME (#177, BIJOU Dec 6: "and another popup for another thing and I was like mannn"): of the
+ *     lines that ask the person something (ASKS: the venue from Wi-Fi, TONIGHT ISN'T SET UP, SOUND CARD FOUND, USE IN
+ *     THE HARD STOP APP, a MILESTONE), only the most important shows. The others wait their turn (not folded behind
+ *     +N MORE: simply not yet); each is still a quiet row where it lives (READY FOR TONIGHT, STATUS).
  * Each feature still draws its own line; this file only shows / folds them (class ln-fold). Pure parts (ORDER, pick,
  * cap) run under Node (src/test/js/lines.test.js). Text nodes only.
  */
@@ -40,6 +44,14 @@ const Lines = (() => {
     ['demo', '#demoBar', 'DEMO (you started it)'],
   ];
   const SMALL_MAX = 2, MAX = 4;
+  /** #177: the lines that ask something. At most one of them is on screen; the rest wait. */
+  const ASKS = ['venue', 'tonight', 'sound', 'hsapp', 'milestone'];
+  /** Of the wanted keys, the asks that must wait behind the most important ask. Pure. */
+  function waiting(wanted) {
+    const rank = k => ORDER.findIndex(o => o[0] === k);
+    const asks = [...new Set(wanted)].filter(k => ASKS.includes(k)).sort((a, b) => rank(a) - rank(b));
+    return asks.slice(1);
+  }
   /** Lines tapped away for the night on this phone: [key, the element, the words on its title]. */
   const NIGHT_AWAY = [['mixcloud', 'mixcloudNow', 'Tap to hide for tonight']];
 
@@ -47,7 +59,7 @@ const Lines = (() => {
   function cap(w, h, fitted) { return (h <= 480 || fitted) ? SMALL_MAX : MAX; }
 
   /**
-   * Which of the wanted lines show and which fold. wanted = keys wanting to show (any order); extra = key -> lines
+   * Which of the wanted lines show and which fold. wanted = keys wanting to show (any order); extra = key → lines
    * inside it beyond its first (two show alerts = 1 extra). Pure.
    * @return {show: [keys], fold: [keys], more: lines behind +N MORE}
    */
@@ -63,7 +75,7 @@ const Lines = (() => {
   }
   const moreText = n => '+' + n + ' MORE';
 
-  if (typeof document === 'undefined') return { ORDER, pick, cap, moreText, SMALL_MAX, MAX, NIGHT_AWAY };
+  if (typeof document === 'undefined') return { ORDER, pick, cap, moreText, SMALL_MAX, MAX, NIGHT_AWAY, ASKS, waiting };
 
   const css = document.createElement('style');
   css.textContent = `
@@ -120,6 +132,8 @@ const Lines = (() => {
         if (n > 1) extra[k] = n - 1;
       }
     }
+    const wait = waiting(wanted); // #177: one question at a time
+    wait.forEach(k => { wanted.splice(wanted.indexOf(k), 1); delete extra[k]; });
     const fitted = document.body.classList.contains('fit-decks') && document.body.dataset.view === 'decks';
     // beside the decks the button sits in the DECKS bar (no extra row taken from the decks); elsewhere under the lines
     const bar = fitted && document.querySelector('#decks .deckbar'), lb = bar && document.getElementById('layoutBtn');
@@ -131,9 +145,9 @@ const Lines = (() => {
     if (!real.more || Date.now() - openAt > OPEN_MS) open = false; // nothing folded, or 30 s gone: folded again
     const fold = open ? [] : real.fold.slice();
     if (stop && !stop.hidden) fold.splice(0, fold.length, ...wanted); // SHOW STOP covers it all: nothing else competes
-    [...fold, ...away].forEach(k => els[k].forEach(e => e.classList.add('ln-fold')));
+    [...fold, ...away, ...wait].forEach(k => els[k].forEach(e => e.classList.add('ln-fold')));
     document.body.classList.toggle('ln-open', open);
-    const sig = real.show.join() + '|' + fold.join() + '|' + real.more + '|' + open + '|' + small;
+    const sig = real.show.join() + '|' + fold.join() + '|' + wait.join() + '|' + real.more + '|' + open + '|' + small;
     more.hidden = !real.more || (stop && !stop.hidden);
     if (!more.hidden) {
       const t = open ? 'LESS' : moreText(real.more);
@@ -145,6 +159,6 @@ const Lines = (() => {
   }
   setInterval(() => { try { tick(); } catch (e) { /* never break the dashboard */ } }, 500);
   addEventListener('resize', () => { try { tick(); } catch (e) {} });
-  return { ORDER, pick, cap, moreText, tick, SMALL_MAX, MAX, NIGHT_AWAY };
+  return { ORDER, pick, cap, moreText, tick, SMALL_MAX, MAX, NIGHT_AWAY, ASKS, waiting };
 })();
 if (typeof module !== 'undefined') module.exports = Lines;

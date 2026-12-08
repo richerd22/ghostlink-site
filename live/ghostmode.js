@@ -2,12 +2,15 @@
 // GHOST MODE (DECISIONS #146): a secret look, on GHOST WRAPPED and BOO'S ARCADE only (never the DJ's screens): the
 // page turns into BOO's sheet, white with black ink, zigzag hems. Found by tapping a ghost three times quickly (the
 // cover or last card's on WRAPPED; the score card's in the arcade, whose header BOO keeps its own BOOP secret), or by
-// typing B O O on a keyboard; the same again turns it off. Remembered on this phone (localStorage ghostMode). Each
+// typing B O O on a keyboard; the same again turns it off. Remembered on this phone (localStorage ghostLook). Each
 // page styles :root.ghost-mode itself. A page that draws on canvases with colours read at start (the arcade) sets
 // data-ghostmode-reload on <html> and reloads. Loaded in <head> so the page never flashes the other look.
 (() => {
   const root = document.documentElement;
-  const KEY = 'ghostMode';
+  // #174: its own key. It shared 'ghostMode' with the little ghost's GOES TO THE DECKS / STAYS UP TOP (fun.js), so
+  // turning one on reset the other. The old value is read once: '1' / '0' were this file's, roam / corner are fun.js's.
+  const KEY = 'ghostLook';
+  try { const old = localStorage.getItem('ghostMode'); if (old === '1' || old === '0') { if (localStorage.getItem(KEY) == null) localStorage.setItem(KEY, old); localStorage.removeItem('ghostMode'); } } catch (e) {}
   const get = () => { try { return localStorage.getItem(KEY) === '1'; } catch (e) { return false; } };
   if (get()) root.classList.add('ghost-mode');
   function flip() {

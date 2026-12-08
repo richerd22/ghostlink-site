@@ -1,16 +1,16 @@
 'use strict';
 /*
  * WHAT CAN IT DO? (DECISIONS #135): one short, skippable list of what GHOST LINK does, grouped by kind of night. Opens
- * only on a tap: HELP -> WHAT CAN IT DO?, or the button on the tour's last card. Never by itself, never on a timer.
+ * only on a tap: HELP → WHAT CAN IT DO?, or the button on the tour's last card. Never by itself, never on a timer.
  * Each row says where it lives, so the list doubles as a map. The long version: help/how-to/what-kind-of-night.html.
  * Own file; the tour (tour.js) stays the first-run thing it was.
  */
 const WhatCan = (() => {
   const GROUPS = [
     ['CLUB NIGHT ON CDJs', 'Every deck live, beside your visuals in a small window (DECKS, LAYOUT). Set times, fits / runs over, crew calls, the stage clock.'],
-    ['LAPTOP DJ', 'Plug the sound card in: THE EAR hears the BPM and the drop. LAPTOP NIGHT in STATUS -> SETTINGS.'],
-    ['LINEUPS + CHANGEOVERS', 'STATUS -> NIGHTS: plan the DJs; GHOST LINK switches sets by itself. RUNNING LATE, WRAP-UP calls, NEXT UP for the crowd.'],
-    ['STREAM', 'STATUS -> SCREENS: the overlay, HIDE IDS, chapters, the MIXCLOUD CHECK while recording.'],
+    ['LAPTOP DJ', 'Plug the sound card in: THE EAR hears the BPM and the drop. LAPTOP NIGHT in STATUS → SETTINGS.'],
+    ['LINEUPS + CHANGEOVERS', 'STATUS → NIGHTS: plan the DJs; GHOST LINK switches sets by itself. RUNNING LATE, WRAP-UP calls, NEXT UP for the crowd.'],
+    ['STREAM', 'STATUS → SCREENS: the overlay, HIDE IDS, chapters, the MIXCLOUD CHECK while recording.'],
     ['WEDDINGS + PRIVATE NIGHTS', 'ASK THE DJ with your blocked words. MOMENTS in NIGHTS ("21:30 SPEECHES"): the screens say SPEECHES IN 12.'],
     ['OUTDOORS + SAFETY', 'NIGHT SAFETY: SHOW STOP, HOLD, the CURFEW LADDER, DOOR COUNT. WEATHER asks HOLD?, never holds by itself.'],
     ['LIGHTS + VISUALS', 'LIGHTS on the beat, BLACKOUT for anyone at the venue; VISUALS LINK and SHOW CONTROL for Resolume and lighting desks.'],

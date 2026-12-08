@@ -1,9 +1,9 @@
 'use strict';
 /*
- * SETTINGS · NIGHT PRESETS (DECISIONS #114): STATUS -> SETTINGS. One tap sets a bundle (CLUB NIGHT, LAPTOP NIGHT,
+ * SETTINGS · NIGHT PRESETS (DECISIONS #114): STATUS → SETTINGS. One tap sets a bundle (CLUB NIGHT, LAPTOP NIGHT,
  * HOME PRACTICE, PRE-DOORS, your own); the list of exactly what changes comes first, then APPLY, then UNDO for 10
  * minutes. ALL SETTINGS: every owner setting in one searchable list (value, CHANGED, BACK TO DEFAULT), plus THIS
- * PHONE's own. MOVE SETTINGS TO ANOTHER UNIT: a settings file (never passwords, Wi-Fi passwords, keys, tokens, share
+ * PHONE's own. MOVE SETTINGS TO ANOTHER BOX: a settings file (never passwords, Wi-Fi passwords, keys, tokens, share
  * links or the box id). A venue remembers its preset and offers it once a night: never by itself.
  * Own file; uses app.js globals ($, post, unlocked, needUnlock, S, pref, applyDisplay, toggleBuzz). Text nodes only:
  * venue and preset names are the owner's typing.
@@ -37,7 +37,7 @@ const NightSettings = (() => {
     try { if (typeof renderNightsPlan === 'function') renderNightsPlan(); } catch (e) {} // #116: the nights' preset names
   }
 
-  // ---------- STATUS -> SETTINGS ----------
+  // ---------- STATUS → SETTINGS ----------
   function render() {
     host.textContent = '';
     offerHost.textContent = '';
@@ -66,7 +66,7 @@ const NightSettings = (() => {
     const mine = data.presets.filter(p => !p.builtin);
     if (own && mine.length) host.append(yours(mine));
     fillNightPick();
-    if (own) host.append(el('small', 'st-h', 'MOVE SETTINGS TO ANOTHER UNIT'), moveRow(),
+    if (own) host.append(el('small', 'st-h', 'MOVE SETTINGS TO ANOTHER BOX'), moveRow(),
       el('div', 'note', 'A file with your settings, presets and venues. Never passwords, Wi-Fi passwords, keys, tokens, share links or the box id.'));
   }
 
@@ -329,7 +329,7 @@ const NightSettings = (() => {
     if ((a.extras || []).length) { const ul = el('ul', 'st-lines'); a.extras.forEach(t => ul.append(el('li', null, t))); box.append(ul); }
     (a.failed || []).forEach(t => box.append(el('div', 'note warn', t)));
     box.append(row(a.undo ? btn('UNDO', null, () => undo(a.undo.id)) : null, btn('OK', 'on', closeSheet)));
-    if (a.undo) box.append(el('div', 'note', 'UNDO stays on STATUS -> SETTINGS for 10 minutes.'));
+    if (a.undo) box.append(el('div', 'note', 'UNDO stays on STATUS → SETTINGS for 10 minutes.'));
   }
 
   // ---------- ALL SETTINGS ----------
@@ -348,7 +348,7 @@ const NightSettings = (() => {
       get: () => ls('rips') === '1' ? 'on' : 'off', set: v => clickTill('[data-rips]', () => (ls('rips') === '1' ? 'on' : 'off') === v) },
     { key: 'buzzDrop', name: 'BUZZ BEFORE THE DROP', what: 'This phone buzzes 3 s before THE DROP (NOW).', def: 'off', choices: [['off', 'OFF'], ['on', 'ON']],
       get: () => ls('buzzDrop') === '1' ? 'on' : 'off', set: v => { if ((ls('buzzDrop') === '1' ? 'on' : 'off') !== v && typeof toggleBuzz === 'function') toggleBuzz(); } },
-    { key: 'layout', name: 'NOW LAYOUT', what: 'The blocks on NOW, per role (NOW -> LAYOUT).', def: 'std', choices: [['std', 'STANDARD'], ['own', 'YOUR OWN']], resetOnly: true,
+    { key: 'layout', name: 'NOW LAYOUT', what: 'The blocks on NOW, per role (NOW → LAYOUT).', def: 'std', choices: [['std', 'STANDARD'], ['own', 'YOUR OWN']], resetOnly: true,
       get: () => layoutKeys().length ? 'own' : 'std', set: () => { layoutKeys().forEach(k => ls(k, null)); try { Object.keys(layoutCache).forEach(k => delete layoutCache[k]); } catch (e) {} } },
   ];
   function layoutKeys() { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('layout:')) out.push(k); } } catch (e) {} return out; }

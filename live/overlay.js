@@ -12,7 +12,7 @@ const Overlay = (() => {
   const num = (v, lo, hi, dflt) => { const n = parseFloat(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt; };
 
   /**
-   * The address -> settings. Older links keep working (?pos, ?bg=green, ?scale, ?bpm=0 from the first overlay).
+   * The address → settings. Older links keep working (?pos, ?bg=green, ?scale, ?bpm=0 from the first overlay).
    * style lower|ticker|card|none, pos corner, hold s (0 = stays), chip corner (1 = tr), prev top|bottom (1 = top),
    * n 1-5, bar wave|line (1 = wave), dj=0, art=0, bpm=0, scale 0.5-3, bg none|green|black, safe 0-15 (%), demo=1,
    * key camelot|musical (#128: the key as 8A or as Am; none = as rekordbox sends it), demo=ear (#128: a laptop night).
@@ -43,7 +43,7 @@ const Overlay = (() => {
     };
   }
 
-  /** settings -> the address (the builder's COPY LINK): only what differs from the defaults, so links stay short. */
+  /** settings → the address (the builder's COPY LINK): only what differs from the defaults, so links stay short. */
   function build(p) {
     const d = parse(''), out = [];
     const add = (k, v) => out.push(k + '=' + encodeURIComponent(v));

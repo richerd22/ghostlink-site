@@ -16,7 +16,7 @@ const Waves = (() => {
   const KEEP = 14;         // strips kept per waveform
   const END_S = 30;        // playhead amber in the last 30 s (real time), like the players' end warning
   const AMBER = '#ffb000';
-  const anchors = {};      // player -> { key, ms, inBar }: the last beat packet in track time (no grid, no phrases)
+  const anchors = {};      // player → { key, ms, inBar }: the last beat packet in track time (no grid, no phrases)
 
   /** r, g, b of segment i in colour mode (players' own, blue, mono). level 0-1 for blue. */
   function rgb(a, i, mode, level) {
@@ -104,7 +104,7 @@ const Waves = (() => {
     && (d.durationMs - pos) / (1 + d.pitch / 100) < END_S * 1000;
 
   /**
-   * The scrolling waveform. opt: { fit, windowS, color, grid, struct }. fit(c) -> [g, W, H, r] sizes the canvas to
+   * The scrolling waveform. opt: { fit, windowS, color, grid, struct }. fit(c) → [g, W, H, r] sizes the canvas to
    * its CSS size x devicePixelRatio (sharp on phones / retina).
    */
   function detail(c, w, pos, d, opt) {

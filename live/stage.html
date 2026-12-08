@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GHOST LINK STAGE CLOCK</title>
 <meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="../icon-32.png">
 <script src="shim.js"></script>
 <script>/* #128 ?rotate=90|180|270 for a screen mounted sideways or upside down (before the first paint) */
 var StageRotate = (location.search.match(/[?&]rotate=(90|180|270)\b/) || [0, '0'])[1];
@@ -73,7 +74,11 @@ body.pulse .big { animation: pulse 2s ease-in-out infinite; } /* one slow dim ev
   .sub { font-size: min(5.6cqh, 8.6cqw); }
   .mid a { font-size: 2.2cqh; }
   .banner { font-size: 5cqh; flex-wrap: wrap; }
-  .calls div { font-size: 2.4cqh; }
+  .calls div { font-size: 2.4cqh; white-space: normal; flex-wrap: wrap; overflow: visible; }
+  .calls div span { overflow: visible; overflow-wrap: anywhere; }
+  /* #174: a phone held upright: the cue / moment line wraps instead of cutting the important word */
+  body .mo-stage, body .cue-stage { white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.15; }
+  body .mo-stage small, body .cue-stage small { display: block; margin-left: 0; }
   .calls div small { font-size: 1.8cqh; }
   .calls div, .calls div span { white-space: normal; overflow: visible; }
   .top .wx { font-size: min(1.8cqh, 3.2cqw); white-space: normal; text-align: right; flex: 0 1 auto; }
@@ -203,5 +208,6 @@ addEventListener('resize', draw);
 <script src="stagehold.js"></script><!-- #132 tap the clock: HOLD (crew code) / RESUME -->
 <script src="plainwhy.js"></script><script src="moments.js"></script><script>Moments.start('stage');</script><!-- #135 MOMENTS: SPEECHES IN 12 -->
 <script src="cues.js"></script><script>Cues.start('stage');</script><!-- #163 CUES: the crew's line -->
+<script src="characters.js"></script><!-- #182 CHARACTERS: the box's picked character in the corner (without it: BOO) -->
 </body>
 </html>

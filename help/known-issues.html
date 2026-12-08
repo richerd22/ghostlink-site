@@ -42,7 +42,7 @@
     <article class="doc">
 <h1>KNOWN ISSUES</h1>
 <p class="lead">What doesn't work as well as it should yet, said plainly. An issue comes off this list when its fix ships.</p>
-<p class="small">Updated 12 November 2026.</p>
+<p class="small">Updated 5 December 2026.</p>
 <h2 id="some-players-ignore-deck-controls">SOME PLAYERS IGNORE DECK CONTROLS</h2>
 <p>DECK CONTROLS and AUTO-STOP send stop, play and load over the network. The XDJ-XZ ignores them all. Other players aren't confirmed yet, so try them with your own decks before a night that depends on it. Everything else works the same either way.</p>
 <h2 id="midi-clock-grandma3-and-qlab-are-new">MIDI CLOCK, GRANDMA3 AND QLAB ARE NEW</h2>
@@ -54,11 +54,15 @@
 <h2 id="a-one-more-after-a-changeover-can-merge-sets">A "ONE MORE" AFTER A CHANGEOVER CAN MERGE SETS</h2>
 <p>If the outgoing DJ plays one more track from their USB after the next DJ has started, GHOST LINK reads it as a backup stick and joins the two sets. Fix it with <b class="ui">SET</b> or <b class="ui">USBS TONIGHT</b> in PLAYED.</p>
 <h2 id="song-sections-need-phrase-analysed-tracks-on-recent-players">SONG SECTIONS NEED PHRASE-ANALYSED TRACKS ON RECENT PLAYERS</h2>
-<p>Intro / up / chorus / down and the chorus countdown come from rekordbox phrase analysis. The track must be analysed for phrases, and the player must share it. The XDJ-XZ doesn't. Without it, those blocks stay empty; everything else works.</p>
+<p>Intro / up / chorus / down and the chorus countdown come from rekordbox phrase analysis. The track must be analysed for phrases, and the player must share it. The XDJ-XZ doesn't. Without it, those blocks stay empty and the drop is never guessed; everything else works. Some nights a player doesn't hand the sections over even for an analysed track. Those tracks show no sections either.</p>
 <h2 id="slip-and-emergency-loop-aren-t-shown">SLIP AND EMERGENCY LOOP AREN'T SHOWN</h2>
 <p>The players don't send them on the network.</p>
 <h2 id="the-clock-can-be-off-until-a-phone-connects">THE CLOCK CAN BE OFF UNTIL A PHONE CONNECTS</h2>
 <p>Only on a box without a clock battery. With no internet it sets its time from the first phone that opens the dashboard. Until then BOOTH CHECK says CLOCK NOT CONFIRMED and early times in the logs can be off.</p>
+<h2 id="lights-and-lights-listen-are-new">LIGHTS AND LIGHTS LISTEN ARE NEW</h2>
+<p>LIGHTS (the box driving a strip or DMX lights) and LIGHTS LISTEN (the box reading a lighting desk's colours) have only been checked against stand-ins, not a real strip, light or desk yet. Try them at soundcheck first. See <a href="how-to/lights.html">LIGHTS</a> and <a href="how-to/lights-listen.html">LIGHTS LISTEN</a>.</p>
+<h2 id="wi-fi-that-only-offers-wpa3">WI-FI THAT ONLY OFFERS WPA3</h2>
+<p>The box can't join a Wi-Fi that only offers WPA3, the newest kind of Wi-Fi security. Most venue Wi-Fi offers WPA2 as well, and that works. If yours doesn't, use the GHOST LINK Wi-Fi there.</p>
 <h2 id="guest-wi-fi-that-keeps-devices-apart">GUEST WI-FI THAT KEEPS DEVICES APART</h2>
 <p>Some guest Wi-Fi stops devices seeing each other, so phones can't reach the box. Use the GHOST LINK Wi-Fi there.</p>
 <h2 id="ghostlink-local-doesn-t-open-on-some-phones">GHOSTLINK.LOCAL DOESN'T OPEN ON SOME PHONES</h2>

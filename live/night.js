@@ -1,4 +1,7 @@
 'use strict';
+// #184: "SET 2" reads as an unnamed set, never as a DJ (djnames.js; var: several of the dashboard's files say this)
+var djShow = d => typeof DjNames !== 'undefined' ? DjNames.show(d) : (d || 'NO DJ SET');
+
 // AFTER THE NIGHT (#125): night.html. The NIGHT REPORT (planned vs actual per DJ when there was a plan, the music, what
 // the box went through, the recordings), the NIGHT LOG with CSV / text, and for the owner the ROYALTY SETLIST.
 // Everything from the box (GET /api/night/report, crew code or owner). Text nodes only (titles, names and notes come
@@ -68,7 +71,7 @@ const NightPage = (() => {
       for (const s of r.sets || []) if (!s.noMusic) twice[s.dj || ''] = (twice[s.dj || ''] || 0) + 1;
       for (const s of r.sets || []) {
         const li = el('li', 'set');
-        li.append(el('b', null, (s.dj || 'NO DJ SET') + (s.n && twice[s.dj || ''] > 1 ? ' · SET ' + s.n : '')));
+        li.append(el('b', null, djShow(s.dj) + (s.n && twice[s.dj || ''] > 1 ? ' · SET ' + s.n : '')));
         const t = el('div', 't');
         for (const [l, v, cls] of setBits(s, true)) {
           const sp = el('span', cls || null);
@@ -103,7 +106,7 @@ const NightPage = (() => {
     if ((m.djs || []).length > 1 || (!r.schedule && (m.djs || []).length)) {
       const ul = el('ul');
       ul.style.marginTop = '10px';
-      for (const d of m.djs) ul.append(el('li', null, (d.dj || 'NO DJ SET') + ' · ' + d.tracks + (d.tracks === 1 ? ' track' : ' tracks')
+      for (const d of m.djs) ul.append(el('li', null, djShow(d.dj) + ' · ' + d.tracks + (d.tracks === 1 ? ' track' : ' tracks')
         + (d.bpmLow != null ? ' · ' + bpm(d.bpmLow, d.bpmHigh) + ' BPM' : '')));
       c.append(ul);
     }
@@ -196,10 +199,10 @@ const NightPage = (() => {
    */
   function royaltyChoices(ro) {
     const out = [['EVERYONE', '__all']];
-    for (const d of (ro && ro.djs) || []) out.push([(d.dj || 'NO DJ SET') + ' (' + d.tracks + (d.sets > 1 ? ', ' + d.sets + ' sets' : '') + ')', d.dj]);
+    for (const d of (ro && ro.djs) || []) out.push([djShow(d.dj) + ' (' + d.tracks + (d.sets > 1 ? ', ' + d.sets + ' sets' : '') + ')', d.dj]);
     const sets = (ro && ro.sets) || [];
     if (sets.length > 1) for (const s of sets)
-      out.push(['SET ' + s.n + ' · ' + (s.n > 1 ? (s.from || 'NO DJ SET') + ' → ' : '') + (s.dj || 'NO DJ SET') + ' · ' + hhmm(s.start) + ' (' + s.tracks + ')', 'set:' + s.n]);
+      out.push(['SET ' + s.n + ' · ' + (s.n > 1 ? djShow(s.from) + ' → ' : '') + djShow(s.dj) + ' · ' + hhmm(s.start) + ' (' + s.tracks + ')', 'set:' + s.n]);
     return out;
   }
 
@@ -235,7 +238,9 @@ const NightPage = (() => {
       const ns = await (await fetch('/api/nights', { cache: 'no-store' })).json();
       const list = Array.isArray(ns) ? ns.slice().sort().reverse() : [];
       if (cur && !list.includes(cur)) list.unshift(cur);
-      p.replaceChildren(...list.slice(0, 120).map(n => new Option(n, n, n === cur, n === cur)));
+      const day = (n, year) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(n || ''); if (!m) return n || ''; const d = new Date(+m[1], +m[2] - 1, +m[3], 12);
+  return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()] + ' ' + ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][+m[2] - 1] + ' ' + (+m[3]) + (year || +m[1] !== new Date().getFullYear() ? ' ' + m[1] : ''); }
+      p.replaceChildren(...list.slice(0, 120).map(n => new Option(day(n), n, n === cur, n === cur))); // #174: FRI DEC 4
     } catch (e) { p.hidden = true; }
     p.addEventListener('change', () => { location.search = '?night=' + encodeURIComponent(p.value); });
   }

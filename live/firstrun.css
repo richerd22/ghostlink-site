@@ -33,3 +33,6 @@
 .fr-fact b { color: var(--warn); }
 .fr-fact.ok b { color: var(--fg); }
 .fr-links { margin: 4px 0 10px; }
+
+/* #174: the READY step's ghost */
+.fr-boo { margin: 0 0 10px; font-size: 9px; line-height: 9px; color: var(--fg); }

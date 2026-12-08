@@ -3,7 +3,7 @@
 // "MILESTONE · 100TH TRACK THROUGH GHOST LINK →" (tap = GHOST WRAPPED, ALL NIGHTS; CLOSE = gone). Never while a deck
 // plays, never in the corner window (480 px tall or less), never inside the HARD STOP app or an embed, never on
 // WATCH FROM HOME. It counts as shown after 20 s on screen or a tap. THE LINE RULE (lines.js) knows it as
-// 'milestone', the least important line. Off: ALL SETTINGS -> MILESTONES. Own file; text nodes only.
+// 'milestone', the least important line. Off: ALL SETTINGS → MILESTONES. Own file; text nodes only.
 (() => {
   const anchor = document.getElementById('eonReady');
   if (!anchor || /[?&](embed|app)=/.test(location.search)) return;

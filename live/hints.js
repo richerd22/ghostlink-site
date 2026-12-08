@@ -1,6 +1,6 @@
 'use strict';
 // SET INSIGHTS live tags (DECISIONS #147). Two quiet words on a loaded deck, from the "played before?" answer the
-// dashboard already asks once per load (/api/track, app.js lookupTrack). The owner's switches (ALL SETTINGS -> PLAYED)
+// dashboard already asks once per load (/api/track, app.js lookupTrack). The owner's switches (ALL SETTINGS → PLAYED)
 // come from GET /api/hints (booleans only), asked at most once a minute:
 //   SAME TRACK TONIGHT (on by default)  "PLAYED 23:14": the deck tile has said it since #55; the STACKED rows now
 //                                       too, there only while the deck isn't on air yet (the moment it matters).
@@ -21,7 +21,7 @@ const Hints = (() => {
     }).catch(() => {}); // the box's defaults stay
   }
 
-  /** "2026-11-12" -> "NOV 12". */
+  /** "2026-11-12" → "NOV 12". */
   function day(n) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(n || ''));
     return m ? MON[+m[2] - 1] + ' ' + (+m[3]) : '';

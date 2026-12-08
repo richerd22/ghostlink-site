@@ -1,4 +1,4 @@
-// #144 SWEEP: why a change didn't take, in plain words instead of a number ("Didn't save (415)." -> "Didn't save: reload
+// #144 SWEEP: why a change didn't take, in plain words instead of a number ("Didn't save (415)." → "Didn't save: reload
 // this page, then try again."). One place, so every card says the same thing for the same reason. `j` is the box's JSON
 // answer when there is one (its own words win when it has them: callers pass j.error first).
 (function () {

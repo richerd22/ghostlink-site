@@ -2,7 +2,7 @@
 // WEATHER (DECISIONS #131), off until the owner sets a place. Polls GET /api/weather (open on the LAN, never the place).
 //  - NOW ('dash'): one calm suggestion when the owner's gust number or thunder is due in the next hour:
 //    "GUSTS 70 km/h IN THE NEXT HOUR: HOLD?" with HOLD (opens NIGHT SAFETY's HOLD on WEATHER / LIGHTNING: a person
-//    still taps HOLD THE SHOW) and NOT NOW (30 min). It never holds by itself. STATUS -> NIGHT SAFETY -> WEATHER: the
+//    still taps HOLD THE SHOW) and NOT NOW (30 min). It never holds by itself. STATUS → NIGHT SAFETY → WEATHER: the
 //    owner's card (the place, the numbers).
 //  - TV ('tv') and the crew screen ('crew'): the small line "WIND 32 · GUSTS 61 km/h"; the crew screen shows the
 //    suggestion too, with HOLD opening the dashboard's NOW.
@@ -117,7 +117,7 @@ const WeatherView = (() => {
     poll(); setInterval(poll, 30000);
   }
 
-  // ---------------- STATUS -> NIGHT SAFETY -> WEATHER (the owner's) ----------------
+  // ---------------- STATUS → NIGHT SAFETY → WEATHER (the owner's) ----------------
   function card() {
     const c = document.getElementById('weatherCard');
     if (!c) return;
@@ -174,7 +174,8 @@ const WeatherView = (() => {
         if (j.places.length === 1) { list.replaceChildren(); q.value = ''; send({ place: j.places[0] }, 'Place set: ' + j.places[0].name + '.'); }
       });
       q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); find.click(); } });
-      fr.append(q, find);
+      find.title = 'Looks the place up online: the box needs internet for this';
+      fr.append(q, find, el('small', 'net', '(needs internet)')); // #174
       parts.push(fr, list);
       parts.push(el('div', 'note', 'The place stays on this box and only goes to Open-Meteo (free weather) as its latitude and longitude: never to HARD STOP, a share link, a backup or a settings file. Looked up once, when you press FIND.'));
       // #132: tonight's venue remembers its gust number (as the LIGHTS look): offered, never applied by itself

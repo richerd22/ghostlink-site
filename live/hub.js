@@ -1,5 +1,5 @@
 'use strict';
-// HARD STOP HUB (STATUS -> TONIGHT -> HARD STOP HUB, DECISIONS #130). HARD STOP's panels (their C6 Wi-Fi modules) and
+// HARD STOP HUB (STATUS → MORE → HARD STOP HUB, DECISIONS #130). HARD STOP's panels (their C6 Wi-Fi modules) and
 // phones join a crew room on the box over the venue's network. Only shows once HARD STOP has been seen (#119's rule):
 // GHOST LINK alone has no such card, no greyed rows. Shows who's in (names and kinds, text only), LINKED TO THE
 // INTERNET ROOM, and for the owner LINK PANELS TONIGHT (a QR + a short code the HARD STOP app scans or types) and

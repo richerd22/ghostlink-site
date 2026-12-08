@@ -10,6 +10,7 @@
   --air: #ff2a2a;    /* on air */
   --warn: #ffb000;   /* backed off / warnings */
   --bad: #ff2a2a;
+  --gl-css: visible; /* Dec 5 BOOT: index.html hides the page until this file is in (never a half-styled page) */
   color-scheme: dark;
 }
 
@@ -25,8 +26,8 @@ button, .btn { font: inherit; }
 
 header {
   display: grid;
-  grid-template-columns: auto 1fr auto auto;
-  grid-template-areas: "ghost mark go link" "ghost mark go rec" "nav nav nav nav";
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "ghost mark link" "ghost mark rec" "nav nav nav"; /* Dec 5: GO sits with the tabs (in <nav>) */
   align-items: center;
   gap: 4px 12px;
   padding: 10px 16px 0;
@@ -143,7 +144,7 @@ button.on { background: var(--fg); color: var(--bg); }
 .locked [data-locked] { opacity: .75; border-style: dashed; }
 .locked [data-locked]::after { content: ' \00B7 LOCKED'; font-size: .7em; letter-spacing: .08em; opacity: .8; }
 button.mini { font: inherit; font-size: .75em; padding: .25em .6em; margin-left: .6em; background: transparent;
-  color: inherit; border: 1px solid currentColor; border-radius: 3px; cursor: pointer; letter-spacing: .06em; }
+  color: inherit; border: 1px solid currentColor; border-radius: 0; cursor: pointer; letter-spacing: .06em; }
 .alert button.mini { display: block; margin: .5em 0 0; }
 [hidden] { display: none !important; }
 
@@ -443,7 +444,7 @@ header { position: relative; }
 /* Short windows (a small browser window beside Resolume / Quickshow, a club Nov 8): the decks get the height.
    One header row (ghost, name, tabs), thinner tabs, a slimmer LAYOUT bar. The ghost keeps its chosen size. */
 @media (max-height: 560px) and (min-width: 420px) {
-  header { grid-template-columns: auto auto minmax(0, 1fr) auto auto; grid-template-areas: "ghost mark nav go link" "ghost mark nav go rec"; padding: 4px 12px 0; gap: 0 12px; }
+  header { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "ghost mark nav link" "ghost mark nav rec"; padding: 4px 12px 0; gap: 0 12px; }
   nav { gap: 14px; }
   nav a { padding: 6px 0 4px; font-size: 12px; }
   .link { font-size: 11px; }
@@ -459,7 +460,7 @@ header { position: relative; }
 }
 @media (max-height: 560px) and (min-width: 420px) and (max-width: 640px) { .link { display: none; }
   /* #170: the corner window: ● REC goes under the wordmark (dead space), so the tabs keep their width. */
-  header { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "ghost mark nav go" "ghost rec nav go"; }
+  header { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: "ghost mark nav" "ghost rec nav"; }
   body > header > .rec-pill { justify-self: start; }
   header:has(> .rec-pill:not([hidden])) > .mark { align-self: end; } }
 @media (max-height: 560px) and (min-width: 420px) and (max-width: 640px) { nav { gap: 10px; } nav a { letter-spacing: .02em; font-size: 11px; } }
@@ -547,7 +548,9 @@ body.embed > header, body.embed .tour { display: none !important; }
    GO gets its own cell too (it used to fall into a second row under the ghost). */
 .rec-pill { color: var(--air, #c22); letter-spacing: .1em; font-size: 11px; white-space: nowrap; pointer-events: none; }
 header > .rec-pill { grid-area: rec; justify-self: end; align-self: start; font-size: 11px; line-height: 1.3; padding: 2px 0 0; }
-header > .go-btn { grid-area: go; align-self: center; }
+/* Dec 5 (a club, Dec 4: "stuck GO button in top right"): GO used to sit alone at the far right of the header, a row
+   away from anything, and read as a stray. It is the last thing in the tab row now, at every width. */
+nav > .go-btn { flex: none; align-self: center; margin: 0 0 4px 2px; }
 header:has(> .rec-pill:not([hidden])) > .link { align-self: end; }
 body.embed .rec-pill { display: none; }
 #sndRec.rec-on { border-color: var(--air, #c22); color: var(--air, #c22); }
@@ -608,6 +611,8 @@ nav::-webkit-scrollbar { display: none; }
 .more-box { position: absolute; right: 0; top: 100%; z-index: 6; background: var(--bg); border: 1px solid var(--fg); padding: 8px;
   display: grid; gap: 6px; min-width: 15em; }
 .more-box .btn, .more-box button { text-align: left; }
+.more-box .more-note { color: var(--grey); font-size: 12px; max-width: 22em; }
+small.net { color: var(--grey); font-size: .8em; white-space: nowrap; }
 
 /* NOW: one row of roles (scrolls sideways on a phone), new blocks */
 .roles { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
@@ -796,7 +801,17 @@ main.tab-in-l { animation: tab-in-l .2s ease-out; }
 .deck-empty { border: 1px solid var(--line); padding: 12px; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
 .deck-empty[hidden] { display: none; }
 .deck-empty b { letter-spacing: .08em; }
-.deck-empty span { flex: 1 1 16em; color: var(--grey); }
+.deck-empty span, .deck-empty ol { flex: 1 1 100%; color: var(--grey); margin: 0; }
+.deck-empty ol { padding-left: 1.6em; } .deck-empty li { margin: 2px 0; }
+.deck-empty i { font-style: normal; color: var(--warn); font-size: 12px; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.deck-empty i:empty { display: none; }
+@media (max-height: 560px) { .deck-empty { padding: 6px 10px; margin: 4px 0; gap: 2px 10px; font-size: 12px; } .deck-empty li { margin: 0; } }
+/* #174: link trouble as one line at every size (title, the fix cut short, OK). Tap the line to read all of it. */
+.alert.oneline { display: flex; align-items: center; gap: 8px; padding: 6px 12px; cursor: pointer; }
+.alert.oneline b { display: inline; white-space: nowrap; }
+.alert.oneline span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.alert.oneline.open { flex-wrap: wrap; } .alert.oneline.open span { white-space: normal; flex-basis: 100%; }
+.alert.oneline .mini { flex: none; margin: 0; }
 .deck-empty button.mini { margin-left: 0; }
 .n-set-end { cursor: pointer; }
 .lineup-read small { color: var(--grey); letter-spacing: .08em; }
@@ -1010,7 +1025,7 @@ body.fit-decks[data-view=decks] .booth-asks:has(> :nth-child(3)) > :first-child 
 .sb-lost p { font-size: 16px; line-height: 1.4; margin: 0 0 10px; overflow-wrap: anywhere; }
 .sb-lost .sb-small { font-size: 13px; color: var(--grey); margin-top: 16px; }
 
-/* 51, Nov 27: unlock on the page you're on (needUnlock) */
+/* a club, Nov 27: unlock on the page you're on (needUnlock) */
 .unlock-here { border: 1px solid var(--fg); background: var(--bg); color: var(--fg); padding: 16px; max-width: 360px; width: calc(100% - 32px); }
 .unlock-here::backdrop { background: rgba(0,0,0,.55); }
 .unlock-here form { display: grid; gap: 10px; }
@@ -1019,3 +1034,45 @@ body.fit-decks[data-view=decks] .booth-asks:has(> :nth-child(3)) > :first-child 
 .unlock-here .uh-note.warn { color: var(--warn, #ffb000); }
 .unlock-here input { font: inherit; padding: 10px; background: transparent; color: var(--fg); border: 1px solid var(--grey); }
 .unlock-here .uh-row { display: flex; gap: 8px; }
+
+/* ---- Dec 5 (a club, Dec 4): link trouble is one compact line; WHILE YOU WERE AWAY only when something happened ---- */
+.alert.compact { display: flex; align-items: baseline; gap: 4px 10px; padding: 6px 12px; cursor: pointer; }
+.alert.compact b { display: inline; white-space: nowrap; }
+.alert.compact .al-short { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.alert.compact .al-more { display: none; }
+.alert.compact.open { flex-wrap: wrap; }
+.alert.compact.open .al-more { display: block; flex-basis: 100%; white-space: normal; overflow: visible; }
+@media (max-width: 430px) { .alert.compact { flex-wrap: wrap; } .alert.compact .al-short { flex-basis: 100%; } } /* a phone held upright: two short rows */
+.away { cursor: pointer; }
+.away .away-n { display: none; }
+body.ln-small .away { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+body.ln-small .away b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.ln-small .away .away-n { display: inline; }
+body.ln-small .away pre { display: none; flex-basis: 100%; order: 3; margin: 0; }
+body.ln-small .away.open pre { display: block; }
+body.ln-small .away button.mini { display: inline-block; margin: 0; flex: none; }
+.say-line { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 70; margin: 0 auto; max-width: 560px;
+  padding: 8px 12px; background: var(--bg); color: var(--warn); border: 1px solid var(--warn); font-size: 13px; }
+
+/* ---- #174 empty states have a face: one small asleep ghost above the words (.boo-empty). Still; off with GHOST MOODS. ---- */
+.boo-empty::before { content: "  .--.\A / __ \\\A|      |\A \\/\\/\\/"; white-space: pre; display: block; font: 7px/7px "JetBrains Mono", ui-monospace, monospace; color: var(--grey); margin: 0 0 6px; }
+html.fun-off .boo-empty::before { display: none; }
+.note a, .more-note a { color: var(--fg); } /* #174: a link in a note is white and underlined, never browser blue */
+
+/* #176 PLAYED: the night's recordings and the all-time numbers, one plain row */
+.played-links { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 8px; font-size: 13px; letter-spacing: .04em; }
+.played-links a { color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--dim); padding: 4px 0; }
+.played-links a:hover { border-bottom-color: var(--fg); }
+.now .cell .n-rec-s.warn { color: var(--warn); }
+
+/* #184 WHO PLAYED: each set, the box's answer, one tap. Quiet: grey words, no colour, no motion. */
+.who-played { display: grid; gap: 6px; margin: 0 0 12px; }
+.who-played .wp-head small { color: var(--grey); letter-spacing: .08em; }
+.who-played .wp-set { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 0; border-top: 1px solid var(--line, #222); }
+.who-played .wp-line { flex: 1 1 16ch; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.who-played .wp-set.needs .wp-line { color: var(--fg); }
+.who-played .wp-set:not(.needs) .wp-line { color: var(--grey); }
+.who-played .wp-acts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.who-played .wp-name { display: inline-flex; gap: 6px; }
+.who-played .wp-name input { width: 16ch; max-width: 46vw; }
+.ready .rd-who { color: var(--grey); font-size: 12px; letter-spacing: .06em; margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

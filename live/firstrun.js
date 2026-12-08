@@ -1,9 +1,9 @@
 'use strict';
 /*
  * FIRST RUN (DECISIONS #136): a new owner's walk from the GHOST LINK hotspot to "ready for my first night".
- * WELCOME -> PASSWORD -> WI-FI -> WHAT KIND OF NIGHTS DO YOU DO? -> VENUE (only when there's none yet) -> THE DECKS -> READY.
+ * WELCOME → PASSWORD → WI-FI → WHAT KIND OF NIGHTS DO YOU DO? → VENUE (only when there's none yet) → THE DECKS → READY.
  * Shown once per box (GET /api/firstrun says when), on local phones only (never a view-only, role, embed or corner
- * window link). JUST LOOK AROUND closes it on this phone; STATUS -> SET UP THIS BOX opens it again. Watching (decks,
+ * window link). JUST LOOK AROUND closes it on this phone; STATUS → SET UP THIS BOX opens it again. Watching (decks,
  * PLAYED, TV) works the whole time without any of it.
  * WHAT KIND OF NIGHTS never turns anything on: it puts the STATUS sections for the ticks up front (YOUR NIGHTS) and
  * offers to save a preset of harmless lines; LIGHTS, ASK THE DJ, ANNOUNCEMENTS, DECK CONTROLS ... stay their own switches.
@@ -110,7 +110,7 @@ const FirstRun = (() => {
     left.forEach(s => ol.append(el('li', null, words[s])));
     box.append(el('small', null, 'ABOUT 3 MINUTES'), ol);
     row(box, btn('JUST LOOK AROUND', 'ghostbtn', later), btn('START', 'fr-main', next));
-    box.append(el('p', 'fr-foot', 'Later: STATUS -> SET UP THIS BOX.'));
+    box.append(el('p', 'fr-foot', 'Later: STATUS → SET UP THIS BOX.'));
   }
 
   // ---------- 1. PASSWORD ----------
@@ -230,7 +230,7 @@ const FirstRun = (() => {
       preview = r.j; saveNames = new Set((r.j.save || []).map(x => x.name));
       kindsPreview();
     }));
-    box.append(el('p', 'fr-foot', 'Later: STATUS -> SET UP THIS BOX.'));
+    box.append(el('p', 'fr-foot', 'Later: STATUS → SET UP THIS BOX.'));
   }
   function kindsPreview() {
     const p = preview;
@@ -248,7 +248,7 @@ const FirstRun = (() => {
     });
     if (p.stayOff.length) { box.append(el('small', null, 'STAYS OFF UNTIL YOU TURN IT ON')); box.append(el('p', 'fr-line', p.stayOff.join(' · '))); }
     if (p.hardStop) box.append(el('p', 'fr-quiet', p.hardStop));
-    box.append(el('p', 'fr-foot', 'Everything else stays one tap away in STATUS. Change it any time: STATUS -> SET UP THIS BOX.'));
+    box.append(el('p', 'fr-foot', 'Everything else stays one tap away in STATUS. Change it any time: STATUS → SET UP THIS BOX.'));
     note(box);
     row(box, btn('BACK', 'ghostbtn', () => { preview = null; kinds(); }), btn('SAVE', 'fr-main', async () => {
       const r = await send('/api/firstrun/kinds', { kinds: p.kinds, save: [...saveNames] });
@@ -263,7 +263,7 @@ const FirstRun = (() => {
 
   // ---------- 4. VENUE (only when there's none yet) ----------
   function venue() {
-    const box = frame('YOUR FIRST VENUE', 'Where the next night is. The box remembers its Wi-Fi, gear and contacts there. Add more any time in STATUS -> VENUE.');
+    const box = frame('YOUR FIRST VENUE', 'Where the next night is. The box remembers its Wi-Fi, gear and contacts there. Add more any time in STATUS → VENUE.');
     const n = field(box, 'VENUE NAME', input('text', 'e.g. THE BLUE ARCH', 'off')); n.maxLength = 60;
     const p = field(box, 'HOW MANY PLAYERS THERE (IF YOU KNOW)', input('number', '', 'off')); p.min = 0; p.max = 6; p.inputMode = 'numeric';
     note(box);
@@ -303,6 +303,9 @@ const FirstRun = (() => {
   // ---------- 6. READY ----------
   async function ready() {
     const box = frame('READY FOR YOUR FIRST NIGHT', null);
+    // #174: he's pleased (^^), and takes one step with his hem. A face only; still for a phone that asks for less motion.
+    const boo = el('pre', 'fr-boo', '  .--.\n / ^^ \\\n|      |\n|      |\n \\/\\/\\/'); boo.setAttribute('aria-hidden', 'true'); box.prepend(boo);
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => { boo.textContent = boo.textContent.replace(' \\/\\/\\/', ' /\\/\\/\\'); setTimeout(() => { boo.textContent = boo.textContent.replace(' /\\/\\/\\', ' \\/\\/\\/'); }, 500); }, 700);
     const st = (await get('/api/status')) || {};
     await load();
     const ul = el('ul', 'fr-list fr-sum');
@@ -313,7 +316,7 @@ const FirstRun = (() => {
     if (venueSaved) li('VENUE: ' + venueSaved);
     li('DECKS: ' + (st.players ? st.players + ' players found' : 'none yet: plug in at the booth'));
     box.append(ul);
-    box.append(el('p', 'fr-lead', 'On the night: STATUS says READY FOR TONIGHT, or the one thing to fix. PLAYED keeps the tracklist, TV MODE (STATUS -> SCREENS) puts it on a screen.'));
+    box.append(el('p', 'fr-lead', 'On the night: STATUS says READY FOR TONIGHT, or the one thing to fix. PLAYED keeps the tracklist, TV MODE (STATUS → SCREENS) puts it on a screen.'));
     const ssid = wifiSaved || null;
     const onIt = st.wifi && ssid && st.wifi.ssid === ssid;
     let join = null;
@@ -338,7 +341,7 @@ const FirstRun = (() => {
     const end = async tour => {
       await load(); arrange();
       store.set('firstrunLater', '1');
-      if (!tour) store.set('toured', '1'); // the tour stays in STATUS -> TOOLS; it doesn't pop up on the next visit
+      if (!tour) store.set('toured', '1'); // the tour stays in STATUS → TOOLS; it doesn't pop up on the next visit
       close();
       mountStatus();
       location.hash = 'decks';
@@ -349,7 +352,7 @@ const FirstRun = (() => {
   }
 
   // ---------- STATUS: YOUR NIGHTS up front, SET UP THIS BOX ----------
-  const marks = new Map(); // moved section -> the empty spot it came from
+  const marks = new Map(); // moved section → the empty spot it came from
   function arrange() {
     const status = $('status');
     if (!status || !fr) return;

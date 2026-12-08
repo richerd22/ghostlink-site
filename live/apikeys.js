@@ -1,5 +1,5 @@
 'use strict';
-// API KEYS (STATUS -> SHARE -> API KEYS, DECISIONS #126). Owner only. Keys for the crew's tools (Bitfocus Companion,
+// API KEYS (STATUS → MORE → API KEYS, DECISIONS #126). Owner only. Keys for the crew's tools (Bitfocus Companion,
 // a Stream Deck, a script): a name, the powers ticked (READ / CREW CALLS / SOUNDBOARD / RECORD), shown once with COPY,
 // REVOKE. A key never reaches the decks, HARD STOP's routes or the owner's settings, and never works from outside.
 // Own file: if anything here throws, the rest of the dashboard carries on. Names go in as text, never HTML.

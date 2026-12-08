@@ -1,4 +1,4 @@
-/* ANNOUNCEMENTS (#96): STATUS -> TONIGHT, and the STOP bar on every view while the box plays one. */
+/* ANNOUNCEMENTS (#96): STATUS → MORE → ANNOUNCEMENTS, and the STOP bar on every view while the box plays one. */
 .announce .buttons { margin-bottom: 8px; }
 .announce input#annName { font: inherit; font-size: 14px; background: var(--bg); color: var(--fg); border: 1px solid var(--dim); border-radius: 0; padding: 9px 8px; width: 100%; max-width: 360px; text-transform: uppercase; }
 .announce audio { display: block; width: 100%; max-width: 360px; margin: 8px 0; }

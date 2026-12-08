@@ -1,4 +1,4 @@
-// VISUALS LINK (DECISIONS #123): TRACK -> CLIP rules and PHRASE CUES for Resolume, under SHOW CONTROL.
+// VISUALS LINK (DECISIONS #123): TRACK → CLIP rules and PHRASE CUES for Resolume, under SHOW CONTROL.
 // Loaded after app.js and showctl.js; uses app.js's globals: $, esc, post(), unlocked, pending, needUnlock().
 // Sends to the RESOLUME row's computer (typed once; RESOLUME BASIC fills it). Both switches off until the owner turns
 // them on. Track titles from the decks only ever go in as text (textContent).

@@ -10,10 +10,10 @@ const SetInsights = (() => {
   function hhmm(ms) { if (ms == null) return '--:--'; const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
   /** "2h 05m" / "42 min". */
   function dur(min) { if (min == null) return '--'; return min >= 60 ? Math.floor(min / 60) + 'h ' + pad(min % 60) + 'm' : min + ' min'; }
-  /** 23 -> "11 PM", 0 -> "12 AM". */
-  function hour(h) { return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); }
+  /** 23 → "11 PM", 0 → "12 AM". */
+  function hour(h) { return String(h).padStart(2, '0') + ':00'; } // #174: one clock, 24 h, like every other screen
   const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-  /** "2026-11-12" -> "NOV 12". */
+  /** "2026-11-12" → "NOV 12". */
   function day(n) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(n || '')); return m ? MON[+m[2] - 1] + ' ' + (+m[3]) : ''; }
   const name = t => (t && t.title ? t.title : 'Unknown track') + (t && t.artist ? ' - ' + t.artist : '');
 
@@ -118,7 +118,7 @@ const SetInsights = (() => {
     bands(j.journey).forEach((b, i) => {
       const x0 = x(b.from), x1 = Math.max(x0 + 1, x(b.to));
       s.append(sv('rect', { x: x0, y: H - 22, width: x1 - x0, height: 8, fill: 'var(--fg)', opacity: i % 2 ? .35 : .7 }));
-      if (x1 - x0 > 60) s.append(sv('text', { x: x0 + 2, y: H - 3 }, b.dj && b.dj.charAt(0) !== '(' ? b.dj.slice(0, Math.floor((x1 - x0) / 7)) : 'NO DJ SET'));
+      if (x1 - x0 > 60) s.append(sv('text', { x: x0 + 2, y: H - 3 }, djName(b.dj).slice(0, Math.floor((x1 - x0) / 7))));
     });
     return s;
   }
@@ -170,7 +170,7 @@ const SetInsights = (() => {
     if (on.length) {
       c.append(el('h2', null, 'ON AIR'));
       for (const d of on) {
-        const r = row(c, d.dj && d.dj.charAt(0) !== '(' ? d.dj : 'NO DJ SET', dur(d.min) + (d.share != null ? ' · ' + d.share + '%' : '') + ' · ' + d.tracks + (d.tracks === 1 ? ' track' : ' tracks') + ' · ' + hhmm(d.from) + '-' + hhmm(d.to));
+        const r = row(c, djName(d.dj), dur(d.min) + (d.share != null ? ' · ' + d.share + '%' : '') + ' · ' + d.tracks + (d.tracks === 1 ? ' track' : ' tracks') + ' · ' + hhmm(d.from) + '-' + hhmm(d.to));
         if (djLink(d.dj)) { const a = el('a', 'djlink', d.dj); a.href = djLink(d.dj); r.firstChild.replaceWith(a); } // #154 their DJ PROFILE
         const bar = el('div', 'share'), i = el('i'); i.style.width = Math.max(1, d.share || 0) + '%'; bar.append(i); c.append(bar);
       }
@@ -229,7 +229,7 @@ const SetInsights = (() => {
     tt.append(document.createTextNode(x.to && x.to.title ? x.to.title : 'Unknown track'));
     if (x.from && x.from.title) tt.append(el('span', null, ' after ' + x.from.title));
     li.append(tt);
-    if (x.handover) li.append(el('div', 'hand', 'HANDOVER · ' + ((x.from.dj || '').charAt(0) === '(' ? 'NO DJ SET' : x.from.dj) + ' → ' + ((x.to.dj || '').charAt(0) === '(' ? 'NO DJ SET' : x.to.dj)));
+    if (x.handover) li.append(el('div', 'hand', 'HANDOVER · ' + djName(x.from.dj) + ' → ' + djName(x.to.dj)));
     const w = el('div', 'w');
     const bit = (t, cls) => { if (w.childNodes.length) w.append(document.createTextNode(' · ')); w.append(el('b', cls || null, t)); };
     if (x.tempo) bit(x.tempo.words + (x.tempo.kind !== 'SAME' && x.tempo.kind !== 'DOUBLE' && x.tempo.kind !== 'HALF' ? ' (' + (x.tempo.delta > 0 ? '+' : '') + x.tempo.delta + ' BPM)' : ''), x.tempo.kind === 'JUMP' ? 'jump' : null);
@@ -259,7 +259,7 @@ const SetInsights = (() => {
     if (a.distinct) row(c, 'Tracks that went out before', a.beforeAnywhere + ' of ' + a.distinct);
     const here = a.hereBefore || [];
     c.append(el('h3', null, 'PLAYED HERE BEFORE'));
-    if (!a.venueKnown) c.append(el('div', 'line', 'No venue set that night, so "here" is unknown. Pick the venue in STATUS -> VENUE.'));
+    if (!a.venueKnown) c.append(el('div', 'line', 'No venue set that night, so "here" is unknown. Pick the venue in STATUS → VENUE.'));
     else if (!here.length) c.append(el('div', 'line', 'Nothing from that night went out here on an earlier night.'));
     else more(c, here, (box, h) => row(box, name(h), hereLine(h)), 8);
     for (const d of a.djs || []) {
@@ -296,10 +296,12 @@ const SetInsights = (() => {
   }
 
   // ---------- #154 RELATED TRACKS: what usually follows each track here ----------
+  /** #184: a set's label in words: a name, SOUNDCHECK, "SET 2 · NO NAME YET", or NO DJ SET. */
+  const djName = d => typeof DjNames !== 'undefined' ? DjNames.show(d) : (d && d.charAt(0) !== '(' ? d : 'NO DJ SET');
   /** The DJ page for a name, or null for "no DJ set" and the names the box made up (SOUNDCHECK, NEXT DJ, SET 2). */
   function djLink(dj) {
     const d = String(dj || '').trim();
-    if (!d || d.charAt(0) === '(' || d === 'SOUNDCHECK' || d === 'NEXT DJ' || /^SET \d+$/.test(d)) return null;
+    if (typeof DjNames !== 'undefined' ? !DjNames.isPerson(d) : (!d || d.charAt(0) === '(' || d === 'SOUNDCHECK' || d === 'NEXT DJ' || /^SET \d+$/.test(d))) return null; // #184: the one definition
     return 'dj.html?dj=' + encodeURIComponent(d);
   }
   /** "usually Glass Hour - Pell · 3 times, 2 nights" (the first follower), more after " · then ". */
@@ -338,7 +340,9 @@ const SetInsights = (() => {
       const ns = await (await fetch('/api/nights', { cache: 'no-store' })).json();
       const list = Array.isArray(ns) ? ns.slice().sort().reverse() : [];
       if (cur && !list.includes(cur)) list.unshift(cur);
-      p.replaceChildren(...list.slice(0, 120).map(n => new Option(n, n, n === cur, n === cur)));
+      const day = (n, year) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(n || ''); if (!m) return n || ''; const d = new Date(+m[1], +m[2] - 1, +m[3], 12);
+  return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()] + ' ' + ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][+m[2] - 1] + ' ' + (+m[3]) + (year || +m[1] !== new Date().getFullYear() ? ' ' + m[1] : ''); }
+      p.replaceChildren(...list.slice(0, 120).map(n => new Option(day(n), n, n === cur, n === cur))); // #174: FRI DEC 4
     } catch (e) { p.hidden = true; }
     p.onchange = () => { location.search = '?night=' + encodeURIComponent(p.value); };
   }

@@ -1,7 +1,7 @@
 'use strict';
 // CREW CALLS (#79): live calls from HARD STOP panels / the app ("LIGHTS ON", "RELEASING CO2", THE DROP), with who
 // called it and a countdown to GO. Shared by the dashboard (NOW) and the TV view. Text nodes only (never HTML).
-// Crew.start(el, getCalls, getSkew, {max, goKeep, held}): getCalls() -> [{id, from, txt, goAt, mo}], goAt in the box's clock (ms).
+// Crew.start(el, getCalls, getSkew, {max, goKeep, held}): getCalls() → [{id, from, txt, goAt, mo}], goAt in the box's clock (ms).
 // #107 AT THE DROP: a call with at "drop" / "phrase" reads "CO2 AT THE DROP · 8 BARS" (bars from barMs); opt.held() ->
 // status.dropCalls, whose WAITING ones show as "CO2 AT THE DROP · WAITING" (no countdown until a drop is in sight).
 const Crew = (() => {
@@ -10,7 +10,7 @@ const Crew = (() => {
   const label = c => c.txt + (AT[c.at] || '');
   function fmt(ms) {
     const s = Math.ceil(ms / 1000);
-    return s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s + 's';
+    return s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s + ' S'; // #174: "27 S"
   }
   // #127: "SEEN 23:41 (BOOTH)" / "DONE 23:42 (LIGHTS)" back to whoever sent it.
   const two = n => String(n).padStart(2, '0');
@@ -33,7 +33,7 @@ const Crew = (() => {
   function start(el, getCalls, getSkew, opt) {
     const max = (opt && opt.max) || 3, goKeep = (opt && opt.goKeep) || 10000;
     if (!el) return;
-    let built = new Map(); // call id -> {sig, d}
+    let built = new Map(); // call id → {sig, d}
     const nudged = new Set();
     /** One call's row: who, what, the countdown (.when), SEEN / DONE. Built once per call (and when its words change). */
     function row(c) {

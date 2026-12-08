@@ -5,7 +5,7 @@
  * ("waveforms r massive", "can't tell what's going on"); titles were cut at the end, mid-word, and no deck showed its
  * artist. This file holds the pieces app.js calls for that:
  *   - Views.label(artist, title, n): artist + title shortened to n characters, keeping the remix / edit name.
- *   - Views.windowS(d): the scrolling waveform's width in time = LAYOUT -> ZOOM bars at the track's own tempo.
+ *   - Views.windowS(d): the scrolling waveform's width in time = LAYOUT → ZOOM bars at the track's own tempo.
  *   - Views.spec / Views.sized: the most height a STACKED row may take (its waveform capped by its width), and the
  *     whole-track strip under the on-air deck's waveform when the row has room for it.
  *   - Views.after: draws that strip. Views.title: puts the shortened label on a row (text node only).
@@ -19,7 +19,7 @@ const Views = (() => {
   const VERSION = /\b(mix|remix|edit|dub|rework|bootleg|flip|vip|version|refix|remake|re-?edit|extended|original)$/i;
   const ELL = '…';
 
-  /** "Opus (Eric Prydz Private Remix) (Extended Mix)" -> core "Opus" + groups [{t, noise, feat}]. Repeats dropped. */
+  /** "Opus (Eric Prydz Private Remix) (Extended Mix)" → core "Opus" + groups [{t, noise, feat}]. Repeats dropped. */
   function parse(title) {
     let core = String(title || '').replace(/\s+/g, ' ').trim();
     const groups = [], seen = new Set();
@@ -39,7 +39,7 @@ const Views = (() => {
     return { core, groups };
   }
 
-  /** "Fred again.., Skrillex & Four Tet" -> ["Fred again..", "Skrillex", "Four Tet"]; "A feat. B" -> ["A"]. */
+  /** "Fred again.., Skrillex & Four Tet" → ["Fred again..", "Skrillex", "Four Tet"]; "A feat. B" → ["A"]. */
   function artists(a) {
     const main = String(a || '').replace(/\s+/g, ' ').trim().split(/\s+(?:feat\.?|ft\.?|featuring)\s+/i)[0];
     return main.split(/\s*,\s*|\s+&\s+|\s+x\s+|\s*\/\s*|\s+vs\.?\s+/i).filter(Boolean);
@@ -96,14 +96,14 @@ const Views = (() => {
   }
 
   // ---------- zoom by bars ----------
-  /** Seconds of track across the scrolling waveform: LAYOUT -> ZOOM bars at this track's tempo (120 if unknown). */
+  /** Seconds of track across the scrolling waveform: LAYOUT → ZOOM bars at this track's tempo (120 if unknown). */
   function windowS(d, bars) {
     const b = +bars || 8, bpm = d && d.trackBpm > 40 && d.trackBpm < 300 ? d.trackBpm : 120;
     return b * 4 * 60 / bpm;
   }
 
   // ---------- STACKED rows: height caps + the whole-track strip ----------
-  // A row's waveform is at most this share of its width, and never taller than the max (CSS px), by LAYOUT -> WAVE SIZE.
+  // A row's waveform is at most this share of its width, and never taller than the max (CSS px), by LAYOUT → WAVE SIZE.
   const CAP = { s: [.3, 80], m: [.5, 150], l: [.7, 220], xl: [.8, 280], giant: [1, 480] };
   const BIG = { loud: 1, mix: 1, lead: 1 };
   const LINE = 17, TALL = 76, PAD = 6;

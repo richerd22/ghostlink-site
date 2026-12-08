@@ -9,7 +9,7 @@
 const Why = (() => {
   const SHOW_AFTER_MS = 5000; // a normal load takes a second or two: say nothing until it's been a while
   let byeAt = 0, lostAt = 0, probe = null, probeT = 0;
-  const notes = {}; // player -> {text, until}: what the last RELOAD tap said
+  const notes = {}; // player → {text, until}: what the last RELOAD tap said
 
   const boxNow = () => Date.now() - ((S && S.skew) || 0);
   const ago = ms => { const s = Math.max(0, Math.round(ms / 1000)); return s < 90 ? s + ' s' : Math.round(s / 60) + ' min'; };
@@ -143,17 +143,19 @@ const Why = (() => {
       if (sb) return sb;
     }
     const since = ' Lost ' + ago(Date.now() - lostAt) + ' ago; retrying every few seconds.';
+    // Dec 5: `line` is the one compact line the page shows (what, how long, that it's trying); `fix` opens on a tap.
+    const line = 'for ' + ago(Date.now() - lostAt) + ' · trying again by itself';
     if (!navigator.onLine || probe === 'offline')
-      return { title: "This phone is offline", fix: "Its Wi-Fi is off or dropped. Turn Wi-Fi on and join the box's network again." + since, sticky: true };
+      return { title: "This phone is offline", line, fix: "Its Wi-Fi is off or dropped. Turn Wi-Fi on and join the box's network again." + since, sticky: true };
     if (Date.now() - byeAt < 120000)
-      return { title: 'GHOST LINK is restarting', fix: 'Back in about 20 seconds; this page reconnects by itself.' + since, sticky: true };
+      return { title: 'GHOST LINK is restarting', line: 'back in about 20 s · gone for ' + ago(Date.now() - lostAt), fix: 'Back in about 20 seconds; this page reconnects by itself.' + since, sticky: true };
     if (probe === 'answers')
-      return { title: 'Reconnecting to GHOST LINK', fix: 'The box answers; the live feed is coming back.' + since, sticky: true };
+      return { title: 'Reconnecting to GHOST LINK', line: 'the box answers · live feed coming back', fix: 'The box answers; the live feed is coming back.' + since, sticky: true };
     if (probe === 'refuses')
-      return { title: "GHOST LINK isn't answering", fix: 'The box may be restarting (back in about 20 s). If this stays, check it has power.' + since, sticky: true };
+      return { title: "GHOST LINK isn't answering", line, fix: 'The box may be restarting (back in about 20 s). If this stays, check it has power.' + since, sticky: true };
     if (probe === 'silent')
-      return { title: "The box isn't answering", fix: 'Out of Wi-Fi range, unplugged, or this phone moved to another Wi-Fi. Check you are on the same Wi-Fi as the box.' + since, sticky: true };
-    return { title: 'Lost connection to GHOST LINK', fix: 'Reconnecting. Check this phone is on the same Wi-Fi as the box.' + since, sticky: true };
+      return { title: "The box isn't answering", line, fix: 'Out of Wi-Fi range, unplugged, or this phone moved to another Wi-Fi. Check you are on the same Wi-Fi as the box.' + since, sticky: true };
+    return { title: 'Lost connection to GHOST LINK', line, fix: 'Reconnecting. Check this phone is on the same Wi-Fi as the box.' + since, sticky: true };
   }
 
   function bye() { byeAt = Date.now(); }

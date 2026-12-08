@@ -20,6 +20,20 @@ let retry = 1000;
 let awayAt = null; // when this phone lost the box (box clock), for WHILE YOU WERE AWAY
 // #85 speed: one socket at a time (sock), a dead one is noticed in seconds, and a phone in a pocket lets go.
 let sock = null, sockAt = 0, retryT = 0, hiddenT = 0;
+// Dec 5 ("repeatedly falling behind and out of sync"):
+//  - bigUntil: the box says when a long message (a waveform) is on its way; its arrival isn't silence.
+//  - LAG: every status carries the box's clock. The smallest "arrived - sent" on this connection is the link at its
+//    best; three statuses in a row more than 4 s worse than that means this page is being shown the past (a queue
+//    somewhere between the box and here). Then: drop the socket and connect again, which lands on NOW at once.
+let bigUntil = 0;
+const LAG = { base: null, late: 0, MAX_MS: 4000, IN_A_ROW: 3, resyncs: 0 };
+/** Pure: fold one status's delay in. true = this page has fallen behind and should reconnect. */
+function lagStep(l, delayMs) {
+  if (l.base == null || delayMs < l.base) l.base = delayMs; // the best the link has done (also follows a box clock set forward)
+  l.late = delayMs - l.base > l.MAX_MS ? l.late + 1 : 0;
+  return l.late >= l.IN_A_ROW;
+}
+let awayShown = null; // the WHILE YOU WERE AWAY list on screen and not yet OK'd: {box, phone}
 function connect() {
   clearTimeout(retryT);
   if (sock || document.hidden) return; // never two sockets; a hidden page connects when it shows again
@@ -28,12 +42,13 @@ function connect() {
   const have = Object.values(S.waves).map(w => w && w.key).filter(Boolean).slice(0, 8).map(encodeURIComponent).join(',');
   const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?wf=later' + (have ? '&have=' + have : ''));
   sock = ws; sockAt = Date.now();
+  LAG.base = null; LAG.late = 0; bigUntil = 0;
   ws.onopen = () => {
     retry = 1000;
     setAlert(null);
     ws.send(JSON.stringify({ type: 'clock', data: Date.now() })); // the box may have no internet time
   };
-  ws.onmessage = m => { sockAt = Date.now(); handle(JSON.parse(m.data)); };
+  ws.onmessage = m => { sockAt = Date.now(); bigUntil = 0; handle(JSON.parse(m.data)); }; // any message ends the wait for a long one ('big' sets it again)
   ws.onclose = () => lost(ws, true);
 }
 /** This socket is done (closed, silent, or let go while hidden). Only the current one counts. */
@@ -43,6 +58,9 @@ function lost(ws, say) {
   ws.onclose = ws.onmessage = ws.onopen = null;
   try { ws.close(); } catch (e) { /* already gone */ }
   if (!awayAt && S.status) awayAt = { box: Date.now() - (S.skew || 0), phone: Date.now() };
+  // Lost again before the last WHILE YOU WERE AWAY was read: one list for the whole stretch, never two banners at once.
+  if (awayShown) { awayAt = awayShown; awayShown = null; }
+  if ($('away')) $('away').hidden = true;
   if (say) setAlert(typeof Why !== 'undefined' ? Why.lostAlert() // #93: which kind of lost (phone offline / box restarting / not answering)
     : { title: 'Lost connection to GHOST LINK', fix: 'Reconnecting. Check this phone is on the same Wi-Fi as the box.', sticky: true });
   if (document.hidden) return;
@@ -51,7 +69,18 @@ function lost(ws, say) {
 }
 // The box sends status every second. A Wi-Fi drop often never closes the socket (no goodbye reaches the phone):
 // 6 s of silence (8 s to open) = gone, start again now instead of waiting a minute for the browser to notice.
-setInterval(() => { if (sock && Date.now() - sockAt > (sock.readyState === 1 ? 6000 : 8000)) lost(sock, true); }, 2000);
+setInterval(() => { if (sock && Date.now() - sockAt > (sock.readyState === 1 ? 6000 : 8000) && Date.now() > bigUntil) lost(sock, true); }, 2000);
+/** Fallen behind (see LAG): let this socket go quietly and connect again now; the hello is the live state. */
+function resync() {
+  if (!sock) return;
+  LAG.resyncs++;
+  const ws = sock, unread = awayShown;
+  lost(ws, false);
+  clearTimeout(retryT);
+  awayAt = unread; // nothing was missed (it was late, not away); an unread WHILE YOU WERE AWAY list comes back as it was
+  retry = 1000;
+  connect();
+}
 // Hidden for 60 s (pocket, other app): let go, so 10+ phones in pockets don't share the venue Wi-Fi with the booth.
 // Back on screen: reconnect at once (waveforms already held aren't sent again; WHILE YOU WERE AWAY fills the gap).
 document.addEventListener('visibilitychange', () => {
@@ -66,7 +95,9 @@ function handle({ type, data }) {
   try { testWatch(type, data); } catch (e) { /* the checklist must never break the dashboard */ }
   if (S.demo && /^(deck|waveform|structure|artwork)$/.test(type) && Demo.takes(type, data)) return; // DEMO is covering this player
   switch (type) {
+    case 'big': bigUntil = Date.now() + Math.min(45000, 6000 + (+data.bytes || 0) / 20); break; // a long message is next: 20 KB/s at worst, 45 s at most; it ends when the next message lands
     case 'hello':
+      lagStep(LAG, Date.now() - data.status.time);
       setStatus(data.status);
       try { whileAway(data); } catch (e) { /* never block the reconnect */ }
       S.devices = data.devices;
@@ -88,7 +119,7 @@ function handle({ type, data }) {
       break;
     case 'crew': S.crew = data; break;
     case 'bye': if (typeof Why !== 'undefined') Why.bye(); break; // #93: the box is restarting on purpose
-    case 'status': if (data.safety && typeof Safety !== 'undefined' && Safety.push) Safety.push(data.safety); /* #137 */ S.crew = data.crew; setStatus(data); renderStatus(); renderHeader(); renderNetwork(); renderAlerts(); renderDecks(); $('djNow').textContent = data.dj || 'not set'; renderPlanNow(); renderSongId(); renderGhostDeck(); break;
+    case 'status': if (!S.demo && lagStep(LAG, Date.now() - data.time)) { resync(); break; } if (data.safety && typeof Safety !== 'undefined' && Safety.push) Safety.push(data.safety); /* #137 */ S.crew = data.crew; setStatus(data); renderStatus(); renderHeader(); renderNetwork(); renderAlerts(); renderDecks(); $('djNow').textContent = data.dj || 'not set'; renderPlanNow(); renderSongId(); renderGhostDeck(); break;
     case 'devices': S.devices = data; renderNetwork(); renderDecks(); renderVenue(); break;
     case 'deck': setDeck(data); renderDeck(data.player); renderGhostDeck(); break;
     case 'waveform': setWave(data.player, data.waveform); break;
@@ -115,6 +146,7 @@ function renderAlerts() {
 function setStatus(s) {
   const nightChanged = !S.status || S.status.night !== s.night;
   S.status = s;
+  if (window.GLBoot) GLBoot.live(); // Dec 5 BOOT: the first live data is in, the "Connecting to the box..." line goes
   if (nightChanged && !$('played').hidden) loadNights();
   S.skew = Date.now() - s.time; // the box's clock can be wrong when it has no internet
 }
@@ -189,6 +221,9 @@ function setWave(player, w) {
 // ---------- helpers ----------
 
 /** Not joined: players stop sending us status, so decks show what we last saw, with the clock stopped. */
+/** #174: not joined = the players may well have tracks, the box just can't read them: never call that deck EMPTY. */
+const noRead = () => !S.demo && !!S.status && S.status.link !== 'LINKED';
+const emptyWord = () => noRead() ? 'NOT READING YET' : 'EMPTY';
 const frozen = d => !(d && d.demo) && !!S.status && S.status.source === 'beat-link' && S.status.link !== 'LINKED';
 
 function position(d) {
@@ -220,13 +255,27 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 // A warning can be put away for the rest of the night (per phone); it comes back next night or at the next venue.
 function alertKey(p) { return 'dismiss:' + p.title + ':' + ((S.status && S.status.night) || '') + ':' + ((S.status && S.status.venue && S.status.venue.name) || ''); }
 function dismissed(p) { try { return localStorage.getItem(alertKey(p)) === '1'; } catch (e) { return false; } }
+/** #174: the problems NO DECKS YET already covers (Hub.problems titles). */
+const LINK_PROBLEM = /^(No DJ cable|No DJ Link data|DJ cable has no address|DJ gear seen, not joined)/;
 // sticky = can't be put away (lost connection): a frozen dashboard must always say so.
 function setAlert(p) {
   const a = $('alert');
   const gone = !!p && !p.sticky && dismissed(p);
   a.hidden = !p || gone;
-  if (p && !gone) {
-    a.innerHTML = `<b>${esc(p.title)}</b><span>${esc(p.fix)}</span>` + (p.sticky ? '' : '<button type="button" class="mini" data-dismiss>OK, NOT TONIGHT</button>');
+  // Dec 5 (a club: two tall banners ate a third of the window): link trouble is ONE line at every size: what, how long,
+  // that it's trying again. Tap it for the rest. Booth warnings keep their words and their OK (a notice says OK, #174).
+  a.classList.toggle('compact', !!p && !gone && !!p.sticky);
+  if (!p || gone) a.classList.remove('open'); // the next warning starts folded
+  if (!p || gone || p.sticky) a.classList.remove('oneline');
+  if (p && !gone && p.sticky) {
+    const h = `<b>${esc(p.title)}</b><span class="al-short">${esc(p.line || p.fix)}</span><span class="al-more">${esc(p.fix)}</span>`;
+    if (a._h !== h) { a._h = h; a.innerHTML = h; }
+    a.title = 'Tap for more';
+    a.onclick = () => a.classList.toggle('open');
+  } else if (p && !gone) {
+    a._h = null; a.title = '';
+    a.classList.toggle('oneline', LINK_PROBLEM.test(p.title)); // #174: link trouble is one line off DECKS too; tap for the rest
+    a.innerHTML = `<b>${esc(p.title)}</b><span>${esc(p.fix)}</span>` + (p.sticky ? '' : '<button type="button" class="mini" data-dismiss title="Put this warning away for tonight (this phone)">OK</button>');
     const b = a.querySelector('[data-dismiss]');
     a.onclick = e => { if (!e.target.closest('button')) a.classList.toggle('open'); };
     if (b) b.onclick = () => { try { localStorage.setItem(alertKey(p), '1'); } catch (e) {} if (S.status) renderHeader(); else a.hidden = true; };
@@ -235,27 +284,48 @@ function setAlert(p) {
 
 // ---------- header ----------
 
+// #174: until the box's first word arrives his eyes look left and right (he's listening). Faces only; not with
+// GHOST MOODS off, not for a phone that asks for less motion. Stops by itself at the first status.
+(() => {
+  let moods = true; try { moods = localStorage.getItem('fun') !== '0'; } catch (e) {}
+  if (!moods || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const EYES = [' / .. \\ ', ' /..  \\ ', ' / .. \\ ', ' /  ..\\ '];
+  let n = 0;
+  const t = setInterval(() => {
+    if (S.status) { clearInterval(t); return; }
+    const L = GHOSTS.listening.slice(); L[1] = EYES[++n % EYES.length];
+    $('ghost').textContent = L.join('\n');
+  }, 700);
+})();
+
 function renderHeader() {
   const s = S.status;
   if (!s) return;
   const g = $('ghost');
-  g.textContent = (GHOSTS[s.ghost] || GHOSTS.asleep).join('\n');
+  // #174: after GOODNIGHT he's asleep (the brand's _ _) until the next night starts. A face only.
+  const abed = !!s.goodnight && !(typeof Fun !== 'undefined' && !Fun.on);
+  const gt = (abed ? GHOSTS.asleep : GHOSTS[s.ghost] || GHOSTS.asleep).join('\n');
+  if (typeof Characters !== 'undefined') Characters.put(g, gt); else g.textContent = gt; // #182 CHARACTERS: dressed on the way out
   g.className = 'ghost ' + s.ghost;
   const link = $('link');
   link.className = 'link' + (s.link === 'BACKED_OFF' ? ' warn' : '');
   link.textContent = {
     LINKED: 'DEVICE ' + s.deviceNumber,
     LISTENING: 'LISTENING',
-    BACKED_OFF: 'BACKED OFF',
+    BACKED_OFF: 'BACKED OFF · BACK IN ABOUT 30 S', // #174: it heals itself; the banner only comes when it has stayed off 2 minutes
     LISTEN_ONLY: 'LISTEN ONLY',
     OFFLINE: s.djLinkTraffic.arriving ? 'LISTENING' : 'NO DJ LINK',
   }[s.link] || s.link;
   if (s.djCable && s.djCable.problem) { link.textContent = s.djCable.head; link.className = 'link warn'; } // #160 DJ CABLE: NO LINK LIGHT ...
+  // #176 BY EAR TONIGHT: no DJ gear all night and SOUND IN hearing the music is a laptop night, said calmly.
+  if (s.byEarTonight && !s.players && s.link !== 'LISTEN_ONLY' && s.link !== 'BACKED_OFF') { link.textContent = 'BY EAR'; link.className = 'link'; }
   const view = curView();
   // DEMO with no gear at all: the 'nothing connected' warning would just be noise. With real gear, problems show.
   const quiet = S.demo && !S.devices.some(x => x.kind === 'PLAYER');
   // The first problem this phone hasn't put away for tonight (one dismissed warning never hides the next one).
-  setAlert(view !== 'status' && !quiet ? s.problems.find(p => !dismissed(p)) || null : null);
+  // #174: on DECKS with no players the NO DECKS YET card says the fix (as steps): the banner doesn't say it again.
+  const card = view === 'decks' && typeof Easy !== 'undefined' && Easy.emptyShown && Easy.emptyShown();
+  setAlert(view !== 'status' && !quiet ? s.problems.find(p => !dismissed(p) && !(card && LINK_PROBLEM.test(p.title))) || null : null);
 }
 
 // ---------- decks ----------
@@ -329,7 +399,7 @@ function renderDeck(p) {
     const stuck = d.load === 'LOADING' && Date.now() - t.loadingAt > 20000;
     // While details load, show what the player itself still says (play state, tempo), not a blank deck.
     const live = d.load === 'LOADING' ? [d.playing ? 'PLAYING' : '', d.effectiveBpm ? d.effectiveBpm.toFixed(1) + ' BPM' : ''].filter(Boolean).join(' · ') : '';
-    setHTML(t.q('.state'), (stuck ? 'NOT READING YET' : d.load === 'LOADING' ? 'LOADING' : 'EMPTY')
+    setHTML(t.q('.state'), (stuck ? 'NOT READING YET' : d.load === 'LOADING' ? 'LOADING' : emptyWord())
       + (live ? ' <span class="flags">' + esc(live) + '</span>' : '')
       + (stuck ? ' <button type="button" class="mini" data-restart-reading>RESTART READING</button>' : ''));
     return;
@@ -419,7 +489,7 @@ const CAMELOT = {
   'B': '1B', 'Cb': '1B', 'F#': '2B', 'Gb': '2B', 'Db': '3B', 'C#': '3B', 'Ab': '4B', 'G#': '4B', 'Eb': '5B', 'D#': '5B',
   'Bb': '6B', 'A#': '6B', 'F': '7B', 'C': '8B', 'G': '9B', 'D': '10B', 'A': '11B', 'E': '12B',
 };
-/** Key label -> Camelot (rekordbox may already show Camelot, or "A minor" style). */
+/** Key label → Camelot (rekordbox may already show Camelot, or "A minor" style). */
 function camelot(k) {
   if (!k) return null;
   const s = String(k).trim().replace(/\s*minor$/i, 'm').replace(/\s*major$/i, '').replace('♯', '#').replace('♭', 'b');
@@ -614,17 +684,18 @@ const PHRASE_SHADE = k => /CHORUS|UP/.test(k) ? '#ffffff' : /DOWN|BRIDGE/.test(k
 // One big readout of what's on air, shaped by who is watching. Role per phone, or ?role=photo in a shared link.
 
 const ROLES = {
-  dj:      { label: 'DJ',      blocks: ['hero', 'night', 'time', 'bpm', 'key', 'next-track', 'phrase', 'all'] },
+  // #176 (Dec 6, "Still hard to find"): the roles that record get RECORD on NOW (shown only with a sound card in).
+  dj:      { label: 'DJ',      blocks: ['hero', 'rec', 'night', 'time', 'bpm', 'key', 'next-track', 'phrase', 'all'] },
   photo:   { label: 'PHOTO',   blocks: ['drop', 'hero', 'countdown', 'phrase', 'time', 'all'] },
   vj:      { label: 'VJ',      blocks: ['hero', 'bpm', 'beats', 'phrase', 'countdown', 'dropbars', 'showctl', 'key'] },
   lights:  { label: 'LIGHTS',  blocks: ['bpm', 'beats', 'phrase', 'countdown', 'dropbars', 'showctl', 'hero', 'all'] },
-  sound:   { label: 'SOUND',   blocks: ['sound', 'room', 'hero', 'time', 'night', 'boxhealth'] },
+  sound:   { label: 'SOUND',   blocks: ['sound', 'rec', 'room', 'hero', 'time', 'night', 'boxhealth'] },
   tech:    { label: 'TECH',    blocks: ['boxhealth', 'health', 'all', 'hero', 'time', 'night'] },
   manager: { label: 'MANAGER', blocks: ['night', 'stats', 'lineup', 'hero', 'all'] },
   host:    { label: 'HOST',    blocks: ['night', 'lineup', 'hero', 'time'] },
   // a club, Nov 28 (Richard: "tell whoever is doing the confetti to mark it easily ... next drop"): CO2, confetti,
   // pyro, the photographer on the hit. NEXT DROP big, the bars to it, the phrase; MARK DROP is under the readout.
-  fx:      { label: 'FX',      blocks: ['drop', 'dropbars', 'countdown', 'phrase', 'hero', 'time'] },
+  fx:      { label: 'FX',      blocks: ['drop', 'phrase', 'hero', 'time'] },
   // #170 MY DASH (a club, Nov 28: "Allow designing custom dash and walk them thru it"): a NOW that's yours. Starts
   // with the things people dig for (● RECORD, a crew call, the venue, HARD STOP); EDIT changes it (mydash.js).
   // label = who its crew calls / SEEN / asks are sent as (every file reads ROLES[r].label for that): CREW; name = MINE.
@@ -700,13 +771,14 @@ function onNow() {
     // Nobody named yet (a HARD STOP lineup names a DJ when their first track airs): the lineup slot by the clock.
     let slot = null;
     ((S.plan && S.plan.lineup) || []).forEach(x => { const at = untimed(x) ? 0 : atTonight(x.start); if (at != null && at <= now) slot = x.dj; });
-    return { dj: L.set.dj || (S.status && S.status.dj) || slot, left: L.set.endsAt ? L.set.endsAt - now : null,
-      next: p.nextDj ? { dj: p.nextDj, start: p.nextAt } : null, off: off ? { at: off, label: p.musicOff } : null, now };
+    // #178: the box's one reading (the same as the TV, the CREW SCREEN and the STAGE CLOCK): the late DJ stays NEXT.
+    const r = OnNow.read(L, now);
+    return { dj: r.dj || (S.status && S.status.dj) || slot, left: r.leftMs, over: r.over,
+      next: r.next, off: off ? { at: off, label: p.musicOff } : null, now };
   }
   const nn = nightNow();
   if (!nn) return null;
-  const end = nn.next ? nn.next.at : nn.off ? nn.off.at : null;
-  return { dj: nn.dj, left: end ? end - nn.now : null, next: nn.next, off: nn.off, now: nn.now };
+  return { dj: nn.dj, left: nn.leftMs, over: nn.over, next: nn.next, off: nn.off, now: nn.now };
 }
 const minsLeft = ms => { const m = Math.max(0, Math.ceil(ms / 60000)); return m >= 90 ? Math.floor(m / 60) + ' H ' + (m % 60) + ' MIN' : m + ' MIN'; };
 const barsTo = (s, bpm) => bpm ? Math.max(0, Math.round(s * bpm / 240)) : null;
@@ -728,7 +800,7 @@ function frameNow() {
     // The night, the box and the room don't need a track on air: those blocks show with nothing playing too.
     const always = l.filter(b => BLOCKS[b].always);
     body.innerHTML = d ? '<div class="grid">' + l.map(b => BLOCKS[b].html).join('') + '</div>'
-      : '<div class="empty-note">Nothing playing yet. Load and play a track on any deck.</div>' + (always.length ? '<div class="grid">' + always.map(b => BLOCKS[b].html).join('') + '</div>' : '');
+      : '<div class="empty-note boo-empty">Nothing playing yet. Load and play a track on any deck.</div>' + (always.length ? '<div class="grid">' + always.map(b => BLOCKS[b].html).join('') + '</div>' : '');
     if (editing) renderEditor();
     pollLive(true);
   }
@@ -794,7 +866,7 @@ function frameNow() {
       const rq = s => row.querySelector(s), rs = (s, v) => { const e = rq(s); if (e.textContent !== v) e.textContent = v; };
       const loaded = x.load === 'LOADED', p = position(x), rt = 1 + x.pitch / 100, i = x.info || {};
       row.classList.toggle('air', audible(x)); row.classList.toggle('master', !!x.master); row.classList.toggle('playing', !!x.playing); row.classList.toggle('empty', !loaded);
-      rs('.ad-title', loaded ? x.title || '' : x.load === 'LOADING' ? 'LOADING' : 'EMPTY');
+      rs('.ad-title', loaded ? x.title || '' : x.load === 'LOADING' ? 'LOADING' : emptyWord());
       rs('.ad-sub', loaded ? [...deckFlags(x), x.artist, i.key, x.master ? 'MASTER' : ''].filter(Boolean).join(' · ') : '');
       rs('.ad-r', loaded && x.durationMs ? '-' + mmss((x.durationMs - p) / rt) : '');
       rs('.ad-b', x.effectiveBpm ? glBpmText(x.effectiveBpm) : '');
@@ -830,20 +902,29 @@ function frameNight(q, set, setH) {
     const on = onNow();
     set('.n-set', on ? (on.dj || 'NO DJ SET') : ((s && s.dj) || 'NO PLAN TONIGHT'));
     const parts = [];
-    if (on && on.left != null) parts.push(minsLeft(on.left) + ' LEFT');
-    if (on && on.next) parts.push('NEXT ' + on.next.dj + (on.next.start ? ' ' + on.next.start : ''));
-    else if (on && on.left != null) parts.push('LAST SET');
+    const leftSay = on ? OnNow.leftSay({ over: on.over, leftMs: on.left }, x => minsLeft(OnNow.mins(x) * 60000) + ' LEFT') : ''; // #178: OVER past the set's end
+    if (leftSay) parts.push(leftSay);
+    if (on && on.next) parts.push('NEXT ' + OnNow.nextSay(on.next));
+    else if (on && (on.left != null || on.over)) parts.push('LAST SET');
     set('.n-set-end', parts.join(' · ') || (nights.some(n => s && n.date === s.night && n.lineup.length) ? 'LAST SET OF THE NIGHT' : 'NO SET TIMES TONIGHT · TAP TO PLAN'));
-    set('.n-off', on && on.off ? 'MUSIC OFF ' + on.off.label + ' · in ' + inMin(on.off.at - on.now) : '');
+    // #174: one MUSIC OFF line. In the LAST HOUR the card at the top of the page says it (with the time left): not twice.
+    const offCard = (() => { const b = $('nightShape'); return !!b && !b.hidden && /MUSIC OFF/.test(b.textContent); })();
+    set('.n-off', on && on.off && !offCard ? 'MUSIC OFF ' + on.off.label + ' · IN ' + inMin(on.off.at - on.now) : '');
     const cell = q('.n-set').closest('.cell');
-    if (cell) cell.classList.toggle('soon', !!(on && ((on.left != null && on.left < 10 * 60000) || (on.off && on.off.at - on.now < 15 * 60000))));
+    if (cell) cell.classList.toggle('soon', !!(on && (on.over || (on.left != null && on.left < 10 * 60000) || (on.off && on.off.at - on.now < 15 * 60000))));
   }
   if (q('.n-count')) {
-    set('.n-count', String(S.played.length));
+    // #176 BY EAR TONIGHT: a count of deck tracks from hours ago says nothing true; show what SOUND IN knows.
+    const be = s && s.byEarTonight && s.byEar ? s.byEar : null;
+    const cc = q('.n-count').closest('.cell'), lbl = cc && cc.querySelector('small');
+    if (lbl) setText(lbl, be ? 'MUSIC BY EAR' : 'TRACKS PLAYED');
+    const ac = q('.n-avg') && q('.n-avg').closest('.cell'), albl = ac && ac.querySelector('small');
+    if (albl) setText(albl, be ? 'AVG BPM BY EAR' : 'AVG BPM');
+    set('.n-count', be ? be.hours : String(S.played.length));
     const first = S.played[0];
-    set('.n-since', first ? 'since ' + clock(first.at) : '');
+    set('.n-since', be ? (be.from ? 'since ' + clock(be.from) + ' · ' : '') + (be.drops || 0) + (be.drops === 1 ? ' drop' : ' drops') : first ? 'since ' + clock(first.at) : '');
     const avg = S.played.length ? S.played.reduce((a, t) => a + t.bpm, 0) / S.played.length : 0;
-    set('.n-avg', avg ? avg.toFixed(1) : '--');
+    set('.n-avg', be ? (be.avgBpm != null ? '~' + Math.round(be.avgBpm) : '--') : avg ? avg.toFixed(1) : '--');
   }
   if (q('.n-link') && s) {
     set('.n-link', { LINKED: 'JOINED ' + s.deviceNumber, LISTENING: 'LISTENING', BACKED_OFF: 'BACKED OFF', LISTEN_ONLY: 'LISTEN ONLY', OFFLINE: 'OFFLINE' }[s.link] || s.link);
@@ -852,8 +933,11 @@ function frameNight(q, set, setH) {
   if (q('.n-stats')) {
     const n = (L && L.night) || {}, played = S.played, djs = new Set(played.map(t => t.dj).filter(Boolean)).size;
     const peak = n.peakBpm || played.reduce((a, t) => Math.max(a, t.bpm || 0), 0);
-    const st = [['TRACKS', played.length], ['DJS', n.djs != null ? n.djs : djs], ['SINCE', played[0] ? clock(played[0].at) : '--'], ['PEAK BPM', peak ? peak.toFixed(1) : '--']];
-    if (L && L.set && L.set.dj) st.push(['THIS SET', (L.set.tracks || 0) + (L.set.trend ? ' · ' + L.set.trend : '')]);
+    // #176 BY EAR TONIGHT: no track counts (Dec 6: "THIS SET 1 TRACK" five hours after the only deck track).
+    const be = s && s.byEarTonight && s.byEar ? s.byEar : null;
+    const st = be ? [['BY EAR', be.hours], ['SINCE', be.from ? clock(be.from) : '--'], ['AVG BPM', be.avgBpm != null ? '~' + Math.round(be.avgBpm) : '--'], ['DROPS', be.drops || 0]]
+      : [['TRACKS', played.length], ['DJS', n.djs != null ? n.djs : djs], ['SINCE', played[0] ? clock(played[0].at) : '--'], ['PEAK BPM', peak ? peak.toFixed(1) : '--']];
+    if (!be && L && L.set && L.set.dj) st.push(['THIS SET', (L.set.tracks || 0) + (L.set.trend ? ' · ' + L.set.trend : '')]);
     setH('.n-stats', st.map(([k, v]) => `<span><small>${k}</small><b>${esc(String(v))}</b></span>`).join(''));
   }
   if (q('.n-lineup')) {
@@ -925,19 +1009,29 @@ const BLOCKS = {
   room: { name: 'Room level (dB)', always: true, html: `<div class="cell"><small>ROOM</small><div class="v n-room"></div><div class="s n-room-s"></div><div class="s n-room-p" hidden></div></div>` },
   showctl: { name: 'Show control', always: true, html: `<div class="cell wide"><small>SHOW CONTROL <a href="#status/show-control" class="cell-link">SET UP →</a></small><div class="n-sc sc-list"></div></div>` },
   // #170 action blocks (mydash.js fills them and handles their taps)
-  rec: { name: '● RECORD (start / stop)', always: true, html: `<div class="cell wide"><small>RECORD</small><button type="button" class="md-act n-rec" data-md="rec">● RECORD</button><div class="s n-rec-s"></div></div>` },
+  rec: { name: '● RECORD (start / stop)', always: true, html: `<div class="cell wide n-rec-cell"><small>RECORD <a href="#network/sound" class="cell-link">SAVED RECORDINGS →</a></small><button type="button" class="md-act n-rec" data-md="rec">● RECORD</button><div class="s n-rec-s"></div></div>` },
   crewcall: { name: 'Send a crew call', always: true, html: `<div class="cell wide bare md-crew"><div class="n-crewcall"></div></div>` },
   venue: { name: 'Venue (CHANGE)', always: true, html: `<div class="cell"><small>VENUE <a href="#status/venue" class="cell-link">CHANGE →</a></small><div class="v n-venue" style="font-size:22px"></div><div class="s n-venue-s"></div></div>` },
   hslink: { name: 'HARD STOP linked?', always: true, html: `<div class="cell"><small>HARD STOP</small><div class="v n-hs" style="font-size:22px"></div><div class="s n-hs-s"></div></div>` },
   set: { name: 'Tracks + avg BPM', html: `<div class="cell"><small>TRACKS PLAYED</small><div class="v n-count"></div><div class="s n-since"></div></div><div class="cell"><small>AVG BPM</small><div class="v n-avg"></div></div>` },
 };
 
-// Each phone can change any role's layout: EDIT -> show/hide and move blocks. Saved on this phone only.
+// Each phone can change any role's layout: EDIT → show/hide and move blocks. Saved on this phone only.
 const layoutCache = {};
 function layout(r) {
   if (layoutCache[r]) return layoutCache[r].slice();
   let out = ROLES[r].blocks.slice();
-  try { const l = JSON.parse(localStorage.getItem('layout:' + r)); if (Array.isArray(l)) out = l.filter(b => BLOCKS[b]); } catch (e) {}
+  try {
+    const l = JSON.parse(localStorage.getItem('layout:' + r));
+    if (Array.isArray(l)) {
+      out = l.filter(b => BLOCKS[b]);
+      // #176: a layout saved before RECORD came to DJ / SOUND gets it once, second from the top; OFF in EDIT still sticks.
+      if (ROLES[r].blocks.includes('rec') && r !== 'mine' && !localStorage.getItem('recAdded:' + r)) {
+        localStorage.setItem('recAdded:' + r, '1');
+        if (!out.includes('rec')) { out.splice(Math.min(1, out.length), 0, 'rec'); localStorage.setItem('layout:' + r, JSON.stringify(out)); }
+      }
+    }
+  } catch (e) {}
   layoutCache[r] = out;
   return out.slice();
 }
@@ -1005,7 +1099,9 @@ function renderPlayed() {
   $('jsonLink').href = '/api/history' + (viewNight ? '?night=' + viewNight : '');
   $('jsonLink').download = 'played-' + night + '.json';
   const list = playedList();
-  $('djNow').textContent = (S.status && S.status.dj) || 'not set';
+  // #184: a set the box only numbered is not a name: "SET 2 · NO NAME YET" (djnames.js is the one definition)
+  const djOn = S.status && S.status.dj;
+  $('djNow').textContent = !djOn ? 'not set' : DjNames.isPerson(djOn) ? djOn : DjNames.label(djOn, 0);
   renderSetHint();
   $('djForm').hidden = !!viewNight;
   // Newest first, with a heading wherever the DJ changes (only once a lineup is in use).
@@ -1015,10 +1111,13 @@ function renderPlayed() {
   // #129: one set rule everywhere (core/NightTracks): "LIL TICK" and "lil tick " are the same set, no mark between
   const djKey = d => (d || '').trim().toLowerCase();
   const firstOf = k => { let j = list.length - 1 - k; while (j > 0 && djKey(list[j - 1].dj) === djKey(list[j].dj)) j--; return j; };
+  // #184: a heading is a person's name, SOUNDCHECK, or an unnamed set ("SET 2 · NO NAME YET"), never "SET 2" as a DJ
+  const setNos = DjNames.setNumbers(list), setLab = j => DjNames.label(list[j].dj, setNos[j]);
   $('playedList').innerHTML = list.slice().reverse().map((t, k) => {
     const j = lineup && (lastDj === undefined || djKey(t.dj) !== djKey(lastDj)) ? firstOf(k) : -1;
-    const head = j < 0 ? '' : j > 0 ? `<li class="dj-sep" data-mark="${list[j].at}">${esc((list[j - 1].dj || 'NO DJ SET') + ' → ' + (t.dj || 'NO DJ SET'))}</li>`
-      : `<li class="dj-sep">${esc(t.dj || 'NO DJ SET')}</li>`;
+    const who = j < 0 ? '' : ` data-set="${list[j].at}"${DjNames.isPerson(t.dj) || DjNames.notTheShow(t.dj) ? '' : ' data-unnamed="1"'}`;
+    const head = j < 0 ? '' : j > 0 ? `<li class="dj-sep" data-mark="${list[j].at}"${who}>${esc(setLab(j - 1) + ' → ' + setLab(j))}</li>`
+      : `<li class="dj-sep"${who}>${esc(setLab(j))}</li>`;
     lastDj = t.dj;
     return head + `<li><time>${clock(t.at)}</time><span class="deckno">${t.player}</span>` +
       `<span class="what">${esc(t.title)} <span>${esc(t.artist)}</span></span><span class="bpm">${t.bpm.toFixed(1)}</span></li>`;
@@ -1026,7 +1125,7 @@ function renderPlayed() {
   const r = recapOf(list);
   $('recap').innerHTML = r ? [
     ['TRACKS', r.count], ['SET', r.span], ['BPM', r.bpmRange], ['AVG BPM', r.avg], ['MOST PLAYED', r.topArtist || '--'],
-    ...(lineup ? [['DJS', new Set(list.map(t => t.dj).filter(Boolean)).size]] : []),
+    ...(lineup ? [['DJS', new Set(list.flatMap(t => DjNames.people(t.dj).map(DjNames.key))).size]] : []), // #184: people, each once
   ].map(([k, v]) => `<div><small>${k}</small><b>${esc(String(v))}</b></div>`).join('') : '';
   drawBpmChart($('bpmChart'), list);
   drawSetLine($('setLine'), list);
@@ -1075,7 +1174,7 @@ function setlistText(list) {
   const out = ['GHOST LINK setlist · ' + nightLabel(night) + (v && v.name ? ' · ' + v.name : ''), ''];
   let dj;
   list.forEach(t => {
-    if (t.dj !== dj && list.some(x => x.dj)) { if (out.length > 2) out.push(''); out.push((t.dj || 'NO DJ SET').toUpperCase()); dj = t.dj; }
+    if (t.dj !== dj && list.some(x => x.dj)) { if (out.length > 2) out.push(''); out.push(DjNames.label(t.dj, 0).toUpperCase()); dj = t.dj; }
     out.push(clock(t.at) + '  ' + (t.artist ? t.artist + ' - ' : '') + t.title);
   });
   return out.join('\n');
@@ -1092,7 +1191,7 @@ function tracklistText(list) {
   list.forEach((t, i) => {
     if (i === 0 || (t.dj !== dj && list.some(x => x.dj))) {
       if (out.length) out.push('');
-      if (list.some(x => x.dj)) out.push((t.dj || 'NO DJ SET').toUpperCase());
+      if (list.some(x => x.dj)) out.push(DjNames.label(t.dj, 0).toUpperCase());
       dj = t.dj; t0 = t.at;
     }
     out.push(ts(t.at - t0) + ' ' + (t.artist ? t.artist + ' - ' : '') + t.title);
@@ -1158,7 +1257,7 @@ async function loadNights() {
     const nights = await (await fetch('/api/nights')).json();
     const tonight = S.status && S.status.night;
     const opts = [tonight].concat(nights.filter(n => n !== tonight)).filter(Boolean);
-    $('nightPick').innerHTML = opts.map(n => `<option value="${esc(n)}">${n === tonight ? 'TONIGHT · ' : ''}NIGHT OF ${esc(n)}</option>`).join('')
+    $('nightPick').innerHTML = opts.map(n => `<option value="${esc(n)}">${n === tonight ? 'TONIGHT · ' : ''}NIGHT OF ${esc(glDay(n))}</option>`).join('')
       || '<option value="">TONIGHT</option>';
     $('nightPick').value = viewNight || tonight || '';
     if ($('nightPick').selectedIndex < 0) $('nightPick').selectedIndex = 0;
@@ -1245,14 +1344,9 @@ function renderStatus() {
   const up = s.uptimeSeconds;
   const facts = [
     ...(s.selfCheck ? [['SELF-CHECK', s.selfCheck.say]] : []), // #115: card, free space, temperature, memory, clock
-    ['LINK',{ LINKED: 'joined as device ' + s.deviceNumber, LISTENING: 'listening', BACKED_OFF: 'backed off', LISTEN_ONLY: 'listen only', OFFLINE: 'not joined' }[s.link]],
-    ['DJ CABLE', s.cable == null ? 'unknown' : s.cable ? 'connected' + (s.djAddress ? ' · ' + s.djAddress : ' · no address') : 'unplugged'],
-    ['DJ LINK DATA', s.djLinkTraffic.arriving ? 'arriving' : 'none'],
-    ['PLAYERS', s.players],
-    ['WI-FI', (s.wifiQuiet ? s.wifiQuiet.words + ' · ' : '') + (s.wifi && s.wifi.ssid ? s.wifi.ssid + (s.wifi.ip ? ' · ' + s.wifi.ip : '') : 'not connected')],
+    // #174: LINK, DJ CABLE, DJ LINK DATA, PLAYERS, WI-FI and VENUE are in BOOTH CHECK at the top of STATUS: said once, there.
     ['UPTIME', Math.floor(up / 3600) + 'h ' + Math.floor(up % 3600 / 60) + 'm'],
     ['CPU TEMP', s.cpuTempC == null ? '--' : s.cpuTempC.toFixed(0) + '°C'],
-    ['VENUE', s.venue ? s.venue.name : 'none set'],
     ['SOURCE', s.source],
   ];
   setHTML($('facts'), facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join(''));
@@ -1274,10 +1368,30 @@ function renderNightsPlan() {
   $('nightsList').innerHTML = upcoming.map(n => `<div class="n"><b>${esc(nightLabel(n.date))}${n.date === tonight ? ' · TONIGHT' : ''}</b>` +
     `<div>${esc(venueName(n.venue) || 'no venue')}</div>` +
     `<div class="slots">${n.doors ? esc(n.doors) + '  STARTS\n' : ''}${n.lineup.map(s => esc((untimed(s) ? 'ALL NIGHT  ' : s.start + '  ') + s.dj + (typeof SetNotesUi !== 'undefined' && SetNotesUi.suffix ? SetNotesUi.suffix(n.date, s.dj) : ''))).join('\n')}${n.musicOff ? '\n' + esc(n.musicOff) + '  MUSIC OFF' : ''}${n.notes ? '\n' + esc(n.notes) : ''}${n.preset ? '\nPRESET  ' + esc(nightPresetName(n.preset)) : ''}</div>` +
+    `<div class="slots n-extra" data-extra="${esc(n.date)}" hidden></div>` +
     `<div class="row"><button type="button" data-night="${esc(n.date)}">EDIT</button></div></div>`).join('') ||
     '<div class="note">Nothing planned. Plan a night to have the venue and lineup switch by themselves.</div>';
   $('nightsList').querySelectorAll('[data-night]').forEach(b => b.onclick = () => openNightForm(nights.find(n => n.date === b.dataset.night)));
   renderPlanNow();
+  nightExtras();
+}
+/** #174: a saved night also lists its MOMENTS and CUES (it showed only the lineup, so a saved cue looked lost).
+ *  Read per date, kept 30 s; names and times only (a moment's "// note" stays in the form). Text nodes only. */
+const nightExtra = {};
+function nightExtras(fresh) {
+  document.querySelectorAll('#nightsList [data-extra]').forEach((box, i) => {
+    const d = box.dataset.extra, c = nightExtra[d];
+    const draw = x => { const t = (x.moments.length ? 'MOMENTS\n' + x.moments.join('\n') : '') + (x.moments.length && x.cues.length ? '\n' : '') + (x.cues.length ? 'CUES' + (x.off ? ' (OFF TONIGHT)' : '') + '\n' + x.cues.join('\n') : ''); box.textContent = t; box.hidden = !t; };
+    if (c) draw(c);
+    if (i >= 8 || (c && !fresh && Date.now() - c.at < 30000)) return;
+    const x = { at: Date.now(), moments: c ? c.moments : [], cues: c ? c.cues : [], off: c ? c.off : false };
+    nightExtra[d] = x;
+    const get = (u, f) => fetch(u + '?date=' + encodeURIComponent(d), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => { if (j) f(j); }).catch(() => {});
+    Promise.all([
+      get('/api/schedule/moments', j => { x.moments = String(j.text || '').split('\n').map(l => l.split('//')[0].trim()).filter(Boolean).map(l => l.replace(/^(\d{1,2}:\d{2})\s+/, '$1  ')); }),
+      get('/api/cues', j => { x.off = !!j.off; x.cues = (j.list || []).map(q => (q.t || '--:--') + '  ' + q.n + (q.how === 'around' ? ' (AROUND)' : q.how === 'drop' ? ' (NEXT DROP AFTER)' : '')); }),
+    ]).then(() => { const b = document.querySelector('#nightsList [data-extra="' + d + '"]'); if (b) { box = b; draw(x); } });
+  });
 }
 /** #116: a planned night's preset by name (settings.js knows the presets; locked phones just see PRESET). */
 function nightPresetName(id) { try { const n = NightSettings.presetName(id); return n === undefined ? 'ONE IS SET' : n || 'A DELETED PRESET'; } catch (e) { return 'ONE IS SET'; } }
@@ -1304,23 +1418,22 @@ function nightNow() {
   const now = Date.now() - (S.skew || 0);
   // A line with no time is on from the start of the night (noon) until the first timed slot.
   const slots = plan.lineup.map(s => ({ dj: s.dj, at: at(s.start), start: s.start }));
-  let cur = -1;
-  slots.forEach((s, i) => { if (s.at <= now) cur = i; });
-  return {
-    dj: (S.status && S.status.dj) || (cur >= 0 ? slots[cur].dj : null),
-    next: slots[cur + 1] || null,
-    off: plan.musicOff ? { at: at(plan.musicOff), label: plan.musicOff } : null,
-    now,
-  };
+  const off = plan.musicOff ? { at: at(plan.musicOff), label: plan.musicOff } : null;
+  // #178: the same rules as the box (OnNow.fromPlan = StageClock.compute for a plan): the late DJ stays NEXT (WAS DUE).
+  const onDecks = (S.status && S.status.dj) || null;
+  const musicOn = Object.values(S.decks || {}).some(d => d && d.playing && d.onAir) || !!(S.status && S.status.music && S.status.music.on);
+  const r = OnNow.fromPlan(slots, off ? off.at : null, onDecks, musicOn, now);
+  return { dj: onDecks || r.dj, next: r.next, leftMs: r.leftMs, over: r.over, off, now };
 }
-const inMin = ms => { const m = Math.max(0, Math.round(ms / 60000)); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+/** #174: "39 MIN" / "1 H 05 MIN" ("0:39" read as seconds beside a track's -2:48); rounds up like the LAST HOUR card. */
+const inMin = ms => { const m = Math.max(0, Math.ceil(ms / 60000)), h = Math.floor(m / 60); return h ? h + ' H ' + String(m % 60).padStart(2, '0') + ' MIN' : m + ' MIN'; };
 
 /** A lineup line typed without a time is stored as 12:00, the start of the night: "all night" on screen. */
 const untimed = s => !s.start || s.start === '12:00';
-function nightLabel(d) {
-  const t = new Date(d + 'T12:00:00');
-  return isNaN(t) ? d : t.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }).toUpperCase();
-}
+/** #174 one date everywhere: "FRI DEC 4" (the year only when it isn't this one). File names and links keep 2026-12-04. */
+function glDay(n, year) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(n || ''); if (!m) return n || ''; const d = new Date(+m[1], +m[2] - 1, +m[3], 12);
+  return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()] + ' ' + ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][+m[2] - 1] + ' ' + (+m[3]) + (year || +m[1] !== new Date().getFullYear() ? ' ' + m[1] : ''); }
+function nightLabel(d) { return glDay(d); }
 function openNightForm(n) {
   if (!unlocked) return needUnlock();
   $('nVenue').innerHTML = '<option value="">(no venue)</option>' +
@@ -1344,7 +1457,7 @@ $('nightForm').addEventListener('submit', async e => {
   e.preventDefault();
   const r = await post('/api/schedule', { date: $('nDate').value, venue: $('nVenue').value, lineup: $('nLineup').value, notes: $('nNotes').value, musicOff: $('nOff').value, doors: $('nDoors').value,
     preset: $('nPreset') ? $('nPreset').value : undefined }); // #116 (settings.js adds the PRESET pick)
-  if (r.ok) { nights = await r.json(); $('nightForm').hidden = true; renderNightsPlan(); }
+  if (r.ok) { nights = await r.json(); $('nightForm').hidden = true; renderNightsPlan(); setTimeout(() => nightExtras(true), 1500); } // moments and cues save beside it
   else if (r.status === 400) note('nightNote', (await r.json()).error, true);
   else if (r.status !== 401) note('nightNote', "Didn't save: " + glWhy(r.status), true);
 });
@@ -1671,7 +1784,7 @@ function renderGhostDeck() {
       const loaded = d.load === 'LOADED', synced = !!(d.info && d.info.synced);
       const row = document.createElement('div');
       row.className = 'gd-deck';
-      const st = !loaded ? 'EMPTY' : (d.playing ? 'PLAYING' : 'STOPPED') + (d.onAir ? ' · ON AIR' : '') + (d.master ? ' · MASTER' : '') + (synced ? ' · SYNC' : '');
+      const st = !loaded ? emptyWord() : (d.playing ? 'PLAYING' : 'STOPPED') + (d.onAir ? ' · ON AIR' : '') + (d.master ? ' · MASTER' : '') + (synced ? ' · SYNC' : '');
       row.innerHTML = `<div class="gd-name"><b>DECK ${d.player}</b> ${esc(d.title || '')}<small>${st}</small></div>`;
       const btn = (label, cmd, body) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hold'; b.textContent = label; holdable(b, () => gdSend(cmd, body)); row.appendChild(b); };
       if (loaded && d.playing) btn('STOP', 'stop', { player: d.player });
@@ -1744,12 +1857,12 @@ async function loadRemote() {
     $('remoteUrl').textContent = share.replace('https://', '');
     $('remoteQr').src = '/api/qr.svg?text=' + encodeURIComponent(share);
   }
-  $('watchToken').placeholder = r.shortLink ? 'short link set up · paste a new token to replace' : 'GitHub token for gl.cold.fyi/watch';
+  $('watchToken').placeholder = r.shortLink ? 'Short link set up · paste a new key to replace' : 'Short-link key (optional)';
   if (r.error) note('remoteNote', r.error, true);
   else if (r.on && !r.url) note('remoteNote', 'Opening the link... a few seconds.');
   else if (r.url) note('remoteNote', r.shortLink ? 'On. Send ' + r.shortLink + ' - same link every night. ' + (r.shortResult || '')
     : 'On. Send this link to whoever should watch. TURN OFF ends it; a new link is made each time.');
-  else if (!r.available) note('remoteNote', "The tunnel tool isn't installed on this box yet.", true);
+  else if (!r.available) note('remoteNote', "WATCH FROM HOME isn't set up on this box yet: the part that opens the link is missing. Nothing is wrong with the box. Ask Third Polar Arch to add it.", true);
   if (r.on && !r.url && !r.error) setTimeout(loadRemote, 2000);
 }
 $('remoteBtn').addEventListener('click', async () => {
@@ -1766,7 +1879,7 @@ $('watchTokenForm').addEventListener('submit', async e => {
   const r = await post('/api/remote/token', { token: $('watchToken').value });
   $('watchToken').value = '';
   const j = await r.json().catch(() => ({}));
-  note('remoteNote', r.ok ? (j.shortLink ? 'Saved. From now on, share ' + j.shortLink + '.' : 'Token removed.') : (j.error || 'Not saved.'), !r.ok);
+  note('remoteNote', r.ok ? (j.shortLink ? 'Saved. From now on, share ' + j.shortLink + '.' : 'Short-link key removed.') : (j.error || 'Not saved.'), !r.ok);
   if (r.ok) loadRemote();
 });
 (async () => {
@@ -1935,7 +2048,7 @@ async function showCrew(owner) {
 }
 function needUnlock() {
   note('lockNote', 'That control is locked. Enter the password above; it runs as soon as you\'re in.', true);
-  // 51, Nov 27 (Richard): "should let you enter on the page you're on, not take you away". STATUS still works the same.
+  // a club, Nov 27 (Richard): "should let you enter on the page you're on, not take you away". STATUS still works the same.
   if (curView() === 'status') { $('lock').scrollIntoView({ block: 'center' }); $('pw').focus(); return; }
   unlockHere();
 }
@@ -1952,7 +2065,7 @@ function unlockHere() {
     const i = document.createElement('input'); i.type = 'password'; i.autocomplete = 'current-password'; i.id = 'uhPw'; i.setAttribute('aria-label', 'Password');
     const row = document.createElement('div'); row.className = 'uh-row';
     const go = document.createElement('button'); go.type = 'submit'; go.className = 'btn'; go.textContent = 'UNLOCK';
-    const no = document.createElement('button'); no.type = 'button'; no.className = 'btn ghost'; no.textContent = 'NOT NOW';
+    const no = document.createElement('button'); no.type = 'button'; no.className = 'btn ghost'; no.textContent = 'CLOSE'; // #174: a panel says CLOSE
     row.append(go, no); f.append(h, t, i, row); d.append(f); document.body.append(d);
     no.addEventListener('click', () => { pending = null; d.close(); });
     f.addEventListener('submit', async e => {
@@ -1970,16 +2083,43 @@ function unlockHere() {
   if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
   $('uhPw').focus();
 }
-/** #160: a deck's BPM as this phone wants it (DISPLAY -> BPM: 137 / 136.9 / 136.90); 2 decimals only from the decks. */
+/** #160: a deck's BPM as this phone wants it (DISPLAY → BPM: 137 / 136.9 / 136.90); 2 decimals only from the decks. */
 function glBpmDp() { try { const v = localStorage.getItem('gl-bpm-dp'); return v === '0' ? 0 : v === '2' ? 2 : 1; } catch (e) { return 1; } }
 function glBpmText(v) { return v.toFixed(glBpmDp()); }
 function note(id, text, warn) {
   $(id).textContent = text;
   $(id).classList.toggle('warn', !!warn);
 }
+/** One short line at the bottom of the page for a few seconds (text only); the same words at most once per 5 s. */
+let sayAt = 0, sayWas = '', sayT = 0;
+function sayOnce(text) {
+  if (text === sayWas && Date.now() - sayAt < 5000) return;
+  sayWas = text; sayAt = Date.now();
+  let e = $('sayLine');
+  if (!e) { e = document.createElement('div'); e.id = 'sayLine'; e.className = 'say-line'; e.setAttribute('role', 'status'); document.body.appendChild(e); }
+  e.textContent = text;
+  e.hidden = false;
+  clearTimeout(sayT);
+  sayT = setTimeout(() => { e.hidden = true; }, 7000);
+}
+/** Dec 5: what a tap gets back when the box can't be reached: a 503 with plain words, like any refusal from the box. */
+const NO_BOX = "Couldn't reach the box, so nothing changed. This page is trying to reconnect; try again when the warning at the top is gone.";
+const SLOW_BOX = "The box didn't answer in 30 seconds. It may still have taken that: look before trying again.";
+function noBox(words) { return new Response(JSON.stringify({ error: words || NO_BOX, offline: true }), { status: 503, headers: { 'Content-Type': 'application/json' } }); }
 async function post(path, body) {
-  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: body ? JSON.stringify(body) : undefined });
+  let r;
+  // 30 s at most: a box that has stopped answering (out of range, mid power cut) would otherwise hold the button for
+  // minutes with no word. Nothing the dashboard posts takes that long (the slowest, the relay and GitHub, are ~15 s).
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  let slow = false;
+  const timer = setTimeout(() => { slow = true; if (ctl) ctl.abort(); }, 30000);
+  try {
+    r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined, signal: ctl ? ctl.signal : undefined });
+  } catch (e) { // offline, the box is restarting, out of range: say so (callers show j.error), never throw at a button
+    sayOnce(slow ? SLOW_BOX : NO_BOX);
+    return noBox(slow ? SLOW_BOX : NO_BOX);
+  } finally { clearTimeout(timer); }
   if (r.status === 401) { setUnlocked(false); needUnlock(); }
   if (r.status === 403) { // #87: a new box refuses changes until the owner picks a password: say that, not "Didn't save (403)"
     const j = await r.clone().json().catch(() => ({}));
@@ -2136,7 +2276,7 @@ function addWifiRow(w) {
   $('vWifi').appendChild(r);
   wifiNearbyChips();
 }
-/** #94 (51 test: a club's Wi-Fi was saved as "a club" + "51", its real name is "a club / 51"): the networks the box can
+/** #94 (a venue's Wi-Fi was saved as two names when its real name is one with a slash in it): the networks the box can
  *  see, as tap-to-fill chips and input suggestions, so the name is exact. A saved name the box can't see is flagged. */
 function wifiNearbyChips() {
   const near = (S.status && S.status.wifiNearby) || [], box = $('vWifiNear'), dl = $('wifiNearbyList');
@@ -2226,10 +2366,15 @@ function pref(k, v) {
   try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; }
 }
 function applyDisplay() {
-  const theme = pref('theme') || 'night', size = pref('size') || 'm';
-  document.documentElement.dataset.theme = theme;
+  let theme = pref('theme') || 'night', size = pref('size') || 'm', themed = false;
+  // #181 THEMES (themes.js): it decides (the window's link, this phone, the venue, the box) and paints. Without it,
+  // or if it throws: the three themes this file always had.
+  try { if (typeof Themes !== 'undefined' && Themes.apply) { theme = Themes.apply() || theme; themed = true; if (!pref('size') && Themes.size()) size = Themes.size(); } } catch (e) { themed = false; }
+  if (!themed) {
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = theme === 'day' ? '#ffffff' : '#000000';
+  }
   document.documentElement.dataset.size = size;
-  document.querySelector('meta[name="theme-color"]').content = theme === 'day' ? '#ffffff' : '#000000';
   document.querySelectorAll('[data-theme-set]').forEach(b => b.classList.toggle('on', b.dataset.themeSet === theme));
   document.querySelectorAll('[data-size-set]').forEach(b => b.classList.toggle('on', b.dataset.sizeSet === size));
 }
@@ -2379,7 +2524,7 @@ function blankStack(c) {
  * the height measured from everything above the rows so a crew call or alert never pushes a deck off.
  */
 const FIT = { on: false, roles: {}, sig: '', at: 0 };
-const loadSeen = {}; // player -> { k: trackKey, at }: the newest load is the likeliest next track
+const loadSeen = {}; // player → { k: trackKey, at }: the newest load is the likeliest next track
 function applyFit() {
   const on = DV.mode === 'stack' && (DV.fit === 'always' || DV.fit === 'auto' && (innerWidth < 900 || innerHeight < 600));
   FIT.sig = ''; // a new wave size / zoom / view refits at once
@@ -2537,7 +2682,7 @@ function stackCanvas(p, pos) {
       + (d.master ? '<i class="t-m">MASTER</i>' : '') + (role === 'next' ? '<i class="t-next">NEXT</i>' : '');
     setHTML(row._sb, badges);
     let facts;
-    if (!loaded) facts = d && d.load === 'LOADING' ? 'LOADING' : 'EMPTY';
+    if (!loaded) facts = d && d.load === 'LOADING' ? 'LOADING' : emptyWord();
     else {
       const rate = 1 + (d.pitch || 0) / 100, i = d.info || {};
       const up = DV.time === 'elapsed' || !d.durationMs;
@@ -2754,15 +2899,19 @@ $('toTop').addEventListener('click', () => window.scrollTo({ top: 0 }));
 
 // GO TO (top of STATUS): every setting and section by name. Typing filters; Enter or a tap goes there and opens it.
 const GOTO = [
+  ['SHOW STOP · HOLD (on NOW)', 'now/stop', 'stop show stop emergency hold evacuate all clear safety'], // #174: first for "stop"
   ['● RECORD · start or stop recording a set', 'network/sound', 'record recording rec start stop set night flac mp3'], // a club, Nov 28: first for "record"
   ['BOOTH CHECK', 'status/boothCheck', 'health check ok doors'],
+  // Dec 6 (#176, "had hard time finding rough rides and all time stuff"): one row for every word people try
+  ['ALL-TIME STATS · BOX RECORDS, HALL OF FAME, ROUGH (WILD) RIDES', 'played/alltime', 'rough rides ride all time alltime stats records history hall of fame data numbers every night best worst'],
+  ['SAVED RECORDINGS · download, MP3', 'network/sound', 'saved recordings recording download mp3 flac file files listen set night'],
   ['BOX RECORDS · fastest, longest, most', 'played/insights', 'records box records fastest slowest longest blend pitch loops most decks set night busiest venue'],
   ['HALL OF FAME · cleanest blends, wild rides', 'played/insights', 'hall of fame transitions blends clean flam gallop wild rides horses chop tv trainwreck'],
   ['BOX RECORDS + HALL OF FAME: ON / OFF (owner)', 'played/insights', 'owner switch records hall of fame off on hide'],
   ['WILD RIDES: SHOW NAMES (owner)', 'played/insights', 'wild rides names show hide privacy owner dj'],
   ['NIGHT PRESETS · club, laptop, home practice, pre-doors', 'status/presets', 'preset presets night club laptop home practice pre doors soundcheck undo save current'],
   ['ALL SETTINGS · every setting in one list', 'status/presets', 'settings all settings list default changed back to default search'],
-  ['MOVE SETTINGS TO ANOTHER UNIT · settings file', 'status/presets', 'move settings export import file another unit second box copy'],
+  ['MOVE SETTINGS TO ANOTHER BOX · settings file', 'status/presets', 'move settings export import file another unit second box copy'],
   ['NIGHTS · plan a night, lineup', 'status/nights', 'lineup set times schedule plan music off dj'],
   ['DECK CONTROLS · stop all, play, load', 'status/deck-controls', 'stop play load sync master ghost deck'],
   ['AUTO-STOP AT MUSIC OFF', 'status/deck-controls', 'curfew music off stop autostop'],
@@ -2781,9 +2930,10 @@ const GOTO = [
   ['LIGHTS LISTEN · read the lighting desk\'s colours', 'status/lights-listen', 'lights listen lighting desk console colour color art-net artnet sacn dmx learn rgb gel strobe blackout'], // #169
   ['OSC OUT', 'status/osc', 'osc lights visuals touchdesigner madmapper'],
   ['SCREENS · TV, stream overlay, sticker', 'status/screens', 'tv screen projector stream obs overlay sticker print song page'],
+  ['THE PIECE · the night as one picture, a poster, every night', 'played/piece', 'piece art poster print picture wall hang svg png image drawing artwork'], // #183
   ['WATCH FROM HOME', 'status/watch', 'remote watch home link share'],
   ['WATCH FROM HOME: OLDER NIGHTS (owner)', 'status/watch', 'remote older nights history outside shows tonight only'], // #156
-  ['CONTROLS · rejoin, listen only, restart', 'status/controls', 'rejoin listen only restart shut down shutdown power reading'],
+  ['CONTROLS · rejoin, listen only, restart, turn off', 'status/controls', 'rejoin listen only restart shut down shutdown power reading turn off switch off'],
   ['BACKUP · restore, black box, logs', 'status/backup', 'backup restore black box blackbox logs'],
   ['NIGHT DATA · what the box keeps, share', 'status/nightdata', 'night data numbers drops timing gear kept keep share team privacy delete download pull pack'], // #168
   ['SET UP THIS BOX · first run, what kind of nights', 'status/setup', 'setup set up first run new box welcome start kinds nights what kind wizard'], // #136
@@ -2803,9 +2953,24 @@ const GOTO = [
   ['ALL NIGHTS · past nights, by venue', 'played', 'past nights archive history all nights artist'],
   ['ON THE DECKS · set the DJ', 'played/djForm', 'dj next dj on the decks set'],
   ['SETLIST · copy, playlist, CSV', 'played', 'setlist tracklist copy csv json playlist recap'],
+  ['CHARACTERS · BOO, CRATE, CAT, ECHO, MOTH, PILOT, SWITCH, FADER, BARS', 'help/characters', 'character characters cast ghost boo mascot crate cat echo bat moth pilot switch fader bars costume buddy pick'], // #182
   ['DISPLAY · theme, text size, ghost', 'help/display', 'theme dim daylight text size ghost moods awake screen rips smells size roam decks'],
-  ['GHOST SMELLS RIPS · on / off', 'help/display', 'ghost rips smells stink rip turn on'],
-  ['HELP', 'help', 'help how'],
+  ['THEMES · every look, LIVE GRADIENT, make your own', 'help/themes', 'theme themes skin skins look looks colour colours color colors gradient live dark light oled battery paper print warm cold far big contrast colour blind color blind accent make your own custom editor export import'], // #181
+  ['VENUE LOOK · a venue\'s logo and colour (owner)', 'help/venuelook', 'venue look logo brand branding accent colour color upload picture image tv stage'], // #181
+  ['GHOST SMELLS RIPS · on / off', 'help/display', 'ghost rips smells stink rip'],
+  ['HELP', 'help', 'help how manual guide'],
+  // #174: words people typed that found nothing
+  ['OPEN ON A PHONE · the box\'s address, QR', 'status/openPhone', 'address ip url qr link open on a phone browser where find'],
+  ['READY FOR TONIGHT · what to fix first', 'status/ready', 'why broken not working problem fix wrong issue dead air offline help'],
+  ["IF SOMETHING'S WRONG · plain fixes", 'help/wrong', 'why broken not working problem fix wrong issue trouble offline dead air no decks'],
+  ['+ CUES · CO2, confetti, pyro', 'status/nights', 'cue cues confetti co2 pyro laser sparklers streamers fx moment moments'],
+  ['ASK THE DJ · requests', 'status/ask-dj', 'requests request ask the dj song votes crowd'],
+  ['STAGE CLOCK · the time, set time left', 'status/screens', 'clock time date stage clock timezone'],
+  ['NIGHT SAFETY · curfew ladder, door count', 'status/night-safety', 'curfew night safety ladder hearing door count weather wind'],
+  ['COPY · SAVE · setlist, CSV, playlist', 'played/playedMore', 'export download save copy csv json playlist text mixcloud'],
+  ['SOUND IN · level, meter', 'network/sound', 'volume level loud quiet meter too hot gain'],
+  ['DISPLAY · dark, daylight, text size', 'help/display', 'dark theme font bigger smaller night dim daylight look colours'],
+  ['UPDATES · check, install', 'status/updates', 'update updates version new firewall'],
 ];
 /*
  * GO TO finds every control, not only the list above (a club Nov 12: "finding the smells rips thing was rlly hard ...
@@ -2858,14 +3023,16 @@ function goFilter() {
   if (!q) { list.hidden = true; list.innerHTML = ''; return; }
   const words = q.split(' ').map(synsOf);
   const has = (hay, alts) => alts.some(a => hay.includes(a));
+  // #174: the words typed, as typed, in the name itself ("crew call" = SEND A CREW CALL, not every line with 'call')
+  const phrase = t => (' ' + t + ' ').includes(' ' + q + ' ') || (q.length >= 4 && t.includes(q));
   const hits = [];
   GOTO.forEach(([l, to, k]) => {
     const hay = normGo(l + ' ' + k);
-    if (words.every(w => has(hay, w))) hits.push({ s: 2 + (words.every(w => has(normGo(l), w)) ? 3 : 0), label: l, to });
+    if (words.every(w => has(hay, w))) hits.push({ s: 2 + (words.every(w => has(normGo(l), w)) ? 3 : 0) + (phrase(normGo(l)) ? 5 : phrase(normGo(k)) ? 4 : 0), label: l, to });
   });
   goAuto.forEach((x, i) => {
     if (!words.every(w => has(x.hay, w))) return;
-    hits.push({ s: (words.every(w => has(x.lab, w)) ? 3 : 0) + (x.el.matches('h2, h3, summary') ? 1 : 0), label: x.label, where: x.where, i });
+    hits.push({ s: (words.every(w => has(x.lab, w)) ? 3 : 0) + (x.el.matches('h2, h3, summary') ? 1 : 0) + (phrase(x.lab) ? 5 : 0), label: x.label, where: x.where, i });
   });
   hits.sort((a, b) => b.s - a.s);
   const shown = hits.slice(0, 10);
@@ -3019,11 +3186,18 @@ function whileAway(hello) {
   if (st > from) lines.unshift(clock(st) + '  GHOST LINK restarted.');
   const box = $('away');
   if (!box) return;
-  box.innerHTML = `<b>WHILE YOU WERE AWAY · ${esc(clock(a.box))} - ${esc(clock(Date.now() - (S.skew || 0)))}</b>` +
-    (lines.length ? '<pre>' + esc(lines.join('\n')) + '</pre>' : '<div>Nothing happened that needs you.</div>') +
+  // Dec 5 (a club: "WHILE YOU WERE AWAY ... Nothing happened that needs you" sat on screen for an hour and a half, and
+  // stacked under the lost-connection line): nothing happened = nothing to say. A list shows only when it has lines.
+  if (!lines.length) { box.hidden = true; awayShown = null; return; }
+  const n = seen.length + (st > from ? 1 : 0);
+  box.innerHTML = `<b>WHILE YOU WERE AWAY · ${esc(clock(a.box))} - ${esc(clock(Date.now() - (S.skew || 0)))}<span class="away-n"> · ${n} ${n === 1 ? 'THING' : 'THINGS'}</span></b>` +
+    '<pre>' + esc(lines.join('\n')) + '</pre>' +
     '<button type="button" class="mini" data-away-ok>OK</button>';
   box.hidden = false;
-  box.querySelector('[data-away-ok]').onclick = () => { box.hidden = true; };
+  box.classList.remove('open');
+  awayShown = a;
+  box.onclick = e => { if (!e.target.closest('button')) box.classList.toggle('open'); }; // the corner window: one line, tap for the list
+  box.querySelector('[data-away-ok]').onclick = () => { box.hidden = true; awayShown = null; };
 }
 
 // STATUS (home test Nov 10: "mega overwhelming"): BOOTH CHECK, WHO'S HERE and the lock stay open; every section under
@@ -3066,7 +3240,7 @@ document.addEventListener('click', e => {
 // showView had already scrolled to the top, so the header and tabs started off screen. Undo that late jump.
 addEventListener('load', () => { if (!route().sub) setTimeout(() => { if (window.scrollY < 400) window.scrollTo(0, 0); }, 0); });
 
-// 51, Nov 27: MARK DROP. One tap right on the hit; the box keeps the ms and every playing deck's position (black box).
+// a club, Nov 27: MARK DROP. One tap right on the hit; the box keeps the ms and every playing deck's position (black box).
 (() => {
   const b = document.getElementById('markDrop');
   if (!b) return;
@@ -3075,6 +3249,7 @@ addEventListener('load', () => { if (!route().sub) setTimeout(() => { if (window
     try {
       const r = await fetch('/api/hardstop/mark', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind: 'drop', from: 'dashboard', at }) });
       b.textContent = r.ok ? 'MARKED' : 'NOT SAVED';
+      if (r.ok && typeof Fun !== 'undefined' && Fun.flash) Fun.flash('▀▀', 2000); // #174: a nod, in his shades
     } catch (e) { b.textContent = 'NOT SAVED'; }
     setTimeout(() => { b.textContent = 'MARK DROP'; }, 1500);
   });

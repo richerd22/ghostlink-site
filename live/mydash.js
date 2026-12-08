@@ -4,7 +4,7 @@
 //  - PIN on every GO TO result: the pins are a MY DASH chip row at the top of NOW, and one scrollable line in the
 //    DECKS bar when the decks are FIT (the corner window), "+N" for the ones that don't fit (it opens NOW).
 //    A tap goes there (GO TO's jump + flash); ● RECORD and SEND A CREW CALL open their sheets directly.
-//  - NOW -> MINE: a role of your own (app.js ROLES.mine) with action blocks: ● RECORD / ● REC 12:03 · STOP (RecNight),
+//  - NOW → MINE: a role of your own (app.js ROLES.mine) with action blocks: ● RECORD / ● REC 12:03 · STOP (RecNight),
 //    SEND A CREW CALL (the real form, moved into the block), VENUE + CHANGE, HARD STOP linked or not.
 //  - COPY LINK TO THIS LAYOUT carries the pins and MINE (?dash=), so the corner window gets the same dash.
 // Saved as localStorage myDash = [[label, target], ...]. Targets: "rec", "crew", "go:<hash>" (a GO TO entry),
@@ -81,7 +81,7 @@ const MyDash = (() => {
       color: var(--fg); border: 1px solid var(--line); cursor: pointer; white-space: nowrap; }
     .md-chip.rec { color: var(--air, #c22); border-color: var(--air, #c22); }
     .md-chip .md-x { color: var(--grey); margin-left: 6px; }
-    .mydash .md-empty { color: var(--grey); font-size: 12px; }
+    .mydash .md-empty { color: var(--grey); font-size: 12px; flex: 1 1 12em; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
     .md-line { display: none; flex: 1 1 auto; min-width: 0; align-items: center; gap: 4px; margin-right: auto; }
     body.fit-decks .md-line:not([hidden]) { display: flex; }
     .md-line .md-scroll { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
@@ -147,7 +147,7 @@ const MyDash = (() => {
       rowSig = sig;
       const kids = [el('small', null, 'MY DASH')];
       pins.forEach(p => kids.push(chip(p, false)));
-      if (!pins.length) kids.push(el('span', 'md-empty', 'Empty. GO TO (GO, or / on a keyboard): find anything, tap PIN.'));
+      if (!pins.length) kids.push(el('span', 'md-empty', 'Empty. Find anything with GO TO (top of STATUS), then tap PIN.'));
       row.replaceChildren(...kids);
       row.hidden = !pins.length && !mine;
       scroll.replaceChildren(...pins.map(p => chip(p, true)));
@@ -248,8 +248,15 @@ const MyDash = (() => {
       const t = r ? '● REC ' + hms((Date.now() - (S.skew || 0) - r.since) / 1000) + ' · STOP' : a.recordOn ? '● RECORD IS ARMED' : '● RECORD';
       txt(rb, t);
       rb.classList.toggle('on', !!r);
+      // #176: the level in plain words beside it (the meter's own rules: a peak at the top = TOO HOT)
+      const lv = S.audioLv, pk = lv ? Math.max(lv.pl, lv.pr) : null, rms = lv ? Math.max(lv.rl, lv.rr) : null;
+      const level = !lv || !a.card ? '' : lv.warn === 'hot' || pk > -1 ? 'TOO HOT · ' : lv.warn === 'quiet' ? 'TOO QUIET · ' : rms <= -60 ? 'NO SOUND YET · ' : 'LEVEL OK · ';
       txt(q('.n-rec-s'), !a.card ? 'No sound card in the box: plug one into the mixer\'s REC OUT (tap for SOUND IN).'
-        : r ? (r.dj ? String(r.dj).toUpperCase() + ' · ' : '') + 'tap for who started it, STOP' : 'This set, the next sets or all night.');
+        : level + (r ? (r.dj ? String(r.dj).toUpperCase() + ' · ' : '') + 'tap for who started it, STOP' : 'This set, the next sets or all night.'));
+      q('.n-rec-s').classList.toggle('warn', /^TOO/.test(level));
+      // MINE always shows it (it says how to get a card); DJ / SOUND only once a card is in
+      const cell = rb.closest('.cell');
+      if (cell) cell.hidden = !a.card && typeof role !== 'undefined' && role !== 'mine';
     }
     if (q('.n-venue') && s) {
       const v = s.venue;

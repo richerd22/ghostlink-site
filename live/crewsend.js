@@ -1,6 +1,6 @@
 'use strict';
 // SEND A CREW CALL (#82): the dashboard makes its own crew calls (LIGHTS ON in 2, THE DROP, LAST CALL, a photo
-// count-in), as the phone's role (NOW -> DJ / LIGHTS / PHOTO / MANAGER ...; DJ calls as BOOTH). Needs the crew code or
+// count-in), as the phone's role (NOW → DJ / LIGHTS / PHOTO / MANAGER ...; DJ calls as BOOTH). Needs the crew code or
 // the owner password. The box gives each one an id starting "gl-"; the HARD STOP app reads them from
 // /api/hardstop/live `crew` and can pass them to its panels. Live calls can be cancelled here. Owner: THE DROP by itself.
 // #107 AT THE DROP: the time row's last choice holds the call for the next drop of the deck on air (the box fires it on
@@ -14,7 +14,7 @@ const CrewSend = (() => {
     { txt: 'LAST CALL', in: 60, mo: false },
     { txt: 'PHOTO COUNT-IN', in: 10, mo: true },
   ];
-  const TIMES = [[0, 'NOW'], [10, '10s'], [30, '30s'], [60, '1m'], [120, '2m'], [300, '5m']];
+  const TIMES = [[0, 'NOW'], [10, '10 S'], [30, '30 S'], [60, '1 MIN'], [120, '2 MIN'], [300, '5 MIN']] // #174: one countdown style;
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const who = () => { const r = typeof role === 'string' ? role : 'dj'; return r === 'dj' ? 'BOOTH' : ((ROLES[r] && ROLES[r].label) || 'CREW'); };
   const box = document.getElementById('crewSend');
@@ -135,7 +135,9 @@ const CrewSend = (() => {
     }));
   }
   setInterval(() => { if (!document.hidden && wrap.open) renderLive(); }, 1000);
-  wrap.addEventListener('toggle', () => { if (wrap.open) { renderLive(); loadAuto(); } });
+  // #174: the fold stays as this phone left it (a crew call was 4 taps: open the fold again, every visit)
+  try { if (localStorage.getItem('crewSendOpen') === '1') wrap.open = true; } catch (e) {}
+  wrap.addEventListener('toggle', () => { try { localStorage.setItem('crewSendOpen', wrap.open ? '1' : '0'); } catch (e) {} if (wrap.open) { renderLive(); loadAuto(); } });
 
   async function loadAuto() {
     try { autoBox.checked = !!(await (await fetch('/api/crew/settings', { cache: 'no-store' })).json()).autoDrop; } catch (e) {}

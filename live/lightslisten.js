@@ -1,5 +1,5 @@
 // LIGHTS LISTEN (DECISIONS #169): read the lighting desk's colours from its Art-Net / sACN. Listen only: nothing is
-// ever sent to the desk or the lights. STATUS -> MORE -> LIGHTS LISTEN. Loaded after app.js; uses its globals:
+// ever sent to the desk or the lights. STATUS → MORE → LIGHTS LISTEN. Loaded after app.js; uses its globals:
 // $, post(), unlocked, pending, needUnlock(). Built with createElement + textContent only (the box's answers are data).
 (() => {
   const root = $('lightsListen');
@@ -98,7 +98,7 @@
     const last = (S.moments || [])[S.moments.length - 1];
     moment.hidden = !S.on || !(S.strobe || S.blackout || last);
     moment.textContent = S.strobe ? 'STROBE NOW' : S.blackout ? 'BLACKOUT NOW'
-      : last ? 'LAST: ' + last.kind + (last.secs != null ? ' · ' + last.secs + ' s' : '') + ' · ' + new Date(last.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+      : last ? 'LAST: ' + last.kind + (last.secs != null ? ' · ' + last.secs + ' s' : '') + ' · ' + new Date(last.at).toTimeString().slice(0, 5) : '';
     moment.classList.toggle('on', !!(S.strobe || S.blackout));
 
     heard.hidden = !S.on;

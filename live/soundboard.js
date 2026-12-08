@@ -61,7 +61,7 @@ const Soundboard = (() => {
   root.addEventListener('pointerdown', () => { try { ac(); } catch (e) {} }, true); // phones only start sound on a touch
   const say = (t, warn) => { noteEl.textContent = t || ''; noteEl.classList.toggle('warn', !!warn); };
 
-  // Home in STATUS -> ANNOUNCEMENTS (above the add panel); the full-screen view borrows it while open.
+  // Home in STATUS → ANNOUNCEMENTS (above the add panel); the full-screen view borrows it while open.
   const home = $('annBody');
   if (home) home.insertBefore(root, home.firstChild);
   const view = el('div', 'sb-view'); view.id = 'soundboard'; view.hidden = true;

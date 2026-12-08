@@ -7,16 +7,16 @@
 const DjPage = (() => {
   const pad = n => String(n).padStart(2, '0');
   const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-  /** "2026-11-12" -> "NOV 12" (and the year when it isn't this one). */
+  /** "2026-11-12" → "NOV 12" (and the year when it isn't this one). */
   function day(n, thisYear) {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(n || ''));
     if (!m) return '';
     return MON[+m[2] - 1] + ' ' + (+m[3]) + (thisYear && +m[1] !== thisYear ? ' ' + m[1] : '');
   }
   function hhmm(ms) { if (ms == null) return '--:--'; const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
-  /** 125 -> "2h 05m", 40 -> "40 min". */
+  /** 125 → "2h 05m", 40 → "40 min". */
   function dur(min) { if (min == null) return '--'; min = Math.round(min); return min >= 60 ? Math.floor(min / 60) + 'h ' + pad(min % 60) + 'm' : min + ' min'; }
-  /** ms -> "12.5 h" / "40 min" */
+  /** ms → "12.5 h" / "40 min" */
   function hours(ms) { const m = Math.round((ms || 0) / 60000); return m >= 60 ? (Math.round(m / 6) / 10) + ' h' : m + ' min'; }
   const name = t => (t && t.title ? t.title : 'Unknown track') + (t && t.artist ? ' - ' + t.artist : '');
 
@@ -36,7 +36,7 @@ const DjPage = (() => {
   function nightLine(n) {
     return hhmm(n.from) + '-' + hhmm(n.to) + ' · ' + n.tracks + (n.tracks === 1 ? ' track' : ' tracks') + (n.venue ? ' · ' + n.venue : '');
   }
-  /** Camelot -> SET DNA's key colour (colour that carries data). */
+  /** Camelot → SET DNA's key colour (colour that carries data). */
   function keyColour(cam) {
     const m = /^(\d+)([AB])$/.exec(cam || '');
     return m ? 'hsl(' + ((+m[1] - 1) * 30) + ', 85%, ' + (m[2] === 'A' ? 52 : 66) + '%)' : '#777';
@@ -57,11 +57,49 @@ const DjPage = (() => {
     c.replaceChildren(el('h1', null, 'DJS ON THIS BOX'));
     const djs = j.djs || [];
     c.append(el('div', 'sub', djs.length + (djs.length === 1 ? ' DJ' : ' DJS') + ' · SHOW NIGHTS ONLY'));
-    if (!djs.length) { c.append(el('div', 'line', 'No DJ names on file yet. Name who is on the decks on NOW and they show here after their night.')); return; }
+    if (!djs.length) { c.append(el('div', 'line' + ((() => { try { return localStorage.getItem('fun') !== '0'; } catch (e) { return true; } })() ? ' boo-empty' : ''), 'No DJ names on file yet. Name who is on the decks (PLAYED → ON THE DECKS) and they show here after their night.')); if (j.book) tidy(c, djs, j.book); return; }
     c.append(el('h2', null, 'TAP ONE'));
     for (const d of djs) row(c, d.dj, d.nights + (d.nights === 1 ? ' night' : ' nights') + ' · last ' + day(d.lastNight, year), link(d.dj));
     $('allDjs').hidden = true;
     document.title = 'GHOST LINK DJS';
+    if (j.book) tidy(c, djs, j.book);
+  }
+
+  // #184 the owner's corner: HIDE a name from every board, or say two spellings are one DJ. Only the owner gets `book`.
+  async function bookPost(path, body, msg) {
+    try {
+      const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const x = await r.json().catch(() => ({}));
+      if (r.ok) { load(); return; }
+      msg.textContent = r.status === 401 || r.status === 403 ? "That needs the owner's password: unlock on the dashboard (STATUS), then come back." : (x.error || "Didn't save.");
+    } catch (e) { msg.textContent = "Couldn't reach the box."; }
+  }
+  function tidy(c, djs, book) {
+    const hidden = book.hidden || [], same = Object.entries(book.same || {});
+    if (!djs.length && !hidden.length && !same.length) return;
+    c.append(el('h2', null, 'KEEP THE BOARDS TIDY · ONLY YOU SEE THIS'));
+    const msg = el('div', 'line');
+    if (djs.length) {
+      const f = el('div', 'tidy');
+      const a = el('select'); a.setAttribute('aria-label', 'A DJ name');
+      for (const d of djs) { const o = el('option', null, d.dj); o.value = d.dj; a.append(o); }
+      const hide = el('button', 'btn mini', 'HIDE FROM THE BOARDS'); hide.type = 'button';
+      hide.onclick = () => bookPost('/api/djs/hide', { dj: a.value, hide: true }, msg);
+      f.append(a, hide);
+      if (djs.length > 1) {
+        const b = el('select'); b.setAttribute('aria-label', 'Is the same DJ as');
+        for (const d of djs) { const o = el('option', null, d.dj); o.value = d.dj; b.append(o); }
+        b.selectedIndex = 1;
+        const join = el('button', 'btn mini', 'IS THE SAME DJ AS'); join.type = 'button';
+        join.onclick = () => bookPost('/api/djs/same', { dj: a.value, as: b.value }, msg);
+        f.append(join, b);
+      }
+      c.append(f);
+      c.append(el('div', 'line', 'A hidden name keeps its tracks in the room\'s totals, just not under a name. Different spellings of one name ("Tick " and "TICK") are already one DJ.'));
+    }
+    for (const h of hidden) { const r = row(c, h, 'hidden'); const b = el('button', 'btn mini', 'SHOW AGAIN'); b.type = 'button'; b.onclick = () => bookPost('/api/djs/hide', { dj: h, hide: false }, msg); r.append(b); }
+    for (const [k, v] of same) { const r = row(c, k, 'counts as ' + v); const b = el('button', 'btn mini', 'UNDO'); b.type = 'button'; b.onclick = () => bookPost('/api/djs/same', { dj: k, as: '' }, msg); r.append(b); }
+    c.append(msg);
   }
 
   function render(p) {

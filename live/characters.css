@@ -1,0 +1,14 @@
+/* CHARACTERS (#182): the picker in HELP → DISPLAY. Tiles are the same drawing at a small size; paint from the theme. */
+.char-h { font-size: 13px; font-weight: 600; letter-spacing: .1em; color: var(--grey); margin: 14px 0 6px; }
+.char-pick { margin: 0 0 10px; }
+.char-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin: 0 0 6px; }
+.char-row button { display: grid; justify-items: center; gap: 4px; padding: 8px 2px 6px; min-width: 0; border: 1px solid var(--line);
+  background: none; color: var(--fg); cursor: pointer; }
+.char-row button pre { margin: 0; font: 400 10px/10px "JetBrains Mono", ui-monospace, Menlo, monospace; text-align: left; pointer-events: none; }
+.char-row button b { font-size: 11px; font-weight: 600; letter-spacing: .1em; }
+.char-row button i { font-style: normal; font-size: 9px; letter-spacing: .08em; color: var(--grey); min-height: 11px; }
+.char-row button.on { border-color: var(--fg); background: var(--fg); color: var(--bg); }
+.char-row button.on i { color: inherit; }
+.char-line { min-height: 2.6em; margin: 0 0 6px; }
+.char-said { align-self: center; }
+@media (max-height: 480px) { .char-row { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); } .char-row button pre { font-size: 8px; line-height: 8px; } }

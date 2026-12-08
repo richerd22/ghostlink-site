@@ -1,5 +1,5 @@
 'use strict';
-// ANNOUNCEMENTS (STATUS -> TONIGHT, DECISIONS #96; GHOST DECK way B). The box plays a saved announcement ("LAST CALL",
+// ANNOUNCEMENTS (STATUS → MORE → ANNOUNCEMENTS, DECISIONS #96; GHOST DECK way B). The box plays a saved announcement ("LAST CALL",
 // "LIGHTS ON IN 10") or a 1 kHz TEST TONE out of the USB sound card's OUTPUT into a spare mixer channel.
 // - Off until the owner turns it on (owner password). Nothing new shows on DECKS / NOW unless something is playing.
 // - PLAY and TEST TONE: crew code or owner, tap then hold 1 s (like DECK CONTROLS). One at a time.

@@ -5,9 +5,9 @@
 // NOT A SHOW (both put it away for the night, for every phone; crew code or owner) and × (this phone, tonight).
 //  - NOW (#tonightCard): only while the box says `due` and no music is on (`showRunning`): never over a show.
 //  - STATUS (#tonightReady, under READY FOR TONIGHT): while `due`, music or not (you went there to look).
-//  - SET UP TONIGHT: marks it, then opens PLAN TONIGHT (STATUS -> NIGHTS) for times; with HARD STOP seen, also the
+//  - SET UP TONIGHT: marks it, then opens PLAN TONIGHT (STATUS → NIGHTS) for times; with HARD STOP seen, also the
 //    START NIGHT link into the HARD STOP app (phone browsers only: HsApp.link).
-// The owner's switch: ALL SETTINGS -> TONIGHT -> SAY WHEN TONIGHT ISN'T SET UP. Venue words are the box's own (text).
+// The owner's switch: ALL SETTINGS → TONIGHT → SAY WHEN TONIGHT ISN'T SET UP. Venue words are the box's own (text).
 const TonightCard = (() => {
   /** Pure: which cards show. t = /api/tonight, away = this phone put it away tonight. */
   function shown(t, away) {
@@ -90,6 +90,15 @@ const TonightCard = (() => {
   }
   load();
   setInterval(load, 30000);
+  // #177: HARD STOP's night answers the card: when it arrives (or changes), ask the box at once, not in 30 s.
+  let hsAt = null;
+  setInterval(() => {
+    const at = typeof S !== 'undefined' && S.status ? S.status.hardstopAt || null : null;
+    const nf = typeof S !== 'undefined' && S.status && S.status.nightFrom ? S.status.nightFrom.from + '|' + S.status.nightFrom.venue : '';
+    const k = (at ? 'hs' : '') + '|' + nf;
+    if (hsAt !== null && k !== hsAt) load();
+    hsAt = k;
+  }, 1000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
   return { shown, line, load, get: () => last };
 })();

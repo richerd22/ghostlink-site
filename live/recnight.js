@@ -80,7 +80,7 @@ const RecNight = (() => {
   /** One line about the recording on now (NOW, the sheet). Pure enough to test by hand. */
   function line(r) {
     const parts = ['● RECORDING ' + hms(lenNow(r))];
-    if (r.dj) parts.push(String(r.dj).toUpperCase());
+    if (r.dj) parts.push((typeof DjNames !== 'undefined' ? DjNames.show(r.dj) : String(r.dj)).toUpperCase()); // #184
     if (r.sets !== 1 && r.mode) parts.push(r.mode + (r.set ? ' · SET ' + r.set : ''));
     if (who(r)) parts.push('STARTED BY ' + who(r) + ' AT ' + clock(r.since));
     return parts.join(' · ');
@@ -104,6 +104,30 @@ const RecNight = (() => {
     if (open && open.live) open.live();
   }
   setInterval(() => { try { render(); } catch (e) {} }, 1000); // the length counts up between statuses
+
+  // ---- #176 PLAYED: that night's saved recordings, one tap away ----
+  const prow = document.getElementById('playedRecs');
+  let precAt = 0, precFor = null;
+  /** The row's words for a night's files ([] or null = no row). Pure enough to test. */
+  function savedLine(files, night) {
+    const mine = (files || []).filter(f => f && f.night === night);
+    if (!mine.length) return null;
+    const live = mine.some(f => f.live), done = mine.filter(f => !f.live).length;
+    const mins = Math.round(mine.reduce((a, f) => a + (f.startAt && f.endAt && !f.live ? (f.endAt - f.startAt) / 60000 : 0), 0));
+    return (live ? '● RECORDING NOW' + (done ? ' · ' : '') : '') + (done ? 'RECORDINGS · ' + done + ' SAVED' + (mins ? ' · ' + (mins >= 60 ? Math.floor(mins / 60) + ' H ' + mins % 60 + ' MIN' : mins + ' MIN') : '') : '') + ' →';
+  }
+  async function playedRow() {
+    const pv = document.getElementById('played');
+    if (!prow || !pv || pv.hidden || typeof S === 'undefined' || !S.status || S.demo) return;
+    const night = (typeof viewNight !== 'undefined' && viewNight) || S.status.night;
+    if (precFor === night && Date.now() - precAt < 30000) return;
+    precFor = night; precAt = Date.now();
+    let t = null;
+    try { const r = await fetch('/api/audio', { cache: 'no-store' }); if (r.ok) t = savedLine((await r.json()).files, night); } catch (e) { /* the row just stays as it was */ return; }
+    prow.hidden = !t;
+    if (t && prow.textContent !== t) prow.textContent = t;
+  }
+  setInterval(() => { playedRow().catch(() => {}); }, 2000);
 
   // ---- the sheets ----
   let open = null;
@@ -160,13 +184,20 @@ const RecNight = (() => {
     const msg = el('p');
     start.addEventListener('click', async () => {
       start.disabled = true;
-      const r = await post('/api/rec/plan', { sets, save });
-      if (r.ok) {
-        const r2 = await post('/api/audio', { record: true });
-        if (r2.ok) { close(); return; }
-      }
+      // Dec 5: whichever step said no, say why in its own words (the box's, or "couldn't reach the box"); never a
+      // dead button. post() no longer throws when the box can't be reached.
+      let bad = null;
+      try {
+        const r = await post('/api/rec/plan', { sets, save });
+        if (r.ok) {
+          const r2 = await post('/api/audio', { record: true });
+          if (r2.ok) { close(); return; }
+          bad = r2;
+        } else bad = r;
+      } catch (e) { bad = null; }
       start.disabled = false;
-      if (r.status !== 401) { const j = await r.json().catch(() => ({})); msg.textContent = j.error || "Didn't start: try again."; }
+      if (!bad) msg.textContent = "Didn't start: couldn't reach the box. Try again.";
+      else if (bad.status !== 401) { const j = await bad.json().catch(() => ({})); msg.textContent = "Didn't start: " + (j.error || (typeof glWhy === 'function' ? glWhy(bad.status, j) : 'the box said no') + '. Try again.'); }
     });
     no.addEventListener('click', close);
     go.append(start, no);
@@ -175,12 +206,31 @@ const RecNight = (() => {
     start.focus();
   }
 
+  /** Why ● RECORD can't open right now, in plain words, with the way to fix it. */
+  function cant() {
+    const live = typeof S !== 'undefined' && S.status;
+    const c = shell("● RECORD CAN'T START YET");
+    c.appendChild(el('p', null, !live ? "This page isn't connected to the box yet. It keeps trying by itself; tap again once the decks show."
+      : "The box has no sound card to record from. Plug a USB sound card into the box, with the mixer's REC OUT going into it. SOUND IN shows the level as soon as it hears the mixer."));
+    const go = el('div', 'rn-go');
+    if (live) {
+      const snd = el('button', null, 'OPEN SOUND IN'); snd.type = 'button';
+      snd.addEventListener('click', () => { close(); location.hash = '#network/sound'; });
+      go.appendChild(snd);
+    }
+    const done = el('button', null, 'OK'); done.type = 'button';
+    done.addEventListener('click', close);
+    go.appendChild(done);
+    c.appendChild(go);
+  }
+
   /** The REC sheet (tap the pill / the NOW line): who, how long, what, STOP, CHANGE. */
   function sheet() {
     const r = recNow(), a = audio() || {};
     if (!r) {
       if (a.recordOn) { const c = shell('● RECORD IS ARMED'); c.appendChild(el('p', null, 'It starts by itself when the music does.')); closeRow(c, true); }
       else if (a.card) choose(); // a club, Nov 28 ("Recording ... such a pain"): the header ● REC starts one from any tab
+      else cant(); // Dec 5: a tap that can't record says why (it used to do nothing at all)
       return;
     }
     const card = shell('● RECORDING');
@@ -236,5 +286,5 @@ const RecNight = (() => {
     orig.apply(this, arguments);
     try { render(); } catch (e) { console.warn('recnight', e); }
   };
-  return { choose, sheet, render, line };
+  return { choose, sheet, render, line, savedLine };
 })();

@@ -1,5 +1,5 @@
 'use strict';
-// SET TIMES FROM A SHEET (STATUS -> TONIGHT -> NIGHTS, DECISIONS #126). Crew code or owner. Paste set times (CSV, or
+// SET TIMES FROM A SHEET (STATUS → NIGHTS, DECISIONS #126). Crew code or owner. Paste set times (CSV, or
 // cells copied straight out of Sheets / Excel) or a published Google Sheet link, PREVIEW, USE THESE TIMES, UNDO. A
 // link is read again every 5 minutes that night. With HARD STOP's lineup tonight, HARD STOP wins: the import hides
 // behind one quiet line. Own file; uses app.js globals ($, post, note, unlocked, needUnlock, loadNightsPlan, S).
@@ -38,7 +38,8 @@ const SheetTimes = (() => {
   const tabs = el('div', 'stx-tabs');
   const tPaste = el('button', 'mini on', 'PASTE'); tPaste.type = 'button';
   const tLink = el('button', 'mini', 'SHEET LINK'); tLink.type = 'button';
-  tabs.append(tPaste, tLink);
+  tLink.title = 'The box reads the sheet online: it needs internet. PASTE works without.';
+  tabs.append(tPaste, tLink, el('small', 'net', 'a link needs internet; PASTE does not')); // #174
   const paste = el('textarea'); paste.rows = 5; paste.setAttribute('aria-label', 'Set times to paste');
   paste.placeholder = 'START, END, DJ\n22:00, 23:30, TICK\n23:30, 01:00, LIL TICK\n(or copy the cells straight from the sheet)';
   const link = el('input'); link.type = 'url'; link.hidden = true; link.setAttribute('aria-label', 'Published sheet link');
@@ -131,7 +132,7 @@ const SheetTimes = (() => {
       const t = el('table'); const tb = el('tbody');
       j.rows.forEach(x => {
         const tr = el('tr');
-        tr.append(el('td', 't', x.start + (x.end ? '–' + x.end : '')), el('td', null, x.dj));
+        tr.append(el('td', 't', x.start + (x.end ? ' - ' + x.end : '')), el('td', null, x.dj));
         tb.append(tr);
       });
       t.append(tb); preview.append(t);

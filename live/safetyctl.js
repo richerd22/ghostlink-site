@@ -3,7 +3,7 @@
 // unlocked, pending, needUnlock, role, ROLES). createElement + textContent only.
 //  - NOW: SHOW STOP (pick the message, confirm: every GHOST LINK screen goes red until ALL CLEAR) and HOLD (pick the
 //    reason; RESUME ends it). Crew code or owner. Neither touches the players: the DJ stops the music.
-//  - STATUS -> NIGHT SAFETY: CURFEW LADDER (steps before MUSIC OFF, TEST each), HEARING CARD, SHOW STOP's PA line,
+//  - STATUS → NIGHT SAFETY: CURFEW LADDER (steps before MUSIC OFF, TEST each), HEARING CARD, SHOW STOP's PA line,
 //    DOOR COUNT. Changes are the owner's; the crew code can read them.
 (() => {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -131,7 +131,7 @@
     });
   }
 
-  // ================= STATUS -> NIGHT SAFETY =================
+  // ================= STATUS → NIGHT SAFETY =================
   const card = $('safetyCard');
   if (!card) return;
   card.classList.add('sfc-card');
@@ -222,7 +222,7 @@
     parts.push(top);
     parts.push(el('div', 'note', 'Each step fires once, its minutes before MUSIC OFF. A PA clip plays only with ANNOUNCEMENTS on, never over another one or a crew call.'));
     if (L.appAutoCalls) parts.push(el('div', 'note', 'HARD STOP\'s app is doing AUTO CALLS: the ladder stays off the PA (no doubles).'));
-    else if (!L.announcements && steps.some(s => s.pa)) parts.push(el('div', 'note warn', 'PA steps need ANNOUNCEMENTS on (STATUS -> ANNOUNCEMENTS).'));
+    else if (!L.announcements && steps.some(s => s.pa)) parts.push(el('div', 'note warn', 'PA steps need ANNOUNCEMENTS on (STATUS → ANNOUNCEMENTS).'));
     steps.forEach((s, i) => parts.push(stepRow(s, i)));
     const sa = el('div', 'sfc-line');
     sa.append(btn('+ ADD A STEP', 'mini', () => {

@@ -61,7 +61,7 @@ const NightShape = (() => {
     if (st && st.goodnight) return { head: 'GOODNIGHT', sub: 'END OF NIGHT IS UP' + (st.goodnight.by ? ' · ' + st.goodnight.by : ''), kind: 'card' };
     switch (ph) {
       case 'PRE-DOORS': return { head: 'PRE-DOORS', sub: ends ? 'DOORS ' + hm(ends) + ' · IN ' + left(ends - nowMs) : '', kind: 'ready' };
-      case 'DOORS': return { head: 'DOORS OPEN', sub: st.dj && st.dj !== 'SOUNDCHECK' ? 'ON THE DECKS ' + st.dj : 'NOBODY ON THE DECKS YET', kind: 'none' };
+      case 'DOORS': return { head: 'DOORS OPEN', sub: (typeof DjNames !== 'undefined' ? DjNames.isPerson(st.dj) : st.dj && st.dj !== 'SOUNDCHECK') ? 'ON THE DECKS ' + st.dj : 'NOBODY ON THE DECKS YET', kind: 'none' };
       case 'LAST HOUR': case 'LAST 15':
         return { head: ph, sub: st.musicOffAt ? 'MUSIC OFF ' + hm(st.musicOffAt) + ' · ' + left(st.musicOffAt - nowMs) + ' LEFT' : '', kind: 'cue' };
       case 'MUSIC OFF': return { head: 'MUSIC OFF', sub: st.musicOffAt ? hm(st.musicOffAt) : '', kind: 'off' };

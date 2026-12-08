@@ -156,7 +156,7 @@ const StageClockView = (() => {
     if (f.hold && f.state !== 'DONE') { v.pause = f.hold.weather ? 'A SHORT PAUSE FOR THE WEATHER' : 'A SHORT PAUSE'; if (f.state === 'BEFORE' || f.state === 'CHANGEOVER') v.sub = ''; }
     return v;
   }
-  /** #128 the R key: 0 -> 90 -> 180 -> 270 -> 0. */
+  /** #128 the R key: 0 → 90 → 180 → 270 → 0. */
   function nextRotation(r) { const n = Number(r) || 0; return n >= 270 ? 0 : n + 90; }
   /** Font size for the big digits: as big as the screen allows for this many characters (mono: ~0.6 em each). */
   function bigSize(text, vw, vh) { return Math.floor(Math.min(vh * 0.36, (vw * 0.94) / (Math.max(4, text.length) * 0.61))); }

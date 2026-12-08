@@ -61,10 +61,10 @@
 <dt>NO LINK LIGHT</dt><dd>Nothing at the other end of the cable is answering: the cable, or the router or switch port it goes to. Reseat it at GHOST LINK, try another cord, another port, or a player's LINK port. The light on the box's port should blink. Two cords into the same port and still nothing? It's that port: try another one.</dd>
 <dt>LINK, NO DJ GEAR</dt><dd>The cable works but it goes to something that isn't the DJ network (the venue's own router, a switch the players aren't on). Use the router or switch the players use, or a player's LINK port. Players in LINK mode, not USB to a laptop.</dd>
 <dt>DJ GEAR SEEN, NOT JOINED</dt><dd>The players are there; GHOST LINK hasn't joined yet (another device used its number, or it's still trying). It sorts itself out; <b class="ui">STATUS</b> &rarr; <b class="ui">REJOIN</b> if it stays.</dd>
-<dt>JOINED, NO TRACK DETAILS</dt><dd>Joined, but a player hasn't sent the track yet. Tap <b class="ui">RELOAD</b> on the deck; check the player has its USB or SD in.</dd>
+<dt>JOINED, NO TRACK DETAILS</dt><dd>Joined, but a player hasn't sent the track yet. Tap <b class="ui">RELOAD</b> on the deck; check the player has its USB or SD in. A player with nothing loaded just reads <b class="ui">EMPTY</b>: that is not a problem.</dd>
 </dl>
 <p><b>Four players and a router:</b> with four players, every port on a small DJ router can be taken. GHOST LINK needs its own free port on that router or switch, or a player's LINK port. If there's no free port, a small switch on the router's last port gives you more.</p>
-<p>With no DJ Link at all, the night still runs on the sound card: <a href="how-to/laptop-djs.html">a night by ear</a>.</p>
+<p>With no DJ Link at all, or with nothing loaded on the players, the night still runs on the sound card and reads <b class="ui">BY EAR TONIGHT</b>: <a href="how-to/laptop-djs.html#night-by-ear">a night by ear</a>.</p>
 
 <h2 id="only-bpm-no-titles">ONLY BPM, NO TITLES</h2>
 <p>LISTEN ONLY is on, or the box stepped aside for another device (the ghost goes amber, <i>BACKED OFF</i>). It rejoins by itself in about 30 seconds. If not: <b class="ui">STATUS</b> &rarr; <b class="ui">REJOIN</b>.</p>
@@ -85,9 +85,12 @@
 <ul>
 <li>The phone must be on the same Wi-Fi as the box. Look at the green light: solid = the box is on a Wi-Fi it knows; slow blink = it is the <b>GHOST LINK</b> Wi-Fi, so join that (password on the sticker); fast blink = no Wi-Fi yet, wait 90 seconds.</li>
 <li>On the GHOST LINK Wi-Fi, open <b>10.42.0.1</b>. The phone may say there's no internet: stay connected anyway.</li>
-<li>On the venue Wi-Fi: <b>gl.cold.fyi</b> finds the box. If <b>ghostlink.local</b> doesn't open, use the number address (tap <b class="ui">GHOST LINK</b> at the top on a phone that's in).</li>
+<li>On the venue Wi-Fi: <b>gl.cold.fyi</b> finds the box. If it can't tell you're on the same Wi-Fi, it shows where the box was last seen and how long ago, with a button to open that address. <b>gl.cold.fyi/</b> plus the box's name does the same from any phone.</li>
+<li>If <b>ghostlink.local</b> doesn't open, use the number address (tap <b class="ui">GHOST LINK</b> at the top on a phone that's in).</li>
 <li>Some guest Wi-Fi keeps devices apart, so phones never see the box. Use the GHOST LINK Wi-Fi there.</li>
-<li>The page lost the box: it reconnects by itself, and says which kind. <i>This phone is offline</i>: turn its Wi-Fi back on. <i>GHOST LINK is restarting</i>: back in about 20 seconds. <i>The box isn't answering</i>: check the phone didn't hop to another Wi-Fi, and that the box has power.</li>
+<li>The page lost the box: it reconnects by itself, and one line at the top says which kind and for how long. Tap the line for more. <i>This phone is offline</i>: turn its Wi-Fi back on. <i>GHOST LINK is restarting</i>: back in about 20 seconds. <i>The box isn't answering</i>: check the phone didn't hop to another Wi-Fi, and that the box has power.</li>
+<li>The page says <i>Connecting to the box...</i> or <i>Loading the page...</i>: the Wi-Fi is slow or part of the page didn't arrive. Leave it open. It asks again by itself and carries on when the box answers.</li>
+<li>A button says <i>Couldn't reach the box, so nothing changed</i>: the page isn't connected right now. Wait for the line at the top to go, then tap again.</li>
 </ul>
 
 <h2 id="hard-stop-doesnt-see-the-box">HARD STOP DOESN'T SEE THE BOX</h2>

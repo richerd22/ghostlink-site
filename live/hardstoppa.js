@@ -1,5 +1,5 @@
 'use strict';
-// THE PA for HARD STOP (STATUS -> ANNOUNCEMENTS -> HARD STOP, DECISIONS #101). Two owner switches, both off until the
+// THE PA for HARD STOP (STATUS → ANNOUNCEMENTS → HARD STOP, DECISIONS #101). Two owner switches, both off until the
 // owner turns them on, each with one confirm that says what HARD STOP could play:
 // - AUTO CALLS: at HARD STOP's 10 MIN / 5 MIN / MUSIC OFF (and LAST CALL when HARD STOP sends one) the box plays the
 //   card picked for it, once a night, only while the HARD STOP app's own AUTO CALLS is on too.

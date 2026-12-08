@@ -3,7 +3,7 @@
 // Serato / rekordbox on a laptop / Traktor). When no DJ Link deck plays and SOUND IN hears a beat, the box works out
 // the BPM, the beat and the big moments (BREAKDOWN / BUILD / THE DROP) from the sound alone: status.ear.
 // - DECKS and NOW: one card, "BY EAR · ~124 BPM", never dressed as a deck (no title, art, key, waveform).
-// - NETWORK -> SOUND IN: the owner switch LISTEN FOR BPM WHEN NO DECKS (laptop DJs), on unless turned off.
+// - NETWORK → SOUND IN: the owner switch LISTEN FOR BPM WHEN NO DECKS (laptop DJs), on unless turned off.
 // A DJ Link deck playing always wins: the card goes the moment one plays. Text nodes only.
 const Ear = (() => {
   const css = document.createElement('style');
@@ -51,7 +51,10 @@ const Ear = (() => {
     c.hidden = !e;
     if (!e) return;
     const p = c._;
-    set(p.bpm, e.steady && !(typeof glBpmDp === 'function' && glBpmDp() === 0) ? e.bpm.toFixed(1) : '~' + Math.round(e.bpm)); // #160: one decimal once the readings agree (136.9, like ShowKontrol)
+    // #160: one decimal once the readings agree (136.9, like ShowKontrol). #179: "~" while the box is not sure yet (sure
+    // under 80 of 100); sure but not settled to a decimal = the whole number, plain.
+    const unsure = typeof e.sure === 'number' ? e.sure < 80 : !e.steady;
+    set(p.bpm, unsure ? '~' + Math.round(e.bpm) : e.steady && !(typeof glBpmDp === 'function' && glBpmDp() === 0) ? e.bpm.toFixed(1) : String(Math.round(e.bpm)));
     set(p.lbl, 'BPM BY EAR' + (e.conf < 0.3 ? ' · NOT SURE' : ''));
     set(p.sec, e.section === 'GROOVE' ? 'NO DJ LINK DECK PLAYING' : e.section === 'DROP' ? 'THE DROP' : e.section);
     p.sec.classList.toggle('drop', e.section === 'DROP');
@@ -71,12 +74,12 @@ const Ear = (() => {
     paint(nowCard, e);
     // NOW's "Nothing playing yet" would contradict the card: hide it while the ear hears a beat
     const nothing = nowBody && nowBody.querySelector(':scope > .empty-note');
-    const byEar = !!(S.status && S.status.byEar && S.status.byEar.minutes && !S.demo); // #160: TONIGHT BY EAR is up: not "nothing playing"
+    const byEar = !!(S.status && S.status.byEar && S.status.byEar.minutes && !S.demo); // #160: BY EAR TONIGHT is up: not "nothing playing"
     if (nothing && nothing.hidden !== (!!e || byEar)) nothing.hidden = !!e || byEar;
   }
   requestAnimationFrame(frame);
 
-  // ---------- the owner switch (NETWORK -> SOUND IN) ----------
+  // ---------- the owner switch (NETWORK → SOUND IN) ----------
   const sound = document.getElementById('sound');
   const box = el('div', 'row local-only'); box.id = 'earSwitchBox';
   const sw = el('button', null, ''); sw.type = 'button'; sw.id = 'earSwitch';

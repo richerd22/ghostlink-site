@@ -1,5 +1,5 @@
 'use strict';
-// UPDATES (STATUS -> THE BOX, DECISIONS #66, #138). One plain card: UP TO DATE, or NEW: <what's new> with
+// UPDATES (STATUS → UPDATES, DECISIONS #66, #138). One plain card: UP TO DATE, or NEW: <what's new> with
 // UPDATE TONIGHT AFTER MUSIC OFF (or UPDATE OVERNIGHT with no night planned) and UPDATE NOW (hold; only when nothing
 // stops it: no music, no recording, not within 3 hours of tonight's start until MUSIC OFF / GOODNIGHT). The rest sits
 // under MORE: what's new in plain words, AUTO-UPDATE (OFF / QUIET HOURS ONLY), CHECK, INSTALL FROM FILE (the venue
@@ -26,7 +26,7 @@ const Updates = (() => {
           <div class="upd-auto"><small>AUTO-UPDATE</small><button type="button" data-auto="off">OFF</button><button type="button" data-auto="quiet">QUIET HOURS ONLY</button></div>
           <div class="note" id="updAutoNote"></div>
           <div class="buttons">
-            <button type="button" id="updCheck">CHECK</button>
+            <button type="button" id="updCheck" title="Asks online for a newer GHOST LINK: the box needs internet. INSTALL FROM FILE works without.">CHECK<small class="net"> (needs internet)</small></button>
             <label class="btn" id="updFileBtn">INSTALL FROM FILE<input type="file" id="updFile" accept=".glu,application/zip,application/octet-stream" hidden></label>
             <button type="button" id="updBack" class="hold" hidden>GO BACK TO PREVIOUS</button>
             <button type="button" id="updCancel" hidden>REMOVE THE WAITING FILE</button>

@@ -1,6 +1,6 @@
 'use strict';
 /*
- * GET READY TO SELL (DECISIONS #112): STATUS -> THE BOX, owner only. A sheet that says in plain words what goes and
+ * GET READY TO SELL (DECISIONS #112): STATUS → MORE → HAND OVER, owner only. A sheet that says in plain words what goes and
  * what stays, KEEP / ERASE THE NIGHTS (ERASE picked), DOWNLOAD A BACKUP FIRST, then a last step: the owner's password
  * and the unit's name typed (or the button held 3 s). The box tells the accounts relay to let go of it, wipes and
  * restarts as a new box. Own file; uses app.js globals ($, post, unlocked, needUnlock). Text nodes only.
@@ -20,7 +20,7 @@ const Sell = (() => {
     'The paired phones, the HARD STOP link (the crew room\'s keys and its internet room invite) and the hub key.',
     'Planned nights, SHOW CONTROL, OSC, rooms, DECK CONTROLS settings, sounds you added, play counts, the wantlist, your own night presets and every other setting.',
     'LIGHTS, VISUALS LINK, API KEYS, sheet links, the crew room\'s keys, WEATHER\'s place, the CURFEW LADDER, DOOR COUNT, ASK THE DJ, HIDE IDS, SET NOTES, the stream clock, RUNNING LATE and what kind of nights you do. The next owner gets the first-run walk.',
-    'WATCH FROM HOME\'s GitHub token.',
+    'WATCH FROM HOME\'s short-link key.',
     'The black box\'s lines: one line says when it was reset.',
   ];
   const STAYS = ['GHOST LINK itself and its updates.', 'The stock sound packs.', 'The DJ cable connection.'];

@@ -1,6 +1,6 @@
 'use strict';
 /*
- * OWNERSHIP (DECISIONS #151): STATUS -> THE BOX -> YOUR ACCOUNT, owner only, and the one optional card FIRST RUN ends
+ * OWNERSHIP (DECISIONS #151): STATUS → YOUR ACCOUNT, owner only, and the one optional card FIRST RUN ends
  * with: KEEP IT IN YOUR ACCOUNT? (KEEP IT / NOT NOW). The account is optional: nothing on the box needs it, nothing is
  * gated, NOT NOW is never asked again.
  *  - Not claimed: KEEP IT shows the code and a QR to <site>/claim/#CODE (the code in the #fragment only).
@@ -117,10 +117,10 @@ const Owner = (() => {
     });
     r.append(notNow, keepIt);
     box.append(r);
-    box.append(el('p', 'fr-foot', 'NOT NOW is the end of it: no reminder. Later, if you want: STATUS -> YOUR ACCOUNT.'));
+    box.append(el('p', 'fr-foot', 'NOT NOW is the end of it: no reminder. Later, if you want: STATUS → YOUR ACCOUNT.'));
   }
 
-  // ---------- STATUS -> YOUR ACCOUNT ----------
+  // ---------- STATUS → YOUR ACCOUNT ----------
   async function mount(fresh) {
     const host = $('ownerBox');
     if (!host) return;

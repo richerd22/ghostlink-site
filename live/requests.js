@@ -2,11 +2,11 @@
 // #122 ASK THE DJ, the DJ's side. Own file; uses app.js globals (S, post, unlocked, needUnlock).
 // Text nodes only: every title, artist, name and note came from a guest's phone.
 //
-// - One small badge in the header, "ASKS 3", only while requests are open tonight. Never a pop-up, never a sound:
+// - One small badge in the header, "REQUESTS 3", only while requests are open tonight. Never a pop-up, never a sound:
 //   the list opens only when the badge is tapped.
 // - REQUESTS: sorted by votes, each with PLAYING IT / MAYBE LATER / NOPE (tap the lit one again = back to open).
 //   NOPE is quiet: the guest sees "THE DJ SAW IT". A played ask is marked by itself. PAUSE REQUESTS, CLEAR.
-// - STATUS -> ASK THE DJ: the switch for tonight, the options, the guest page's QR, the phone-data link.
+// - STATUS → ASK THE DJ: the switch for tonight, the options, the guest page's QR, the phone-data link.
 (() => {
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -92,7 +92,7 @@
     const asks = data.asks || [];
     const open = asks.filter(a => a.state === 'OPEN').length;
     title.textContent = 'REQUESTS · ' + open + ' OPEN' + (s && s.paused ? ' · PAUSED' : '');
-    if (!asks.length) { list.replaceChildren(el('div', 'rq-empty', s && s.on ? 'No asks yet. The guest page and its QR are in STATUS -> ASK THE DJ.' : 'ASK THE DJ is off tonight (STATUS -> ASK THE DJ).')); return; }
+    if (!asks.length) { list.replaceChildren(el('div', 'rq-empty', s && s.on ? 'No asks yet. The guest page and its QR are in STATUS → ASK THE DJ.' : 'ASK THE DJ is off tonight (STATUS → ASK THE DJ).')); return; }
     list.replaceChildren(...asks.map(a => {
       const d = el('div', 'rq-row st-' + a.state.toLowerCase());
       d.append(el('span', 'v', String(a.votes)));
@@ -117,7 +117,7 @@
     const s = rq();
     const on = !!(s && s.on);
     const n = s ? s.open : 0;
-    const txt = !on ? '' : s.paused ? 'ASKS ' + n + ' · PAUSED' : 'ASKS ' + n;
+    const txt = !on ? '' : s.paused ? 'REQUESTS ' + n + ' · PAUSED' : 'REQUESTS ' + n; // #174: one name (BOOTH ASKS is the other thing)
     if (badge.textContent !== txt) badge.textContent = txt;
     badge.hidden = !on && panel.hidden;
     badge.classList.toggle('some', on && n > 0);
@@ -127,7 +127,7 @@
   }
   setInterval(tick, 1000);
 
-  // ---------- STATUS -> ASK THE DJ ----------
+  // ---------- STATUS → ASK THE DJ ----------
   const box = $('rqSettings');
   let where = null, whereAt = 0, settingsKey = '';
   async function loadWhere() {

@@ -2,12 +2,12 @@
 // WANTLIST (DECISIONS #92). Richard, Nov 20: "All the time I hear ids in these sets I'm like yooo I need this ... Quick
 // button ... to add to a Wantlist ... grabs all da info for ya to make looking for it super ez. Ofc has to be optional
 // ... some ppl are weird with their usbs and territorial".
-// - Off until the owner turns it on (STATUS -> TONIGHT -> WANTLIST, or the ⚙ on NOW / DECKS). The only thing on the box
+// - Off until the owner turns it on (STATUS → WANTLIST, or the ⚙ on NOW / DECKS). The only thing on the box
 //   is that switch (/api/wantlist).
 // - While on: + WANT on NOW, on each deck tile, and on the DECKS bar in STACKED / WAVES (the deck that's out loud).
 //   One tap saves artist, the full title (remix and all), label, key, BPM, genre, when, where, who was on.
 // - The list lives in this phone's browser only (localStorage). Nothing is sent to the box or the DJ.
-// - PLAYED -> WANTLIST: COPY, SHARE, and per track search links (Beatport, Bandcamp, Discogs, YouTube, SoundCloud):
+// - PLAYED → WANTLIST: COPY, SHARE, and per track search links (Beatport, Bandcamp, Discogs, YouTube, SoundCloud):
 //   each opens that site's own search page with the words filled in, in a new tab. No accounts, nothing fetched here.
 // Network text (titles, names) only ever goes into the page as text.
 const Wantlist = (() => {
@@ -56,7 +56,7 @@ const Wantlist = (() => {
       ...list.map(w => (w.artist ? w.artist + ' - ' : '') + w.title + (facts(w) ? '\n  ' + facts(w) : '') + '\n  ' + heard(w))].join('\n');
   }
 
-  // ---------- PLAYED -> WANTLIST ----------
+  // ---------- PLAYED → WANTLIST ----------
   const box = $('go-played-wantlist'); // #152: its own id (STATUS's WANTLIST fold is #go-wantlist)
   function render() {
     if (!box) return;
@@ -104,7 +104,7 @@ const Wantlist = (() => {
     $('wantClear').addEventListener('click', () => { if (confirm('Clear your WANTLIST on this phone?')) { list = []; save(); render(); } });
   }
 
-  // ---------- the owner switch (STATUS -> TONIGHT -> WANTLIST; the ⚙ panels mirror it) ----------
+  // ---------- the owner switch (STATUS → WANTLIST; the ⚙ panels mirror it) ----------
   const sw = $('wantSwitch');
   if (sw) sw.addEventListener('click', async () => {
     const want = !on();
