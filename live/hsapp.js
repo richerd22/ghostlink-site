@@ -7,7 +7,7 @@
 //  - the owner's switch (ALL SETTINGS → USE IN THE HARD STOP APP, on by default) and this phone hasn't closed it
 //    (× = never again on this phone, localStorage);
 //  - a page the HARD STOP app covers with the plug: NOW and DECKS (hardstop://ghostlink), PLAYED (hardstop://night).
-//    Never on STATUS (the password, owner settings, Wi-Fi), NETWORK or HELP.
+//    Never on STATUS (the password, owner settings, Wi-Fi), GEAR or HELP.
 // A plain link, never a redirect or a timer: without the app (or before HARD STOP 1.2.2) the tap does nothing and
 // the dashboard keeps working. hardstop:// is the app's own scheme (no universal links): ghostlink, panels,
 // start-night, tonight, night, booth, booth-screen, music-off.

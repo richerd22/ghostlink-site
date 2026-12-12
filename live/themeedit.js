@@ -28,7 +28,7 @@
   async function whoAmI() { try { const a = await (await fetch('/api/auth', { cache: 'no-store' })).json(); owner = !!(a && a.unlocked && a.owner !== false && !a.crew); } catch (e) { owner = false; } }
 
   // ---------- the cards ----------
-  const grid = mk('div', 'th-grid'), ownGrid = mk('div', 'th-grid'), boxRow = mk('div', 'th-row'), accRow = mk('div', 'th-row'), liveRow = mk('div', 'th-row th-live');
+  const grid = mk('div', 'th-grid'), ownGrid = mk('div', 'th-grid'), boxRow = mk('div', 'th-row'), accRow = mk('div', 'th-row'), liveRow = mk('div', 'th-live');
   function card(id, name, sayText, colors, on) {
     const b = mk('button', 'th-card' + (on ? ' on' : '')); b.type = 'button'; b.dataset.themePick = id;
     const sw = mk('i'); sw.style.background = colors.bg; sw.style.setProperty('--sw-fg', colors.fg); sw.style.setProperty('--sw-accent', colors.accent === colors.fg ? colors.grey : colors.accent);
@@ -56,18 +56,7 @@
       tell(x.ok ? 'Every phone that has not picked its own now opens in this theme.' : 'Not saved: ' + why(x.r, x.j), !x.ok);
       if (x.ok) Themes.refresh(true).then(render);
     }));
-    // LIVE GRADIENT's strength (#185): only while that theme is on; this phone only
-    liveRow.textContent = '';
-    liveRow.hidden = !(cur.key === 'live' && Themes.pickLive);
-    if (!liveRow.hidden) {
-      const lv = Themes.live(), linked = /[?&]live=/.test(location.search);
-      liveRow.append(mk('label', '', 'HOW STRONG'));
-      for (const [id, name] of [['soft', 'SOFT'], ['medium', 'MEDIUM'], ['bold', 'BOLD']]) {
-        const b = btn(name, () => { Themes.pickLive(id); tell(linked ? 'This window\'s link sets the strength. Your pick is kept for later.' : id === 'soft' ? 'SOFT: the quiet one.' : id === 'medium' ? 'MEDIUM: more colour, still dark.' : 'BOLD: as much colour as stays readable.'); render(); });
-        b.classList.toggle('on', lv === id); b.setAttribute('aria-pressed', lv === id ? 'true' : 'false'); b.dataset.liveSet = id;
-        liveRow.append(b);
-      }
-    }
+    renderLive(cur);
     // the accent alone
     accRow.textContent = '';
     const acc = (() => { try { return localStorage.getItem('accent'); } catch (e) { return null; } })();
@@ -80,6 +69,88 @@
     accRow.append(mk('label', '', 'ACCENT ALONE'), inp);
     if (acc) accRow.append(btn('NO ACCENT', () => { Themes.pickAccent(null); tell(''); render(); }));
     document.querySelectorAll('[data-theme-set]').forEach(b => b.classList.toggle('on', cur.key === b.dataset.themeSet));
+  }
+  /*
+   * LIVE GRADIENT's settings (#185, #190): only while that theme is on. HOW STRONG (a slider from OFF to BOLD, the
+   * four marked stops as buttons too), HOW FAST, COLOURS (the music, the accent, or two or three of your own: the
+   * same colour picker as MAKE YOUR OWN). Saved on this phone; the owner can SET FOR THE BOX. Whatever is picked,
+   * livegradient.js keeps the #185 limits: a setting chooses inside them.
+   */
+  const STOP_WORDS = [[0, 'OFF'], [40, 'SOFT'], [70, 'MEDIUM'], [100, 'BOLD']];
+  const nameOf = n => { const w = STOP_WORDS.find(s => s[0] === n); return w ? w[1] : String(n); };
+  function liveNow() {
+    const o = Themes.liveSettings && Themes.liveSettings();
+    return o || Object.assign({}, Themes.LIVE_DEFAULT, { colors: [], from: 'default' });
+  }
+  function setLive(change, line) {
+    const o = Object.assign(liveNow(), change);
+    if (o.mode === 'own' && !(o.colors && o.colors.length >= 2)) o.colors = ['#ff3366', '#3366ff'];
+    if (o.mode !== 'own') o.colors = [];
+    if (!Themes.pickLive(o)) { tell('That setting does not read. Nothing changed.', true); return; }
+    const linked = /[?&]live=/.test(location.search);
+    tell(linked ? 'This window\'s link sets the gradient. Your pick is kept for later.' : line || '');
+  }
+  function renderLive(cur) {
+    liveRow.textContent = '';
+    liveRow.hidden = !(cur.key === 'live' && Themes.pickLive && Themes.liveSettings);
+    if (liveRow.hidden) return;
+    const o = liveNow();
+    // HOW STRONG
+    const r1 = mk('div', 'th-row'), val = mk('b', 'th-live-n', nameOf(o.n));
+    const sl = mk('input'); sl.type = 'range'; sl.min = '0'; sl.max = '100'; sl.step = '5'; sl.value = String(o.n);
+    sl.setAttribute('aria-label', 'How strong: off to bold'); sl.dataset.liveN = '1';
+    sl.addEventListener('input', () => { val.textContent = nameOf(+sl.value); setLive({ n: +sl.value }); });
+    sl.addEventListener('change', () => render());
+    r1.append(mk('label', '', 'HOW STRONG'), sl, val);
+    const r1b = mk('div', 'th-row th-stops');
+    for (const [n, w] of STOP_WORDS) {
+      const b = btn(w, () => { setLive({ n }, n === 0 ? 'OFF: plain black, the second text stays bright.' : n === 40 ? 'SOFT: the quiet one.' : n === 70 ? 'MEDIUM: more colour, still dark.' : 'BOLD: as much colour as stays readable.'); render(); });
+      b.classList.toggle('on', o.n === n); b.setAttribute('aria-pressed', o.n === n ? 'true' : 'false'); b.dataset.liveSet = w.toLowerCase();
+      r1b.append(b);
+    }
+    // HOW FAST
+    const r2 = mk('div', 'th-row');
+    r2.append(mk('label', '', 'HOW FAST'));
+    for (const [id, w, line] of [['slow', 'SLOW', 'SLOW: half the music\'s pace.'], ['normal', 'NORMAL', 'NORMAL: one turn every 8 bars.'], ['lively', 'LIVELY', 'LIVELY: a bit quicker, never fast.']]) {
+      const b = btn(w, () => { setLive({ speed: id }, line); render(); });
+      b.classList.toggle('on', o.speed === id); b.setAttribute('aria-pressed', o.speed === id ? 'true' : 'false'); b.dataset.liveSpeed = id;
+      r2.append(b);
+    }
+    // COLOURS
+    const r3 = mk('div', 'th-row');
+    r3.append(mk('label', '', 'COLOURS'));
+    for (const [id, w, line] of [['music', 'THE MUSIC', 'THE MUSIC: the playing track\'s own colours and key.'], ['accent', 'THE ACCENT', 'THE ACCENT: your accent (or tonight\'s venue colour) in a few shades. No accent: the house blues.'], ['own', 'MY OWN', 'MY OWN: pick two or three. Any colour works: the box keeps it dark enough to read.']]) {
+      const b = btn(w, () => { setLive({ mode: id }, line); render(); });
+      b.classList.toggle('on', o.mode === id); b.setAttribute('aria-pressed', o.mode === id ? 'true' : 'false'); b.dataset.liveMode = id;
+      r3.append(b);
+    }
+    liveRow.append(r1, r1b, r2, r3);
+    if (o.mode === 'own') {
+      const r4 = mk('div', 'th-row th-colors');
+      const cs = o.colors.slice(0, 3);
+      const third = mk('input'); third.type = 'checkbox'; third.checked = cs.length > 2; third.setAttribute('aria-label', 'A third colour');
+      const pickers = [0, 1, 2].map(i => {
+        const inp = mk('input'); inp.type = 'color'; inp.value = cs[i] || '#33ffaa'; inp.setAttribute('aria-label', 'Gradient colour ' + (i + 1));
+        inp.addEventListener('input', () => setLive({ mode: 'own', colors: pickers.slice(0, third.checked ? 3 : 2).map(p => p.value.toLowerCase()) }));
+        return inp;
+      });
+      third.addEventListener('change', () => { setLive({ mode: 'own', colors: pickers.slice(0, third.checked ? 3 : 2).map(p => p.value.toLowerCase()) }); render(); });
+      const l3 = mk('label'); l3.append(third, document.createTextNode('A THIRD'));
+      pickers[2].hidden = !third.checked;
+      r4.append(pickers[0], pickers[1], l3, pickers[2]);
+      liveRow.append(r4);
+    }
+    // whose settings, and the box's default
+    const r5 = mk('div', 'th-row');
+    const from = { link: 'Gradient: this window\'s link.', phone: 'Gradient: this phone\'s.', box: 'Gradient: the box\'s.', default: '' }[o.from] || '';
+    if (from) r5.append(mk('label', '', from));
+    if (Themes.liveMine && Themes.liveMine()) r5.append(btn('USE THE BOX\'S', () => { Themes.pickLive(null); tell('The gradient follows the box again.'); render(); }));
+    if (owner) r5.append(btn('SET FOR THE BOX', async () => {
+      const x = await send('POST', '/api/look/default', { live: Themes.liveText(liveNow()) });
+      tell(x.ok ? 'Every phone that has not set its own gradient now opens with this one.' : 'Not saved: ' + why(x.r, x.j), !x.ok);
+      if (x.ok) Themes.refresh(true).then(render);
+    }));
+    if (r5.children.length) liveRow.append(r5);
   }
   function extra(t, where, on) {
     const b = card(t.id, t.name, where, t.colors, on);

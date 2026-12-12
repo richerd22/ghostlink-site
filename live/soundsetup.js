@@ -8,7 +8,7 @@
  *  - The guide, 4 steps that follow what the box sees live: 1 WHICH PLUG (the mixer on the DJ network picks the model),
  *    2 PLAY SOMETHING (meter + a tick + too quiet / too loud / one side), 3 TEST (10 s, played back here; in the box's
  *    memory only), 4 DONE (ask the DJ before recording a set). Skip any step; DONE at the top ends it at once.
- *  - Always reachable: NETWORK → SOUND IN → SET UP GUIDE.
+ *  - Always reachable: GEAR → SOUND IN → SET UP GUIDE.
  * Own file: if anything here throws, the rest of the dashboard carries on. Uses app.js globals ($, S, post,
  * unlocked, needUnlock, curView, pending) and sound.js (Sound.levels). Text from the network goes in as text only.
  */
@@ -44,7 +44,7 @@ const SoundSetup = (() => {
   const lineX = el('button', 'mini ssu-x', '×');
   lineX.type = 'button';
   lineX.setAttribute('aria-label', 'Hide this for good');
-  lineX.title = 'Hide for good (NETWORK > SOUND IN > SET UP GUIDE brings it back)';
+  lineX.title = 'Hide for good (GEAR > SOUND IN > SET UP GUIDE brings it back)';
   line.append(lineGo, lineX);
   ($('curfewBar') || $('alert')).insertAdjacentElement('afterend', line);
   lineGo.addEventListener('click', () => open(1));
@@ -309,9 +309,9 @@ const SoundSetup = (() => {
 
   function step4() {
     inner.append(el('h3', 'ssu-h', '4 · DONE'));
-    inner.append(p('SOUND IN is set up. The meter lives in NETWORK > SOUND IN, and the box warns on SILENCE by itself.'));
+    inner.append(p('SOUND IN is set up. The meter lives in GEAR > SOUND IN, and the box warns on SILENCE by itself.'));
     inner.append(p('Recording a set: ask the DJ first. Nothing records until someone taps ● RECORD <DJ>, it keeps going until someone taps STOP. If the DJ changes it asks NEW FILE or KEEP GOING, it never cuts off.', 'ssu-warn'));
-    inner.append(p('This guide won\'t pop up again. It\'s always under NETWORK > SOUND IN > SET UP GUIDE.', 'ssu-dim'));
+    inner.append(p('This guide won\'t pop up again. It\'s always under GEAR > SOUND IN > SET UP GUIDE.', 'ssu-dim'));
   }
 
   // ---------- the chip (#105) ----------
@@ -381,7 +381,7 @@ const SoundSetup = (() => {
     if (chipKind === 'in') chipT = setTimeout(() => { try { updateChip(); } catch (e) {} }, Math.max(500, chipUntil - Date.now() + 50));
   }
 
-  // SET UP GUIDE button in NETWORK → SOUND IN, always there.
+  // SET UP GUIDE button in GEAR → SOUND IN, always there.
   const again = btn('SET UP GUIDE', () => open(1), 'mini ssu-again local-only');
   if ($('sndNote')) $('sndNote').insertAdjacentElement('afterend', again);
   // #105: recording but the card hears nothing (status.audio.deaf, #103), said on SOUND IN too.

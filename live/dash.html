@@ -130,7 +130,7 @@ window.GLBoot = (function () {
   <nav>
     <a href="#now" data-view="now" title="NOW (key 1)">NOW</a>
     <a href="#decks" data-view="decks" title="DECKS (key 2)">DECKS</a>
-    <a href="#network" data-view="network" title="NETWORK (key 3)">NETWORK</a>
+    <a href="#network" data-view="network" title="GEAR: the DJ network, mixer, sound in, events (key 3)">GEAR</a>
     <a href="#played" data-view="played" title="PLAYED (key 4)">PLAYED</a>
     <a href="#status" data-view="status" title="STATUS (key 5, / to GO TO)">STATUS</a>
     <a href="#help" data-view="help" aria-label="Help" title="HELP (key 6)"><span class="nav-l">HELP</span><span class="nav-s">?</span></a>
@@ -449,15 +449,16 @@ window.GLBoot = (function () {
         <div class="note">PA and TEST: hold 1 s. SFX: hold 1 s, or ARM and tap. EMERGENCY: hold 2 s, then confirm. One at a time. Anyone here can STOP.</div>
       </div>
     </div>
+    <h3 class="group local-only" id="g-crowd">FOR THE CROWD</h3><!-- #191: calm.js puts ASK THE DJ, SONG ID and WANTLIST under it -->
     <h2 class="local-only" data-k="song-id">SONG ID FOR THE CROWD</h2>
     <div class="local-only">
       <div class="buttons"><button type="button" id="songIdBtn">TURN ON</button><a class="btn" href="song.html" target="_blank">OPEN</a></div>
       <div class="note" id="songIdNote">A "what's playing" page and QR for the room. Only if the DJ is OK with IDs going out.</div>
       <img class="share-qr" id="songIdQr" alt="" hidden>
     </div>
-    <h2 data-k="record">RECORD</h2><!-- #174: the recorder lives on NETWORK; this row is the way there from TONIGHT -->
+    <h2 data-k="record">RECORD</h2><!-- #174: the recorder lives on GEAR (was NETWORK, #191); this row is the way there from TONIGHT -->
     <div class="buttons"><a class="btn" href="#network/sound">&#9679; RECORD A SET</a></div>
-    <div class="note">Opens NETWORK &rarr; SOUND IN: the meter, RECORD and tonight's set recordings.</div>
+    <div class="note">Opens GEAR &rarr; SOUND IN: the meter, RECORD and tonight's set recordings.</div>
     <h2 class="local-only" data-k="night-safety">NIGHT SAFETY</h2><!-- #127, safetyctl.js: CURFEW LADDER, HEARING CARD, SHOW STOP's PA line, DOOR COUNT -->
     <div class="local-only" id="safetyCard"></div>
     <div class="local-only" id="weatherCard"></div><!-- #131 WEATHER (weather.js) -->
@@ -653,7 +654,7 @@ window.GLBoot = (function () {
       <dt>USB OUT</dt><dd>The USB or SD card a playing track comes from is being pulled. The track keeps going; plug it back before loading the next one.</dd>
       <dt>Anything weird</dt><dd>STATUS &rarr; CONTROLS &rarr; LISTEN ONLY. The box goes quiet on the DJ network. Last resort: pull the power; nothing breaks.</dd>
     </dl>
-    <p class="note">Every change and problem is in NETWORK &rarr; EVENTS and in STATUS &rarr; BACKUP &rarr; LOGS.</p>
+    <p class="note">Every change and problem is in GEAR &rarr; EVENTS and in STATUS &rarr; BACKUP &rarr; LOGS.</p>
 
     <h2>AT THE BOOTH</h2>
     <ol class="steps">
@@ -688,11 +689,11 @@ window.GLBoot = (function () {
       <dt>STATUS, top</dt><dd>READY FOR TONIGHT (the one thing to fix first, then anything worth a look), GO TO (type wifi, record, venue... and it opens there), BOOTH CHECK, warnings, the lock.</dd>
       <dt>STATUS: TONIGHT</dt><dd>NIGHTS (plan a lineup, set notes after a name, SET TIMES FROM A SHEET), NIGHT SAFETY (SHOW STOP, HOLD, CURFEW LADDER, DOOR COUNT, WEATHER), RECORD (jumps to the recorder).</dd>
       <dt>STATUS: THIS VENUE</dt><dd>VENUE (+ MUSIC AT THIS VENUE), WI-FI.</dd>
-      <dt>STATUS: WHO SEES WHAT</dt><dd>SCREENS (TV mode, stream overlay, crew screen, stage clock, next up, song page, sticker), SHARE, WATCH FROM HOME, ASK THE DJ, SONG ID FOR THE CROWD, WANTLIST.</dd>
-      <dt>STATUS: THE BOX</dt><dd>CONTROLS (rejoin, listen only, restart, shut down), BOX DETAILS, UPDATES (check, install, from a file, go back), BACKUP (+ black box, logs), TOOLS (demo, tour, arcade, test run), SET UP THIS BOX, YOUR ACCOUNT, NIGHT DATA (what the box keeps from each night; KEEP ON THE BOX or SHARE NUMBERS WITH THE TEAM).</dd>
+      <dt>STATUS: WHO SEES WHAT</dt><dd>SCREENS (TV mode, stream overlay, crew screen, stage clock, next up, song page, sticker), SHARE, WATCH FROM HOME. FOR THE CROWD: ASK THE DJ, SONG ID FOR THE CROWD, WANTLIST.</dd>
+      <dt>STATUS: THE BOX</dt><dd>CONTROLS (rejoin, listen only, restart, shut down), BOX DETAILS, UPDATES (check, install, from a file, go back), BACKUP (+ black box, logs), TOOLS (demo, tour, arcade, test run), SET UP THIS BOX. Under MORE: YOUR ACCOUNT, NIGHT DATA (what the box keeps from each night; KEEP ON THE BOX or SHARE NUMBERS WITH THE TEAM).</dd>
       <dt>How places are written</dt><dd>STATUS &rarr; WI-FI means: the STATUS tab, then the WI-FI section. The group names (TONIGHT, THE BOX...) are only headings. A section inside the MORE fold is written STATUS &rarr; MORE &rarr; ROOMS.</dd>
       <dt>STATUS &rarr; MORE</dt><dd>Folded until you open it (GO TO finds everything in it): LIGHTS, LIGHTS LISTEN, SHOW CONTROL (Link, MIDI clock, Resolume, grandMA3, QLab, VISUALS LINK), OSC OUT, DECK CONTROLS (stop all, AUTO-STOP at music off), ANNOUNCEMENTS, API KEYS, HARD STOP HUB (once HARD STOP has been seen), ROOMS, HAND OVER. Its line says which are ON.</dd>
-      <dt>NETWORK</dt><dd>Devices, MIXER (USB MIDI), SOUND IN + SET RECORDINGS, EVENTS.</dd>
+      <dt>GEAR</dt><dd>Devices, MIXER (USB MIDI), SOUND IN + SET RECORDINGS, EVENTS.</dd>
       <dt>Keys (laptop)</dt><dd>1-6 or &larr; &rarr; switch tabs (on a phone: swipe the page sideways), / opens GO TO, Esc closes it, R = READY FOR TONIGHT, P = plan tonight. The page opens on the tab you used last.</dd>
       <dt>Links</dt><dd>Add a place to the address to open it: #status/venue, #status/wifi, #network/sound, #now/vj.</dd>
     </dl>
@@ -701,7 +702,7 @@ window.GLBoot = (function () {
     <dl class="facts">
       <dt>NOW</dt><dd>One big readout of what's on air. Pick who you are: DJ (set time left, next DJ, the other deck), PHOTO (big drop countdown), VJ and LIGHTS (section, next, bars to the drop, show control), SOUND (sound-in level, room dB), TECH (box health), MANAGER (the night in numbers, lineup), HOST (who's on next, music off). EDIT to show or hide anything. Saved on this phone. Share a role: add <code>?role=photo</code> to the address. ALL DECKS shows every deck on one screen.</dd>
       <dt>DECKS</dt><dd>Every player: track, art, BPM, pitch, time left, key, waveform, song sections (intro, up, chorus, down...) when rekordbox has phrase analysis, and a beat counter.</dd>
-      <dt>NETWORK</dt><dd>Everything on the DJ network and how busy it is. GHOST LINK sits on a number 7-15 and never takes a player's number.</dd>
+      <dt>GEAR</dt><dd>(was NETWORK) Everything on the DJ network and how busy it is. GHOST LINK sits on a number 7-15 and never takes a player's number.</dd>
       <dt>PLAYED</dt><dd>Every track that was on air 10+ seconds. Past nights, recap numbers, BPM across the night, CSV/JSON, a recap image to post, and END OF NIGHT: one card per night with MUSIC OFF kept or not. ON THE DECKS: type the next DJ and SET at each changeover; tracks get grouped by DJ.</dd>
       <dt>STATUS</dt><dd>Health, then four groups: TONIGHT, THIS VENUE, WHO SEES WHAT, THE BOX, and MORE (the specialist sections, folded). GO TO at the top finds any setting. Watching is open to anyone; changing anything needs the password once per phone. LISTEN ONLY never needs it. VENUE keeps address, rooms, gear, contacts and venue Wi-Fi (the box joins it by itself). NIGHTS: plan a date, venue and lineup with times; on the night it switches by itself.</dd>
       <dt>Share the dashboard</dt><dd>Tap GHOST LINK at the top: the address on this network, a QR code and COPY. Off-site: <b>gl.cold.fyi</b>.</dd>
@@ -709,7 +710,7 @@ window.GLBoot = (function () {
       <dt>ghostlink.local doesn't open</dt><dd>Some phones or guest Wi-Fi don't support it. Tap GHOST LINK at the top for the number address and QR, or use the GHOST LINK Wi-Fi (10.42.0.1).</dd>
       <dt>Watch from home</dt><dd>STATUS &rarr; WATCH FROM HOME &rarr; TURN ON (box on a Wi-Fi with internet). Send the link; it's view only. TURN OFF ends it.</dd>
       <dt>Rooms</dt><dd>More than one box? STATUS &rarr; MORE &rarr; ROOMS: name this room, list the others (e.g. UPSTAIRS = ghostlink-2.local). NOW shows them all.</dd>
-      <dt>Mixer FX</dt><dd>USB cable from the DJM's USB port to the box (venue's OK first). NETWORK &rarr; MIXER: touch a control, NAME it, WATCH it for FX LEFT ON warnings. Listen only.</dd>
+      <dt>Mixer FX</dt><dd>USB cable from the DJM's USB port to the box (venue's OK first). GEAR &rarr; MIXER: touch a control, NAME it, WATCH it for FX LEFT ON warnings. Listen only.</dd>
       <dt>PLAYED / MIX tags</dt><dd>On a deck: PLAYED 23:14 means it was on air earlier tonight; LAST PLAYED is a past night. MIX 8A→9A ✓ +2.1% on a cued deck: the key fits what's on air and the tempo change needed.</dd>
       <dt>TV mode / stream</dt><dd>STATUS &rarr; SCREENS &rarr; TV MODE for a booth screen or projector (tap for full screen). STREAM OVERLAY: pick the look, COPY LINK, paste it into an OBS Browser source.</dd>
       <!-- #132: one line for each Nov 22-23 card, each with its help page (online) -->
@@ -816,6 +817,7 @@ window.GLBoot = (function () {
 <script src="wifiquiet.js"></script>
 <script src="easy.js"></script>
 <script src="nightshape.js"></script><script>NightShape.dashboard();</script><!-- #107 THE NIGHT'S SHAPE + GOODNIGHT -->
+<script src="nightend.js" data-optional></script><!-- #194 THE NIGHT LOOKS OVER: GOODNIGHT / NOT YET when the decks leave, own file -->
 <script src="wantlist.js"></script>
 <script src="here.js"></script>
 <script src="requests.js"></script><!-- #122 ASK THE DJ: the badge, REQUESTS, STATUS → ASK THE DJ -->
@@ -841,6 +843,7 @@ window.GLBoot = (function () {
 <script src="watchscope.js"></script><!-- #156 WATCH FROM HOME: OLDER NIGHTS, own file -->
 <script src="address.js"></script><script src="hsapp.js"></script><script src="tonight.js"></script><!-- #162 OPEN IT: addresses, USE IN THE HARD STOP APP, TONIGHT ISN'T SET UP (own files) -->
 <script src="asides.js"></script><!-- #180 ASIDES: one dry line now and then, own file -->
+<script src="cast.js" data-optional></script><!-- #189 THE CAST'S WORLD: THE GREEN ROOM, drop-bys, tells (after asides.js; without it nothing changes) -->
 <script src="mydash.js"></script><!-- #170 MY DASH: pins, MINE's action blocks, own file -->
 <script src="livegradient.js" data-optional></script><script src="themeedit.js" data-optional></script><script src="venuelook.js" data-optional></script><!-- #181 LIVE GRADIENT, the THEMES picker + MAKE YOUR OWN, VENUE LOOK: own files -->
 <script src="calm.js"></script><!-- #145 CALM: STATUS order + MORE, ALL SETTINGS sections, NOW hides empty blocks; last, own file -->

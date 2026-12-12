@@ -60,6 +60,10 @@ const Fun = (() => {
     L[1] = (pad[0] + eyes + pad[1]).padEnd(9);
     if (egg.hat) L[0] = HAT;
     if (egg.side) L[0] = L[0].slice(0, 8) + egg.side;
+    // #189 TELLS (cast.js): the picked character's own mark in the spare column on the drop, a long blend, its own day.
+    // Never BOO's (BOO has none), never over another mark, nothing when cast.js says the night needs the screen.
+    let tl = ''; try { tl = typeof Cast !== 'undefined' && Cast.tellNow ? Cast.tellNow(vibe) : ''; } catch (e) {}
+    if (tl && L[0].length <= 9 && (L[0][8] || ' ') === ' ') L[0] = L[0].slice(0, 8) + tl;
     if (egg.mid) L[2] = egg.mid;
     if (cueing) { L[0] = ' _.--._  '; L[1] = '[' + L[1].slice(1, 7) + '] '; }
     if (m && Math.abs(m.pitch) > 6) L[1] = L[1].slice(0, 8) + "'";
@@ -218,10 +222,11 @@ const Fun = (() => {
   // He used to land right after the big one, which is where the wordmark is. Now he lands in the first free gap of
   // the top bar to the right of the big one (after the wordmark, between the tabs and the link, wherever it fits at
   // this window size), level with the big one. No gap wide enough (a narrow phone): no visit, they just say hi.
-  function visitSpot() {
-    if (!rover) return null;
+  function visitSpot() { return rover ? gapFor(rover.offsetWidth, rover.offsetHeight) : null; }
+  /** The first free gap of w x h in the top bar right of the big one (page coordinates), or null. #189: the cast's drop-by too. */
+  function gapFor(w, h) {
     const hb = g.getBoundingClientRect(), bar = g.parentElement.getBoundingClientRect();
-    const w = rover.offsetWidth, h = rover.offsetHeight, top = hb.top + 4;
+    const top = hb.top + 4;
     // the ink, not the boxes: the wordmark's button stretches across its whole grid column
     const ink = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
     const blocks = [...g.parentElement.querySelectorAll('.mark, nav a, .link')]
@@ -477,5 +482,5 @@ const Fun = (() => {
     label(); renderHeader();
   }));
   label();
-  return { get on() { return on; }, visit: ms => visit(ms || 3500), flash };
+  return { get on() { return on; }, visit: ms => visit(ms || 3500), flash, gap: (w, h) => { try { return gapFor(w, h); } catch (e) { return null; } } };
 })();

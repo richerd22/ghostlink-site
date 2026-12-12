@@ -70,7 +70,26 @@ const Cues = (() => {
     const rank = { called: 0, pick: 1, due: 2, now: 2, soon: 3, ok: 4, prep: 5 };
     return (list || []).filter(c => c.st in rank).sort((a, b) => rank[a.st] - rank[b.st] || a.at - b.at)[0] || null;
   }
-  if (typeof document === 'undefined') return { words, marksFor, pressing, hm, mmss };
+  /** #194 SHOW CUES: who gets the button on NOW (anyone but the DJ also gets it once tonight has a cue). */
+  const SHEET_ROLES = ['lights', 'fx', 'tech', 'manager', 'mine', 'vj', 'sound'];
+  const PRESETS_DEFAULT = ['CO2', 'LASER', 'CONFETTI', 'PYRO', 'SPARKLERS'];
+  /** Rough times to offer: the half hours from 10 min ahead up to MUSIC OFF (or 3 h), at most 8, plus MUSIC OFF. Pure. */
+  function roughTimes(now, offAt) {
+    const out = [], step = 30 * 60000;
+    let t = Math.ceil((now + 10 * 60000) / step) * step;
+    const end = offAt && offAt > now ? offAt : now + 3 * 3600000;
+    while (t <= end && out.length < 8) { out.push(hm(t)); t += step; }
+    if (offAt && offAt > now && !out.includes(hm(offAt)) && out.length < 8) out.push(hm(offAt));
+    return out;
+  }
+  /** The plan after adding one (the same name at the same time is replaced), in night order (noon first), max 12. Pure. */
+  function addTo(list, c) {
+    const key = t => { const [h, m] = String(t).split(':').map(Number); return ((h + 12) % 24) * 60 + m; };
+    const l = (list || []).filter(x => !(x.n === c.n && x.t === c.t));
+    l.push(c);
+    return l.sort((a, b) => key(a.t) - key(b.t)).slice(0, 12);
+  }
+  if (typeof document === 'undefined') return { words, marksFor, pressing, hm, mmss, roughTimes, addTo, SHEET_ROLES };
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const css = document.createElement('style');
@@ -84,7 +103,7 @@ const Cues = (() => {
     .cue-one b { font-weight: 700; letter-spacing: .06em; }
     .cue-one small { color: var(--grey, #9a9a9a); margin-left: .8em; letter-spacing: .03em; }
     .cue-one .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
-    .cue-one .acts button { font: inherit; font-size: 12px; letter-spacing: .06em; padding: 4px 10px; min-height: 32px; background: transparent; color: var(--fg, #fff); border: 1px solid var(--line, #444); cursor: pointer; }
+    .cue-one .acts button { font: inherit; font-size: 12px; letter-spacing: .06em; padding: 6px 12px; min-height: 44px; min-width: 44px; background: transparent; color: var(--fg, #fff); border: 1px solid var(--line, #444); cursor: pointer; }
     .cue-one .acts button.go { border-color: var(--fg, #fff); font-weight: 700; }
     .cue-one .why { display: block; color: #ffb000; font-size: 12px; }
     body.ln-small .cue-line { margin: 3px 10px 0; }
@@ -92,7 +111,7 @@ const Cues = (() => {
     body.ln-small .cue-one:nth-child(n+2) { display: none; }
     body.ln-small .cue-one small { display: none; }
     body.ln-small .cue-one .acts { gap: 4px; margin-top: 2px; }
-    body.ln-small .cue-one .acts button { min-height: 24px; padding: 1px 7px; font-size: 11px; }
+    body.ln-small .cue-one .acts button { min-height: 36px; padding: 2px 9px; font-size: 12px; }
     .cue-stage { font-size: 4.2cqh; font-weight: 600; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
     .cue-stage small { color: var(--grey, #9a9a9a); font-size: .7em; font-weight: 400; margin-left: 1.2cqw; }
     .cue-tv { position: fixed; top: 6.4vh; right: 2vw; z-index: 2147479000; font-size: 2.6vh; font-weight: 600; letter-spacing: .06em; color: #fff; background: #000;
@@ -108,7 +127,7 @@ const Cues = (() => {
     .cue-ed label input { width: auto; margin: 0; }
     .cue-ed .opts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0; }
     .cue-ed .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
-    .cue-ed .chips button, .cue-add { font: inherit; font-size: 12px; letter-spacing: .06em; padding: 3px 10px; min-height: 30px; background: transparent; color: var(--fg, #fff); border: 1px solid var(--line, #444); cursor: pointer; }
+    .cue-ed .chips button, .cue-add { font: inherit; font-size: 12px; letter-spacing: .06em; padding: 6px 12px; min-height: 44px; background: transparent; color: var(--fg, #fff); border: 1px solid var(--line, #444); cursor: pointer; }
     .cue-ed label { font-size: 12px; letter-spacing: .06em; margin-right: 12px; }`;
   document.head.appendChild(css);
 
@@ -271,6 +290,146 @@ const Cues = (() => {
     });
   }
 
+  // ---------- SHOW CUES: the quick sheet (#194) ----------
+  // a club, Dec 11: "Need to make a lot easier, like putting in cue times / rough times for laser, co2 ... woulda used
+  // laser cue thingy tonight but ... wasn't accessible." One tap from NOW (SHOW CUES under the readout, for LIGHTS / FX /
+  // TECH / MANAGER / MINE / VJ / SOUND, and for anyone but the DJ once tonight has a cue): tonight's cues with big
+  // buttons, and ADD in three taps (WHAT, a rough WHEN, HOW). Same cues, same rules as the NIGHTS form (#163); nothing
+  // fires by itself.
+  function sheet() {
+    const roles = document.getElementById('nowEdit') || document.getElementById('roles');
+    if (!roles) return;
+    // right under who-is-watching, so it is the first thing LIGHTS / FX see on NOW (not under every block)
+    const bar = el('div', 'cue-bar'); bar.hidden = true;
+    const open = el('button', 'cue-open', 'SHOW CUES'); open.type = 'button'; open.id = 'cueOpen';
+    open.title = 'Tonight\'s CO2 / LASER / CONFETTI cues: see them, call them, add one in three taps';
+    const nextCue = el('span', 'cue-next');
+    bar.append(open, nextCue);
+    roles.after(bar);
+    const st = document.createElement('style');
+    st.textContent = `
+      .cue-bar { display: flex; align-items: center; gap: 10px; margin: -6px 0 12px; min-width: 0; }
+      .cue-bar[hidden] { display: none; }
+      .cue-bar .cue-open { font: inherit; font-size: 13px; letter-spacing: .1em; min-height: 44px; padding: 6px 14px; background: transparent; color: var(--fg, #fff); border: 1px solid var(--fg, #fff); cursor: pointer; flex: none; font-weight: 700; }
+      .cue-bar .cue-next { color: var(--grey, #9a9a9a); letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-variant-numeric: tabular-nums; }
+      .cue-bar .cue-next.soon { color: #ffb000; } .cue-bar .cue-next.now { color: #ff3b30; }
+      @media (max-height: 480px) { .cue-bar { margin: -4px 0 6px; } .cue-bar .cue-open { min-height: 36px; padding: 2px 10px; font-size: 12px; } }
+      .cue-sheet { position: fixed; inset: 0; z-index: 2147470000; background: var(--bg, #000); color: var(--fg, #fff); overflow-y: auto; padding: 10px 12px 40px; box-sizing: border-box; }
+      .cue-sheet[hidden] { display: none; }
+      .cue-sheet .cs-top { display: flex; align-items: center; gap: 10px; position: sticky; top: -10px; background: var(--bg, #000); padding: 6px 0; z-index: 1; }
+      .cue-sheet .cs-top b { flex: 1; letter-spacing: .08em; font-size: 18px; }
+      .cue-sheet button { font: inherit; letter-spacing: .06em; min-height: 48px; min-width: 48px; padding: 8px 14px; background: transparent; color: var(--fg, #fff); border: 1px solid var(--line, #444); cursor: pointer; }
+      .cue-sheet button:disabled { opacity: .5; cursor: default; }
+      .cue-sheet button.go { border: 2px solid var(--fg, #fff); font-weight: 700; }
+      .cue-sheet button.on { background: var(--fg, #fff); color: var(--bg, #000); }
+      .cue-sheet .cs-row { border-left: 4px solid var(--line, #444); padding: 8px 10px; margin: 10px 0; }
+      .cue-sheet .cs-row.soon { border-left-color: #ffb000; } .cue-sheet .cs-row.now { border-left-color: #ff3b30; } .cue-sheet .cs-row.done { opacity: .6; }
+      .cue-sheet .cs-name { font-size: 22px; font-weight: 700; letter-spacing: .06em; }
+      .cue-sheet .cs-when { color: var(--grey, #9a9a9a); margin-left: .6em; font-variant-numeric: tabular-nums; }
+      .cue-sheet .cs-state { margin: 4px 0; font-variant-numeric: tabular-nums; }
+      .cue-sheet .cs-acts, .cue-sheet .cs-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0; }
+      .cue-sheet h3 { font-size: 13px; letter-spacing: .1em; color: var(--grey, #9a9a9a); margin: 18px 0 4px; font-weight: 600; }
+      .cue-sheet input { font: inherit; min-height: 48px; padding: 6px 10px; background: transparent; color: var(--fg, #fff); border: 1px solid var(--line, #444); text-transform: uppercase; box-sizing: border-box; max-width: 100%; }
+      .cue-sheet .cs-note { color: var(--grey, #9a9a9a); margin: 8px 0; }
+      .cue-sheet .cs-note.warn { color: #ffb000; }
+      @media (max-height: 480px) { .cue-sheet button, .cue-sheet input { min-height: 44px; padding: 4px 12px; } .cue-sheet .cs-name { font-size: 18px; } .cue-sheet h3 { margin-top: 10px; } }`;
+    document.head.appendChild(st);
+    const box = el('div', 'cue-sheet'); box.id = 'cueSheet'; box.hidden = true; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Show cues');
+    document.body.append(box);
+    const top = el('div', 'cs-top'), done = el('button', 'go', 'DONE'); done.type = 'button';
+    top.append(el('b', null, 'SHOW CUES · TONIGHT'), done);
+    const listBox = el('div'), note = el('div', 'cs-note'), add = el('div');
+    box.append(top, note, listBox, add);
+    let plan = [], from = 'ghostlink', shown = true, date = '', sig = '', presets = PRESETS_DEFAULT;
+    const pick = { n: '', t: '', how: 'at' };
+    const who = () => (typeof role !== 'undefined' && typeof ROLES !== 'undefined' && ROLES[role] && role !== 'dj' ? ROLES[role].label : 'PRODUCTION');
+    async function loadPlan() {
+      date = (status() && status().night) || '';
+      try {
+        const r = await fetch('/api/cues' + (date ? '?date=' + encodeURIComponent(date) : ''), { cache: 'no-store' });
+        if (!r.ok) return;
+        const j = await r.json();
+        plan = j.list || []; from = j.from || 'ghostlink'; shown = j.show !== false; date = j.date || date;
+        if (Array.isArray(j.presets) && j.presets.length) presets = j.presets;
+      } catch (e) { /* keep the last */ }
+    }
+    async function save(l) {
+      if (typeof unlocked !== 'undefined' && !unlocked) { if (typeof needUnlock === 'function') needUnlock(); return false; }
+      const r = await post('/api/cues', { date, list: l, off: false });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { note.textContent = r.status === 401 ? 'Unlock first (crew code), then try again.' : (j.error || 'Not saved.'); note.className = 'cs-note warn'; return false; }
+      plan = j.list || l; note.className = 'cs-note'; note.textContent = 'Saved. Production is told PREP 15 min before and asked CONFIRM? 5 min before.';
+      sig = '';
+      return true;
+    }
+    const liveOf = row => list().find(c => c.n === row.n && (hm(c.was || c.at) === row.t || hm(c.at) === row.t)) || null;
+    async function act(c, a, inS) {
+      if (typeof unlocked !== 'undefined' && !unlocked) { if (typeof needUnlock === 'function') needUnlock(); return; }
+      const r = await post('/api/cues/act', { k: c.k, act: a, in: inS || 0, min: 10, from: who() });
+      if (!r.ok && r.status !== 401) { const j = await r.json().catch(() => ({})); note.textContent = j.error || 'That didn\'t go through.'; note.className = 'cs-note warn'; }
+      sig = '';
+    }
+    function button(label, cls, fn) { const b = el('button', cls, label); b.type = 'button'; b.onclick = fn; return b; }
+    function drawList() {
+      const now = boxNow(), hs = from === 'hardstop';
+      const rows = hs ? list().map(c => ({ n: c.n, t: hm(c.at), how: c.how, c })) : plan.map(p => ({ ...p, c: liveOf(p) }));
+      const k = JSON.stringify(rows.map(r => [r.n, r.t, r.how, r.c && words(r.c, now, false, drops())])) + hs + shown;
+      if (k === sig) return;
+      sig = k;
+      if (!shown) { listBox.replaceChildren(el('div', 'cs-note', 'CUES are off on this box (the owner turns them on in ALL SETTINGS).')); add.hidden = true; return; }
+      add.hidden = hs;
+      if (hs && !note.textContent) note.textContent = "Tonight's cues come from HARD STOP's timeline: add or move them in the HARD STOP app. Calling them works here.";
+      listBox.replaceChildren(...(rows.length ? rows.map(r => {
+        const w = r.c ? words(r.c, now, false, drops()) : null;
+        const d = el('div', 'cs-row' + (w && w.tone ? ' ' + w.tone : ''));
+        const head = el('div');
+        head.append(el('span', 'cs-name', r.n), el('span', 'cs-when', (HOW[r.how] || '') + r.t));
+        d.append(head, el('div', 'cs-state', w ? w.t + (w.sub ? ' · ' + w.sub : '') : 'PLANNED · PREP comes 15 min before'));
+        const acts = el('div', 'cs-acts');
+        if (w && r.c) w.acts.forEach(([label, a, inS]) => acts.append(button(label, a === 'ok' || a === 'go' || (a === 'call' && !inS) ? 'go' : null, () => act(r.c, a, inS))));
+        else if (r.c && r.c.st === 'plan') acts.append(button('CALL IT NOW', 'go', () => act(r.c, 'call', 0)), button('IN 1 MIN', null, () => act(r.c, 'call', 60)));
+        if (!hs) acts.append(button('REMOVE', null, async () => { if (confirm('Remove ' + r.n + ' at ' + r.t + '?')) { await save(plan.filter(p => !(p.n === r.n && p.t === r.t))); drawList(); } }));
+        d.append(acts);
+        return d;
+      }) : [el('div', 'cs-note', 'No cues tonight yet. Add one below: three taps.')]));
+    }
+    const label = () => pick.n && pick.t ? 'ADD ' + pick.n + ' · ' + (HOW[pick.how] || '') + pick.t : 'PICK WHAT AND WHEN';
+    function drawAdd() {
+      const s = status() || {};
+      const chips = (vals, cur, set, lab) => { const c = el('div', 'cs-chips'); vals.forEach(v => c.append(button(lab ? lab(v) : v, v === cur ? 'on' : null, () => { set(v); drawAdd(); }))); return c; };
+      const name = el('input'); name.maxLength = 16; name.placeholder = 'OR TYPE ONE'; name.value = presets.includes(pick.n) ? '' : pick.n; name.setAttribute('aria-label', 'Cue name');
+      const time = el('input'); time.type = 'time'; time.value = pick.t; time.setAttribute('aria-label', 'Exact time'); time.onchange = () => { pick.t = time.value; drawAdd(); };
+      const ok = button(label(), 'go', async () => { if (await save(addTo(plan, { n: pick.n, t: pick.t, how: pick.how }))) { pick.n = ''; pick.t = ''; pick.how = 'at'; drawAdd(); drawList(); } });
+      ok.disabled = !(pick.n && pick.t);
+      name.oninput = () => { pick.n = name.value.trim().toUpperCase(); ok.disabled = !(pick.n && pick.t); ok.textContent = label(); };
+      const last = el('div', 'cs-chips'); last.append(ok);
+      add.replaceChildren(
+        el('h3', null, '1 · WHAT'), chips(presets, pick.n, v => { pick.n = v; if (v === 'CO2' && pick.how === 'at') pick.how = 'around'; }), name,
+        el('h3', null, '2 · ROUGHLY WHEN'), chips(roughTimes(boxNow(), s.musicOffAt), pick.t, v => { pick.t = v; }), time,
+        el('h3', null, '3 · HOW'), chips(['at', 'around', 'drop'], pick.how, v => { pick.how = v; }, v => ({ at: 'AT THAT TIME', around: 'AROUND THEN', drop: 'ON THE NEXT DROP AFTER' })[v]),
+        last);
+    }
+    async function show() { await loadPlan(); sig = ''; note.textContent = ''; note.className = 'cs-note'; drawList(); drawAdd(); box.hidden = false; done.focus(); }
+    open.onclick = show;
+    done.onclick = () => { box.hidden = true; };
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) box.hidden = true; });
+    setInterval(() => {
+      const r = typeof role !== 'undefined' ? role : 'dj';
+      const l = list();
+      bar.hidden = !(SHEET_ROLES.includes(r) || (r !== 'dj' && l.length));
+      // the next cue in one line beside the button (fixed place, ellipsis, never scrolls)
+      const c = pressing(l) || l.filter(x => x.st === 'plan').sort((a, b) => a.at - b.at)[0] || null;
+      const w = c ? words(c, boxNow(), false, 0) : null;
+      // the cue line above already says the pressing one: then just how many (said once, in one place, #174)
+      const line = document.getElementById('cueLine'), said = w && line && !line.hidden && line.offsetParent !== null;
+      const t = said ? l.length + (l.length === 1 ? ' CUE TONIGHT' : ' CUES TONIGHT')
+        : c ? (w ? w.t : 'NEXT: ' + c.n + ' · ' + (HOW[c.how] || '') + hm(c.at)) : (l.length ? 'ALL DONE TONIGHT' : 'NONE TONIGHT · ADD ONE');
+      if (nextCue.textContent !== t) nextCue.textContent = t;
+      nextCue.className = 'cue-next' + (w && w.tone ? ' ' + w.tone : '');
+      if (!box.hidden) drawList();
+    }, 1000);
+  }
+
   // ---------- the other screens ----------
   function line(cls) {
     const box = el('div', cls); box.hidden = true; box.setAttribute('role', 'status');
@@ -288,7 +447,7 @@ const Cues = (() => {
   function poll() { if (!status()) load(); }
 
   function start(m) {
-    if (m === 'dash') { dash(); nightsField(); return; }
+    if (m === 'dash') { dash(); nightsField(); try { sheet(); } catch (e) { /* #194: the sheet is extra */ } return; }
     poll(); setInterval(() => { if (!document.hidden) poll(); }, 5000);
     if (m === 'stage') {
       const l = line('cue-stage');

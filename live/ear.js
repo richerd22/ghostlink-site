@@ -3,7 +3,7 @@
 // Serato / rekordbox on a laptop / Traktor). When no DJ Link deck plays and SOUND IN hears a beat, the box works out
 // the BPM, the beat and the big moments (BREAKDOWN / BUILD / THE DROP) from the sound alone: status.ear.
 // - DECKS and NOW: one card, "BY EAR · ~124 BPM", never dressed as a deck (no title, art, key, waveform).
-// - NETWORK → SOUND IN: the owner switch LISTEN FOR BPM WHEN NO DECKS (laptop DJs), on unless turned off.
+// - GEAR → SOUND IN: the owner switch LISTEN FOR BPM WHEN NO DECKS (laptop DJs), on unless turned off.
 // A DJ Link deck playing always wins: the card goes the moment one plays. Text nodes only.
 const Ear = (() => {
   const css = document.createElement('style');
@@ -79,7 +79,7 @@ const Ear = (() => {
   }
   requestAnimationFrame(frame);
 
-  // ---------- the owner switch (NETWORK → SOUND IN) ----------
+  // ---------- the owner switch (GEAR → SOUND IN) ----------
   const sound = document.getElementById('sound');
   const box = el('div', 'row local-only'); box.id = 'earSwitchBox';
   const sw = el('button', null, ''); sw.type = 'button'; sw.id = 'earSwitch';

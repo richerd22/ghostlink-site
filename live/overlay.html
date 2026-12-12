@@ -46,15 +46,13 @@ body.bg-black { background: #000; }
 #line i { display: block; height: 100%; width: 0; background: var(--fg); }
 #main:not(.ticker) .roller { display: none; }
 
-/* corner ticker: one small line; scrolls only when it doesn't fit */
+/* corner ticker: one small line; a long one ends in an ellipsis (#194: nothing scrolls) */
 #main.ticker { display: flex; align-items: center; gap: .7rem; padding: .55rem .9rem; max-width: 36vw; overflow: hidden; }
 #main.ticker.hide { opacity: 0; }
 #main.ticker img, #main.ticker .names, #main.ticker #bar { display: none; }
 #main.ticker::before { content: ""; flex: none; width: .5rem; height: .5rem; background: var(--air); }
 #main.ticker .roller { overflow: hidden; min-width: 0; }
 #main.ticker #tick { display: block; font-size: 1.1rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#main.ticker.roll #tick { overflow: visible; text-overflow: clip; animation: roll 10s linear infinite alternate; }
-@keyframes roll { 0%, 15% { transform: translateX(0); } 85%, 100% { transform: translateX(var(--over)); } }
 
 /* big centre card */
 #main.card { left: 50%; top: 50%; right: auto; bottom: auto; transform: translate(-50%, -50%); display: grid; justify-items: center;

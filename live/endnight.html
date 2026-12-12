@@ -22,6 +22,7 @@ body { font: 400 15px/1.35 "JetBrains Mono", ui-monospace, Menlo, monospace; fon
 .bar .grow { flex: 1; }
 .card { margin-top: 14px; border: 1px solid var(--line); padding: 18px 16px; }
 /* #184 WHO PLAYED under the card (the dashboard's own rules are in app.css) */
+[hidden] { display: none !important; } /* a box with its own display (WHO PLAYED) stays gone when hidden */
 .who-played { margin-top: 14px; border: 1px solid var(--line); padding: 12px 16px; display: grid; gap: 6px; }
 .who-played small, .who-played .note { color: var(--grey); letter-spacing: .06em; font-size: 12px; }
 .who-played .wp-set { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 0; border-top: 1px solid var(--line); }
@@ -56,7 +57,7 @@ li span { color: var(--grey); }
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" data-boo-only><!-- #189: characters.js never re-dresses the card's BOO -->
   <div class="bar">
     <a href="/#played">BACK</a>
     <a href="setdna.html" id="dna">SET DNA</a>
@@ -73,6 +74,7 @@ li span { color: var(--grey); }
   <div class="card" id="card" hidden></div>
   <div id="morningAfter" hidden></div><!-- #186 MORNING AFTER: crew code or owner only -->
   <div class="who-played" id="whoPlayed" hidden></div><!-- #184 WHO PLAYED: crew code or owner only; a guest never sees it -->
+  <div id="afterClose" hidden></div><!-- #189 AFTER CLOSE: three of the cast after load-out (cast.js) -->
 </div>
 <script src="plainwhy.js"></script><!-- #144 errors in plain words -->
 <script src="djnames.js"></script><!-- #184 WHO IS A PERSON -->
@@ -83,6 +85,7 @@ li span { color: var(--grey); }
 <script src="morning.js"></script>
 <script>(() => { const n = new URLSearchParams(location.search).get('night'); MorningAfter.mount(document.getElementById('morningAfter'), { night: n || 'tonight', open: true }); })();</script>
 <script>(() => { const n = new URLSearchParams(location.search).get('night'); WhoPlayed.mount(document.getElementById('whoPlayed'), { night: n, past: !!n }); })(); // #184</script>
+<script src="characters.js" data-optional></script><script src="cast.js" data-optional></script><!-- #189 AFTER CLOSE -->
 <script>document.getElementById('report').href = 'night.html' + location.search; // #125 NIGHT REPORT: same night</script>
 <script>document.getElementById('dna').href = 'setdna.html' + location.search; // SET DNA (#102): same night</script>
 </body>

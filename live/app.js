@@ -113,13 +113,14 @@ function handle({ type, data }) {
       S.structs = {};
       S.grids = data.grids || {}; // #84 beat grids
       Object.entries(data.structures || {}).forEach(([p, st]) => { S.structs[p] = st; });
+      S.drops = data.drops || {}; // #192: the box's drops per deck, SURE (hi) / MAYBE (mid)
       S.played = data.played;
       S.events = data.events;
       renderAll();
       break;
     case 'crew': S.crew = data; break;
     case 'bye': if (typeof Why !== 'undefined') Why.bye(); break; // #93: the box is restarting on purpose
-    case 'status': if (!S.demo && lagStep(LAG, Date.now() - data.time)) { resync(); break; } if (data.safety && typeof Safety !== 'undefined' && Safety.push) Safety.push(data.safety); /* #137 */ S.crew = data.crew; setStatus(data); renderStatus(); renderHeader(); renderNetwork(); renderAlerts(); renderDecks(); $('djNow').textContent = data.dj || 'not set'; renderPlanNow(); renderSongId(); renderGhostDeck(); break;
+    case 'status': if (!S.demo && lagStep(LAG, Date.now() - data.time)) { resync(); break; } if (data.safety && typeof Safety !== 'undefined' && Safety.push) Safety.push(data.safety); /* #137 */ S.crew = data.crew; setStatus(data); renderStatus(); renderHeader(); renderNetwork(); renderAlerts(); renderDecks(); $('djNow').textContent = djNowWords(data.dj); renderPlanNow(); renderSongId(); renderGhostDeck(); break;
     case 'devices': S.devices = data; renderNetwork(); renderDecks(); renderVenue(); break;
     case 'deck': setDeck(data); renderDeck(data.player); renderGhostDeck(); break;
     case 'waveform': setWave(data.player, data.waveform); break;
@@ -127,6 +128,7 @@ function handle({ type, data }) {
     case 'audio': S.audioLv = data; if (typeof Sound !== 'undefined') Sound.levels(data); break;
     case 'structure': S.structs[data.player] = data.structure; nowShape = null; break;
     case 'grid': S.grids[data.player] = data.grid; break; // #84: beat lines on the waveforms
+    case 'drops': (S.drops = S.drops || {})[data.player] = data; break; // #192
     case 'artwork': renderDeck(data.player); break;
     case 'played': S.played.push(data); renderPlayed(); break;
     case 'night': S.played = data.played; renderPlayed(); break;
@@ -298,6 +300,20 @@ function setAlert(p) {
   }, 700);
 })();
 
+/** #191: the address for the header: the box's best one (/api/addresses, as OPEN ON A PHONE lists it, asked at most
+ *  every 5 minutes), else the one this page was opened at. */
+let headAddr = null, headAddrAt = 0;
+function headAddress() {
+  if (Date.now() - headAddrAt > 300000) {
+    headAddrAt = Date.now();
+    fetch('/api/addresses', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+      const l = j && typeof Addr !== 'undefined' ? Addr.rows(j.addresses) : [];
+      const a = l[0] ? Addr.bare(l[0].url) : null;
+      if (a && a !== headAddr) { headAddr = a; renderHeader(); }
+    }).catch(() => {});
+  }
+  return headAddr || shareAddress().replace(/^http:\/\//, '').replace(/\/$/, '');
+}
 function renderHeader() {
   const s = S.status;
   if (!s) return;
@@ -310,13 +326,18 @@ function renderHeader() {
   const link = $('link');
   link.className = 'link' + (s.link === 'BACKED_OFF' ? ' warn' : '');
   link.textContent = {
-    LINKED: 'DEVICE ' + s.deviceNumber,
+    // #191 (Richard's review call, Dec 5 "the ip address ... was impossible to find"): when all is well the header
+    // shows the address this box answers on (tap: the QR sheet). The device number is in BOOTH CHECK and the tooltip.
+    LINKED: document.body.classList.contains('remote') ? 'DEVICE ' + s.deviceNumber : headAddress(),
     LISTENING: 'LISTENING',
     BACKED_OFF: 'BACKED OFF · BACK IN ABOUT 30 S', // #174: it heals itself; the banner only comes when it has stayed off 2 minutes
     LISTEN_ONLY: 'LISTEN ONLY',
     OFFLINE: s.djLinkTraffic.arriving ? 'LISTENING' : 'NO DJ LINK',
   }[s.link] || s.link;
   if (s.djCable && s.djCable.problem) { link.textContent = s.djCable.head; link.className = 'link warn'; } // #160 DJ CABLE: NO LINK LIGHT ...
+  const addr = s.link === 'LINKED' && !(s.djCable && s.djCable.problem);
+  link.classList.toggle('addr', addr);
+  link.title = addr ? 'This box\'s address. Joined the DJ network as device ' + s.deviceNumber + '. Tap for the QR.' : '';
   // #176 BY EAR TONIGHT: no DJ gear all night and SOUND IN hearing the music is a laptop night, said calmly.
   if (s.byEarTonight && !s.players && s.link !== 'LISTEN_ONLY' && s.link !== 'BACKED_OFF') { link.textContent = 'BY EAR'; link.className = 'link'; }
   const view = curView();
@@ -440,6 +461,20 @@ function renderDeck(p) {
   if (t.metaHtml !== metaHtml) { t.metaHtml = metaHtml; t.q('.meta').innerHTML = metaHtml; } // only touch the page on change
 }
 
+/** #192 OFF FOR THIS TRACK: tap twice (the second within 3 s); the box quiets this deck's drops until its track changes. */
+async function dropOffTap(b) {
+  if (b.dataset.arm !== '1') {
+    b.dataset.arm = '1'; b.textContent = 'TAP AGAIN: OFF FOR THIS TRACK';
+    setTimeout(() => { b.dataset.arm = ''; b.textContent = 'OFF FOR THIS TRACK'; }, 3000);
+    return;
+  }
+  b.dataset.arm = '';
+  try {
+    const r = await fetch('/api/hardstop/tgtoff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tid: b.dataset.tid || '', from: 'dashboard' }) });
+    b.textContent = r.ok ? 'OFF' : 'NOT DONE';
+  } catch (e) { b.textContent = 'NOT DONE'; }
+}
+
 function toggleBuzz() {
   buzzDrop = !buzzDrop;
   try { localStorage.setItem('buzzDrop', buzzDrop ? '1' : '0'); } catch (e) {}
@@ -556,12 +591,15 @@ function phraseNow(d, pos) {
   return { cur, next, inS: next ? (next.startMs - pos) / 1000 / rate : null, bar, bars };
 }
 
-/** The next drop: the next CHORUS section ahead of the playhead (rekordbox phrase analysis). */
+/**
+ * #192 The next drop the box found (the waveform's low end coming back; rekordbox's CHORUS name isn't the rule any
+ * more). sure = a SURE drop (counts down); a MAYBE says so and gets no big number.
+ */
 function nextDrop(d, pos) {
-  const st = S.structs[d.player];
-  if (!st || st.trackKey !== d.trackKey) return null;
-  const p = st.phrases.find(x => x.startMs > pos && /CHORUS/.test(x.kind));
-  return p ? { kind: p.kind, inS: (p.startMs - pos) / 1000 / (1 + d.pitch / 100) } : null;
+  const p = (S.drops || {})[d.player];
+  if (!p || p.trackKey !== d.trackKey || p.off) return null;
+  const x = (p.drops || []).find(y => y.ms > pos);
+  return x ? { kind: x.level === 'hi' ? 'DROP' : 'MAYBE A DROP', sure: x.level === 'hi', inS: (x.ms - pos) / 1000 / (1 + d.pitch / 100) } : null;
 }
 let buzzDrop = (() => { try { return localStorage.getItem('buzzDrop') === '1'; } catch (e) { return false; } })(), buzzedFor = null;
 
@@ -717,6 +755,16 @@ function setRole(r) {
   pollLive(true);
 }
 document.querySelectorAll('[data-role]').forEach(b => b.addEventListener('click', () => setRole(b.dataset.role)));
+// #191: the role row scrolls sideways on a phone; with more roles off the edge it fades there, so MANAGER, HOST, FX
+// and MINE aren't a secret.
+(() => {
+  const r = $('roles');
+  if (!r) return;
+  const edge = () => { r.classList.toggle('more-right', r.scrollWidth - r.clientWidth - r.scrollLeft > 4); };
+  r.addEventListener('scroll', edge, { passive: true });
+  addEventListener('resize', edge);
+  try { new ResizeObserver(edge).observe(r); } catch (e) { setTimeout(edge, 500); }
+})();
 
 /** The deck that matters: tempo master if playing, else whichever is on air and playing, else any loaded. */
 function focusDeck() {
@@ -790,6 +838,7 @@ function frameNow() {
   if (t - nowAt < 50 && nowShape) return;
   nowAt = t;
   document.querySelectorAll('[data-role]').forEach(b => b.classList.toggle('on', b.dataset.role === role));
+  const nowEl = $('now'); if (nowEl.dataset.role !== role) nowEl.dataset.role = role; // #191: app.css hides lines a role doesn't use
   const d = focusDeck();
   const body = $('nowBody');
   const shape = role + '|' + (d ? d.player + d.trackKey : '-') + '|' + layout(role).join();
@@ -877,21 +926,25 @@ function frameNow() {
   }
   if (q('.n-drop') || q('.n-dropbars')) {
     const dr = d.playing ? nextDrop(d, pos) : null;
-    const why = S.structs[d.player] ? 'no more drops in this track' : 'needs rekordbox phrase analysis';
-    set('.n-drop', dr ? mmss(Math.ceil(dr.inS) * 1000) : '--');
+    const pl = (S.drops || {})[d.player], have = pl && pl.trackKey === d.trackKey;
+    const why = have && pl.off ? 'OFF FOR THIS TRACK (back on the next one)' : have ? 'no more drops in this track' : 'waiting for the track\'s waveform';
+    const off = q('.n-dropoff'); // #192: crew can quiet a track whose drops are wrong
+    if (off) { const show = !!(have && !pl.off && (pl.drops || []).length && pl.tid); if (off.hidden === show) off.hidden = !show; off.dataset.tid = show ? pl.tid : ''; }
     const bars = dr ? barsTo(dr.inS, d.effectiveBpm) : null;
+    // #192: a MAYBE gets no big number, only a soft line under it
+    set('.n-drop', dr && dr.sure ? mmss(Math.ceil(dr.inS) * 1000) : '--');
     set('.n-drop-s', dr ? dr.kind + (bars != null ? ' · ' + bars + (bars === 1 ? ' BAR' : ' BARS') : '') : why);
-    set('.n-dropbars', bars != null ? bars + (bars === 1 ? ' BAR' : ' BARS') : '--');
+    set('.n-dropbars', dr && dr.sure && bars != null ? bars + (bars === 1 ? ' BAR' : ' BARS') : '--');
     set('.n-dropbars-s', dr ? 'in ' + mmss(Math.ceil(dr.inS) * 1000) + ' · ' + dr.kind : why);
     [q('.n-drop'), q('.n-dropbars')].forEach(e => {
       const cell = e && e.closest('.cell');
       if (!cell) return;
-      cell.classList.toggle('soon', !!(dr && dr.inS < 8));
-      cell.classList.toggle('flash', !!(dr && dr.inS < 3));
+      cell.classList.toggle('soon', !!(dr && dr.sure && dr.inS < 8));
+      cell.classList.toggle('flash', !!(dr && dr.sure && dr.inS < 3));
     });
     set('.n-buzz', buzzDrop ? 'BUZZ 3s BEFORE: ON' : 'BUZZ 3s BEFORE: OFF');
     const id = dr && d.trackKey + '|' + Math.round(pos / 1000 + dr.inS);
-    if (q('.n-drop') && buzzDrop && dr && dr.inS < 3 && buzzedFor !== id) { buzzedFor = id; if (navigator.vibrate) navigator.vibrate([120, 80, 120, 80, 300]); }
+    if (q('.n-drop') && buzzDrop && dr && dr.sure && dr.inS < 3 && buzzedFor !== id) { buzzedFor = id; if (navigator.vibrate) navigator.vibrate([120, 80, 120, 80, 300]); }
   }
 }
 
@@ -961,7 +1014,7 @@ function frameNight(q, set, setH) {
     const a = s.audio, lv = S.audioLv;
     const db = lv ? Math.max(lv.rl, lv.rr) : null, pk = lv ? Math.max(lv.pl, lv.pr) : null;
     set('.n-snd', !a || !a.card ? 'NO CARD' : db == null || db <= -119 ? '--' : db.toFixed(0) + ' dB');
-    set('.n-snd-s', !a || !a.card ? 'Plug a USB sound card into the box (NETWORK → SOUND IN)'
+    set('.n-snd-s', !a || !a.card ? 'Plug a USB sound card into the box (GEAR → SOUND IN)'
       : (lv && lv.music ? 'MUSIC' : 'SILENT') + (pk != null && pk > -119 ? ' · PEAK ' + pk.toFixed(0) + ' dB' : '') + (a.recording ? ' · ● REC' : ''));
     const bar = q('.n-snd-bar');
     if (bar) { const pct = db == null ? 0 : Math.max(0, Math.min(100, (db + 60) / 60 * 100)); const v = pct.toFixed(0) + '%'; if (bar.style.width !== v) bar.style.width = v; bar.classList.toggle('hot', pk != null && pk > -1); }
@@ -996,7 +1049,7 @@ const BLOCKS = {
   beats: { name: 'Beat counter', html: `<div class="cell wide"><small>BEAT</small><div class="beats-big"><i class="one"></i><i></i><i></i><i></i></div></div>` },
   phrase: { name: 'Section', html: `<div class="cell wide"><small>SECTION</small><div class="v n-phrase"></div><div class="s n-bar"></div><canvas class="strip"></canvas></div>` },
   countdown: { name: 'Next section', html: `<div class="cell wide countdown n-cd"><small>NEXT SECTION</small><div class="v"><span class="n-next"></span> <span class="n-in"></span></div></div>` },
-  drop: { name: 'Next drop', html: `<div class="cell wide countdown drop-big"><small>NEXT DROP</small><div class="v n-drop"></div><div class="s n-drop-s"></div><button type="button" class="n-buzz" onclick="toggleBuzz()"></button></div>` },
+  drop: { name: 'Next drop', html: `<div class="cell wide countdown drop-big"><small>NEXT DROP</small><div class="v n-drop"></div><div class="s n-drop-s"></div><button type="button" class="n-buzz" onclick="toggleBuzz()"></button> <button type="button" class="n-buzz n-dropoff" onclick="dropOffTap(this)" hidden>OFF FOR THIS TRACK</button></div>` },
   dropbars: { name: 'Bars to the drop', html: `<div class="cell countdown"><small>DROP IN</small><div class="v n-dropbars"></div><div class="s n-dropbars-s"></div></div>` },
   night: { name: 'On now (set time left)', always: true, html: `<div class="cell wide countdown"><small>ON NOW</small><div class="v n-set" style="font-size:28px"></div><div class="s n-set-end" style="color:var(--fg)"></div><div class="s n-off"></div></div>` },
   lineup: { name: 'Lineup', always: true, html: `<div class="cell wide"><small>LINEUP TONIGHT</small><ol class="n-lineup lineup-list"></ol></div>` },
@@ -1060,7 +1113,7 @@ document.addEventListener('click', e => {
 // ---------- network ----------
 
 function renderNetwork() {
-  if ($('network').hidden) return; // showView draws it when NETWORK opens
+  if ($('network').hidden) return; // showView draws it when GEAR opens
   const s = S.status;
   if (s) {
     const t = s.djLinkTraffic;
@@ -1079,7 +1132,7 @@ function renderNetwork() {
 }
 
 function renderEvents() {
-  if ($('network').hidden) return; // 200 rows: only while NETWORK is on screen
+  if ($('network').hidden) return; // 200 rows: only while GEAR is on screen
   $('events').innerHTML = S.events.slice(-200).reverse()
     .map(e => `<li class="${e.level}"><time>${clockSec(e.at)}</time><span>${esc(e.text)}</span></li>`).join('');
 }
@@ -1090,6 +1143,12 @@ let viewNight = null, pastTracks = [];
 
 function playedList() { return viewNight ? pastTracks : S.played; }
 
+/** PLAYED's ON THE DECKS words. #184: a set the box only numbered is not a name ("SET 2 · NO NAME YET"). Polish
+ *  round #191: the status message wrote the raw name (and "not set" in small letters) over it every second. */
+function djNowWords(djOn) {
+  if (!djOn) return 'NOT SET';
+  try { return DjNames.isPerson(djOn) ? djOn : DjNames.label(djOn, 0); } catch (e) { return djOn; }
+}
 function renderPlayed() {
   if ($('played').hidden) return; // list + charts redraw when PLAYED opens (showView)
   const night = viewNight || (S.status && S.status.night) || '';
@@ -1100,8 +1159,7 @@ function renderPlayed() {
   $('jsonLink').download = 'played-' + night + '.json';
   const list = playedList();
   // #184: a set the box only numbered is not a name: "SET 2 · NO NAME YET" (djnames.js is the one definition)
-  const djOn = S.status && S.status.dj;
-  $('djNow').textContent = !djOn ? 'NOT SET' : DjNames.isPerson(djOn) ? djOn : DjNames.label(djOn, 0);
+  $('djNow').textContent = djNowWords(S.status && S.status.dj);
   renderSetHint();
   $('djForm').hidden = !!viewNight;
   // Newest first, with a heading wherever the DJ changes (only once a lineup is in use).
@@ -1958,6 +2016,8 @@ function shareAddress() {
   const host = w.state === 'hotspot' ? '10.42.0.1' : (/^[\d.]+$|\.local$/.test(location.hostname) ? location.host : (w.ip || location.host));
   return 'http://' + host + '/';
 }
+// #191: the header's address opens the same sheet
+$('link').addEventListener('click', () => { if ($('link').classList.contains('addr')) $('shareBtn').click(); });
 $('shareBtn').addEventListener('click', () => {
   const a = shareAddress(), w = (S.status || {}).wifi || {};
   $('shareAddr').textContent = a.replace(/^http:\/\//, '').replace(/\/$/, '');
@@ -2920,6 +2980,7 @@ const GOTO = [
   ['ANNOUNCEMENTS · last call, test tone', 'status/announce', 'announcement announce last call lights on coat check test tone sound card output pa mic voice'],
   ['SOUNDBOARD · sfx, pa, drops, test sounds', 'status/soundboard', 'soundboard sfx pa drops dj smokey hype sound effects air horn pads build pieces time call bar closes presets this phone pink noise sweep sub polarity emergency'],
   ['SONG ID FOR THE CROWD', 'status/song-id', 'song id crowd what playing qr'],
+  ['GEAR · DEVICES ON THE DJ NETWORK', 'network', 'devices players network gear tab cdj mixer computers'], // #191: the tab was NETWORK; before VENUE so "gear" opens it
   ['VENUE · address, gear, contacts', 'status/venue', 'venue address gear contacts booth notes'],
   ['MUSIC AT THIS VENUE · BPM, not here', 'status/venue', 'bpm not here repeat usual start notes music'],
   ['VENUE WI-FI · saved passwords', 'status/venue', 'wifi password ssid venue'],
@@ -2946,7 +3007,6 @@ const GOTO = [
   ['SOUND IN · record a set', 'network/sound', 'record recording sound card audio meter uca202 flac silence'],
   ['MIXER (USB MIDI) · FX left on', 'network/mixer', 'mixer midi fx djm'],
   ['EVENTS · what happened', 'network/events', 'events log history problems'],
-  ['DEVICES ON THE DJ NETWORK', 'network', 'devices players network'],
   ['LAYOUT · decks, waveforms', 'decks/layout', 'layout waveform zoom stacked tiles colour size view corner side booth tv auto artist bars whole track ghost'],
   ['ROLES · DJ, photo, VJ, lights...', 'now', 'role now photo vj lights sound tech manager host fx mine'],
   ['MY DASH · MINE, pins, build my dash', 'now/mine', 'my dash mine pin pins custom dashboard build own favourites favorites shortcut'], // #170
@@ -2983,7 +3043,7 @@ const SYN = [['rips', 'rip', 'stink', 'stinks', 'smell', 'smells'], ['ghost', 'b
   ['wifi', 'wireless', 'hotspot'], ['lights', 'light', 'osc', 'show'], ['arcade', 'games', 'game'], ['tour', 'tutorial', 'intro'], ['records', 'record', 'fame', 'best'], ['wild', 'trainwreck', 'gallop', 'shame'], ['crew', 'call', 'cue', 'countin', 'countdown'], ['end', 'recap', 'summary', 'wrap', 'card']];
 const normGo = t => String(t || '').toLowerCase().replace(/wi[\s-]?fi/g, 'wifi').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const synsOf = w => { const g = SYN.find(x => x.some(y => y === w || (w.length >= 3 && y.startsWith(w)))); return g ? [w, ...g] : [w]; };
-const TAB_NAME = { now: 'NOW', decks: 'DECKS', network: 'NETWORK', played: 'PLAYED', status: 'STATUS', help: 'HELP' };
+const TAB_NAME = { now: 'NOW', decks: 'DECKS', network: 'GEAR', played: 'PLAYED', status: 'STATUS', help: 'HELP' };
 let goAuto = [], goShown = [];
 /** Where an element lives: its tab, then its fold (STATUS) or the heading above it (other tabs, LAYOUT rows). */
 function goWhere(e) {
@@ -3135,7 +3195,7 @@ function clockBattery(b) {
 
 // BOOTH CHECK (from HARD STOP's PANEL CHECK): everything that matters before doors, one glance. Green = good,
 // amber = look at it, grey = nothing there yet. Words carry the meaning too, never colour alone.
-// WHO'S HERE: HARD STOP gear, phones, computers (CDJs / mixers / DJ computers are on NETWORK).
+// WHO'S HERE: HARD STOP gear, phones, computers (CDJs / mixers / DJ computers are on GEAR).
 function renderNearby(s) {
   const box = $('nearby');
   if (!box) return;

@@ -75,6 +75,13 @@ input:focus, textarea:focus { border-color: var(--accent); }
 /* red words (RECORD, WRAP IT, BLACKOUT) straight on a stronger field: a dark ground under them, so red never sits on colour */
 :root[data-live] :is(.now .cell .n-rec, .wc-btns .go, .lights .lt-black:not(.on)) { background: #0b0b0c; }
 .th-live button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+/* LIVE GRADIENT's settings (#190): a few short rows, each wraps on its own in the corner window */
+.th-live { display: grid; gap: 8px; }
+.th-live[hidden] { display: none; }
+.th-live .th-live-n { font-size: 12px; letter-spacing: .08em; font-weight: 600; min-width: 4.5em; }
+.th-live .th-stops button, .th-live .th-row button { padding: 6px 10px; font-size: 12px; }
+.th-live .th-colors label { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.th-live input[type="color"][hidden] { display: none; }
 :root[data-theme="live"] body { background: transparent; }
 #glField { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; z-index: -1; pointer-events: none; display: none; }
 :root[data-theme="live"] #glField { display: block; }

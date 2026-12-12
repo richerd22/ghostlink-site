@@ -40,7 +40,34 @@ const LiveGradient = (() => {
     bold: { cap: 0.095, sat: 0.14, lift: 0.12, grey: '#d0d0d0' },
   };
   const CAP_TOP = 0.095, CAP_PER_S = 0.02;
+  /*
+   * #190: the strength is a number from 0 (OFF: black) to 100 (BOLD), with SOFT at 40 and MEDIUM at 70. Between the
+   * stops cap, colour and lift are drawn on a straight line, so any point is between two tested strengths. The
+   * second text is the brightest of the band it falls in (themes.css: up to 40 SOFT's, to 70 MEDIUM's, above that
+   * BOLD's), so it always meets the top of its band. A speed only changes how fast the lights orbit (never above
+   * SPIN_MAX) and never how fast the light changes. Picked colours give a hue and how much colour, never a
+   * brightness: every hue is weighed to the same light (unit()) and capped like the music's.
+   */
+  const STOPS = [[0, { cap: 0, sat: 0, lift: 0 }], [40, LEVELS.soft], [70, LEVELS.medium], [100, LEVELS.bold]];
+  const SPEEDS = { slow: 0.5, normal: 1, lively: 1.5 };
+  /** A strength 0..100 (anything else is clamped; not a number = SOFT) → { cap, sat, lift, grey }. Pure. */
+  function strength(n) {
+    n = typeof n === 'number' && isFinite(n) ? Math.max(0, Math.min(100, n)) : 40;
+    let i = 1; while (i < STOPS.length - 1 && n > STOPS[i][0]) i++;
+    const [n0, a] = STOPS[i - 1], [n1, b] = STOPS[i], t = (n - n0) / (n1 - n0), at = k => a[k] + (b[k] - a[k]) * t;
+    const band = n <= 40 ? LEVELS.soft : n <= 70 ? LEVELS.medium : LEVELS.bold;
+    return { cap: Math.min(CAP_TOP, at('cap')), sat: at('sat'), lift: at('lift'), grey: band.grey };
+  }
   const level = id => LEVELS[id] || LEVELS.soft;
+  /** A picked colour → { hue (degrees) | null for a grey, sat 0..1 }. Never its brightness. Pure. */
+  function hs(hex) {
+    const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+    if (!m) return null;
+    const [r, g, b] = [m[1], m[2], m[3]].map(x => parseInt(x, 16) / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    if (mx === 0 || d / mx < 0.08) return { hue: null, sat: 0 };
+    const x = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return { hue: (x * 60 + 360) % 360, sat: d / mx };
+  }
   const HUE_PER_S = 40;         // degrees a second
   const SPIN_MAX = 0.12;        // orbits a second, at most
 
@@ -64,31 +91,37 @@ const LiveGradient = (() => {
   const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 
   /** A fresh state. */
-  const start = () => ({ gain: 0.2, hueA: 222, hueB: 262, sat: 0.55, phase: 0, spin: 0.004, sway: 0, t: 0, cap: LMAX });
+  const start = () => ({ gain: 0.2, hueA: 222, hueB: 262, hueC: 242, sat: 0.55, phase: 0, spin: 0.004, sway: 0, t: 0, cap: LMAX });
+  const midHue = (a, b) => (a + ((b - a + 540) % 360 - 180) / 2 + 360) % 360;
   /**
    * One step of dt seconds toward what the music says. Pure (mutates and returns s).
    * inp: playing, energy 0..1, hueA / hueB (degrees or null), barsPerS, barPhase 0..1 (or null), phrase 0..1 (or
-   * null), low (a breakdown / intro / outro), still, level ('soft' | 'medium' | 'bold'; anything else = soft).
+   * null), low (a breakdown / intro / outro), still, level ('soft' | 'medium' | 'bold'; anything else = soft),
+   * n (a strength 0..100: wins over level), speed ('slow' | 'normal' | 'lively'), hueC (a third colour or null),
+   * ownSat (0..1: how much colour picked colours have, or null for the music's).
    */
   function step(s, inp, dt) {
     dt = Math.max(0, Math.min(0.5, dt || 0));
-    const e = clamp01(inp.energy || 0), lv = level(inp.level);
-    if (!(s.cap > 0)) s.cap = LMAX;
+    const e = clamp01(inp.energy || 0), lv = inp.n != null ? strength(inp.n) : level(inp.level);
+    if (!(s.cap >= 0)) s.cap = LMAX;
     s.cap = Math.min(CAP_TOP, s.cap + Math.max(-CAP_PER_S * dt, Math.min(CAP_PER_S * dt, lv.cap - s.cap))); // a change of strength glides
     let want = !inp.playing ? 0.22 : inp.low ? 0.4 + lv.lift / 2 : 0.55 + lv.lift + 0.33 * e;
     if (inp.playing && inp.phrase != null) want += 0.12 * Math.sin(Math.PI * clamp01(inp.phrase)); // the breath
     want = clamp01(want);
-    const slew = GAIN_PER_S * LMAX / s.cap * dt; // the same light per second at every strength
+    const slew = GAIN_PER_S * LMAX / Math.max(s.cap, LMAX) * dt; // the same light per second at every strength (below SOFT: less)
     const dg = Math.max(-slew, Math.min(slew, want - s.gain));
     s.gain = clamp01(s.gain + dg);
     // colour: toward the track's, slowly; nothing known → drift with the orbit
     const a = inp.hueA != null ? inp.hueA : (222 + s.phase * 40) % 360, b = inp.hueB != null ? inp.hueB : (a + 40) % 360;
     s.hueA = toward(s.hueA, a, HUE_PER_S * dt); s.hueB = toward(s.hueB, b, HUE_PER_S * dt);
-    const sat = inp.playing ? Math.min(1, 0.62 + lv.sat + 0.24 * e) : 0.45;
+    if (typeof s.hueC !== 'number') s.hueC = midHue(s.hueA, s.hueB);
+    s.hueC = toward(s.hueC, inp.hueC != null ? inp.hueC : midHue(s.hueA, s.hueB), HUE_PER_S * dt);
+    let sat = inp.playing ? Math.min(1, 0.62 + lv.sat + 0.24 * e) : 0.45;
+    if (inp.ownSat != null) sat *= clamp01(inp.ownSat);
     s.sat += Math.max(-0.2 * dt, Math.min(0.2 * dt, sat - s.sat));
     // motion: one orbit per 8 bars, a quarter of that in a breakdown, nearly none with nothing playing
     let spin = inp.playing && inp.barsPerS > 0 ? inp.barsPerS / 8 * (inp.low ? 0.25 : 1) : 1 / 240;
-    spin = Math.min(SPIN_MAX, spin);
+    spin = Math.min(SPIN_MAX, spin * (SPEEDS[inp.speed] || 1));
     s.spin += Math.max(-0.03 * dt, Math.min(0.03 * dt, spin - s.spin));
     s.phase = (s.phase + s.spin * dt) % 1000;
     // a small sway inside the bar (a bar is never shorter than 1.2 s, so this is under 1 Hz), eased so a jump in the
@@ -104,9 +137,9 @@ const LiveGradient = (() => {
     const blobs = [
       [0.30 + 0.24 * Math.cos(p), 0.38 + 0.22 * Math.sin(p * 1.0 + 0.6), 0.42 + sw, unit(s.hueA, s.sat)],
       [0.70 + 0.22 * Math.cos(p * 0.5 + 2.1), 0.62 + 0.24 * Math.sin(p * 0.5 + 4.0), 0.46 - sw, unit(s.hueB, s.sat)],
-      [0.50 + 0.30 * Math.cos(p * 0.25 + 4.4), 0.50 + 0.30 * Math.sin(p * 0.75 + 1.3), 0.36, unit((s.hueA + ((s.hueB - s.hueA + 540) % 360 - 180) / 2 + 360) % 360, s.sat * 0.8)],
+      [0.50 + 0.30 * Math.cos(p * 0.25 + 4.4), 0.50 + 0.30 * Math.sin(p * 0.75 + 1.3), 0.36, unit(typeof s.hueC === 'number' ? s.hueC : midHue(s.hueA, s.hueB), s.sat * 0.8)],
     ];
-    const top = Math.min(CAP_TOP, s.cap > 0 ? s.cap : LMAX) * clamp01(s.gain);
+    const top = Math.min(CAP_TOP, s.cap >= 0 ? s.cap : LMAX) * clamp01(s.gain);
     let peak = 0;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const u = (x + 0.5) / W, v = (y + 0.5) / H;
@@ -139,15 +172,35 @@ const LiveGradient = (() => {
     return { hue, energy: clamp01(h / c / 31) };
   }
 
-  if (typeof document === 'undefined') return { W, H, FPS, LMAX, GAIN_PER_S, LEVELS, CAP_TOP, CAP_PER_S, unit, keyHue, start, step, paint, sample };
+  if (typeof document === 'undefined') return { W, H, FPS, LMAX, GAIN_PER_S, LEVELS, STOPS, SPEEDS, strength, hs, CAP_TOP, CAP_PER_S, unit, keyHue, start, step, paint, sample };
 
   // ---------- the page ----------
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   let cv = null, g = null, img = null, st = start(), raf = 0, last = 0, on = false, frames = 0, drawMs = 0, heldTempo = null;
 
+  /** This window's settings (#190), from themes.js; without it, the strength word on <html> as before. */
+  function opts() {
+    try { const o = typeof Themes !== 'undefined' && Themes.liveSettings ? Themes.liveSettings() : null; if (o) return o; } catch (e) {}
+    const w = document.documentElement.dataset.live;
+    return { n: w === 'bold' ? 100 : w === 'medium' ? 70 : 40, speed: 'normal', mode: 'music', colors: [], accent: null };
+  }
+  /** Whose colours: the picked ones or the accent's override the music's (motion and breath still follow the music). */
+  function colours(inp, o) {
+    if (o.mode === 'own' && o.colors.length >= 2) {
+      const c = o.colors.slice(0, 3).map(hs).filter(Boolean);
+      if (c.length < 2) return;
+      inp.hueA = c[0].hue != null ? c[0].hue : 0; inp.hueB = c[1].hue != null ? c[1].hue : inp.hueA; inp.hueC = c[2] ? (c[2].hue != null ? c[2].hue : inp.hueA) : null;
+      inp.ownSat = c.reduce((m, x) => m + x.sat, 0) / c.length;
+    } else if (o.mode === 'accent') {
+      const a = hs(o.accent);
+      if (a && a.hue != null) { inp.hueA = a.hue; inp.hueB = (a.hue + 28) % 360; inp.hueC = (a.hue + 344) % 360; inp.ownSat = Math.max(0.35, a.sat); }
+      else { inp.hueA = 222; inp.hueB = 262; inp.hueC = null; inp.ownSat = null; } // no accent: the house blues, still
+    }
+  }
   /** What the music says right now (reads the page's own state; never writes). */
   function read() {
-    const inp = { playing: false, energy: 0, hueA: null, hueB: null, barsPerS: 0, barPhase: null, phrase: null, low: false, level: document.documentElement.dataset.live || 'soft' };
+    const o = opts();
+    const inp = { playing: false, energy: 0, hueA: null, hueB: null, hueC: null, ownSat: null, barsPerS: 0, barPhase: null, phrase: null, low: false, n: o.n, speed: o.speed };
     try {
       const d = typeof focusDeck === 'function' ? focusDeck() : null;
       if (d && d.playing && d.load === 'LOADED') {
@@ -179,6 +232,7 @@ const LiveGradient = (() => {
         }
       }
     } catch (e) { /* nothing known: it drifts */ }
+    try { colours(inp, o); } catch (e) {}
     return inp;
   }
   function draw() {
@@ -207,7 +261,7 @@ const LiveGradient = (() => {
       }
       on = true; last = 0;
       st.gain = Math.max(st.gain, 0.3);
-      if (still.matches || frames === 0) st.cap = level(document.documentElement.dataset.live).cap; // nothing on screen yet (or a still frame): no glide to do
+      if (still.matches || frames === 0) { const i = read(); st.cap = strength(i.n).cap; if (i.hueA != null) { st.hueA = i.hueA; st.hueB = i.hueB; st.hueC = i.hueC != null ? i.hueC : st.hueC; } } // nothing on screen yet (or a still frame): no glide to do
       draw();
       if (still.matches) return;            // one still frame, never redrawn
       if (!document.hidden) raf = requestAnimationFrame(frame);
@@ -217,7 +271,7 @@ const LiveGradient = (() => {
   const wanted = () => document.documentElement.dataset.theme === 'live';
   function sync() {
     if (!wanted()) { stop(); return; }
-    if (on && still.matches) { try { st.cap = level(document.documentElement.dataset.live).cap; draw(); } catch (e) {} } // a new strength on a still frame: one redraw
+    if (on && still.matches) { try { const i = read(); st.cap = strength(i.n).cap; if (i.hueA != null) { st.hueA = i.hueA; st.hueB = i.hueB; } draw(); } catch (e) {} } // new settings on a still frame: one redraw
     go();
   }
   document.addEventListener('visibilitychange', () => {
@@ -229,8 +283,8 @@ const LiveGradient = (() => {
   if (typeof Themes !== 'undefined' && Themes.onChange) Themes.onChange(sync);
   if (document.body) sync(); else document.addEventListener('DOMContentLoaded', sync);
 
-  return { W, H, FPS, LMAX, GAIN_PER_S, LEVELS, CAP_TOP, CAP_PER_S, unit, keyHue, start, step, paint, sample, sync,
+  return { W, H, FPS, LMAX, GAIN_PER_S, LEVELS, STOPS, SPEEDS, strength, hs, CAP_TOP, CAP_PER_S, unit, keyHue, start, step, paint, sample, sync,
     /** For measuring: frames drawn, ms spent drawing, the state. */
-    stats: () => ({ on, frames, drawMs: +drawMs.toFixed(2), gain: +st.gain.toFixed(3), cap: +st.cap.toFixed(4), level: document.documentElement.dataset.live || 'soft', hueA: Math.round(st.hueA), hueB: Math.round(st.hueB), spin: +st.spin.toFixed(4), still: still.matches }) };
+    stats: () => ({ on, frames, drawMs: +drawMs.toFixed(2), gain: +st.gain.toFixed(3), cap: +st.cap.toFixed(4), level: document.documentElement.dataset.live || 'soft', n: opts().n, speed: opts().speed, mode: opts().mode, hueA: Math.round(st.hueA), hueB: Math.round(st.hueB), spin: +st.spin.toFixed(4), still: still.matches }) };
 })();
 if (typeof module !== 'undefined') module.exports = LiveGradient;

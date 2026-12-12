@@ -166,14 +166,11 @@ const Overlay = (() => {
       const img = $('art');
       if (m && m.art && p.style !== 'ticker') { if (img.getAttribute('src') !== m.art) img.src = m.art; img.hidden = false; }
       else { img.hidden = true; img.removeAttribute('src'); }
-      // the ticker: one line that scrolls only when it doesn't fit
+      // the ticker: one line; #194 (a club, Dec 11: "Scrolling text ... rlly doesn't work") a long one ends in "…", it never scrolls
       const tk = $('tick');
       tk.textContent = m ? (m.sub ? m.sub + ' - ' : '') + m.title : '';
+      tk.title = tk.textContent;
       main.classList.remove('roll');
-      if (p.style === 'ticker' && m && !reduce) requestAnimationFrame(() => {
-        const over = tk.scrollWidth - tk.parentNode.clientWidth;
-        if (over > 4) { main.classList.add('roll'); tk.style.setProperty('--over', -over + 'px'); tk.style.animationDuration = Math.max(6, over / 40 + 4) + 's'; }
-      });
     }
     function showMain() {
       main.classList.remove('hide');

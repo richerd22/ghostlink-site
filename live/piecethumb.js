@@ -22,7 +22,8 @@ const PieceThumb = (() => {
       a.title = 'The whole night as one picture. Open it to save a poster.';
       const img = new Image();
       img.alt = 'THE PIECE: ' + Piece.caption(j);
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Piece.svg(j, { thumb: true }));
+      let style = 'record'; try { style = Piece.styleOf({ style: localStorage.getItem('pieceStyle') }); } catch (e) {} // the style this phone picked on THE PIECE's page
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(Piece.svg(j, { thumb: true, style }));
       const s = document.createElement('span'); s.textContent = 'THE PIECE';
       a.appendChild(img); a.appendChild(s);
       box.replaceChildren(a); box.hidden = false;

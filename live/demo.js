@@ -65,6 +65,9 @@ const Demo = (() => {
     const w = wave(bpm, durMs, phrases);
     S.waves[p] = { key: trackKey, ...w };
     S.structs[p] = { trackKey, phrases };
+    // #192: the demo's drops the way the box would send them: each CHORUS after an UP is a SURE one
+    S.drops = S.drops || {};
+    S.drops[p] = { player: p, trackKey, drops: phrases.filter((x, i) => /CHORUS/.test(x.kind) && i && /UP/.test(phrases[i - 1].kind)).map(x => ({ ms: x.startMs, level: 'hi', conf: 85, src: 'wave' })) };
   }
 
   function tick() {
@@ -108,7 +111,7 @@ const Demo = (() => {
     on = false; S.demo = false;
     clearInterval(timer);
     for (const p in fake) {
-      delete S.waves[p]; delete S.structs[p];
+      delete S.waves[p]; delete S.structs[p]; if (S.drops) delete S.drops[p];
       if (real[p] && real[p].load !== 'LOADED') S.decks[p] = real[p]; else delete S.decks[p];
       const t = tiles[p]; if (t) { t.root.remove(); delete tiles[p]; }
       document.querySelector(`#stack [data-player="${p}"]`)?.remove();

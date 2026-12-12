@@ -620,6 +620,13 @@ small.net { color: var(--grey); font-size: .8em; white-space: nowrap; }
 .roles { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
 .roles::-webkit-scrollbar { display: none; }
 .roles button { flex: none; }
+.roles.more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); } /* #191: more roles that way */
+.link.addr { cursor: pointer; }
+/* #191 (Richard's review call): NOW shows a line only to the roles that use it. The set-time lines and RUNNING LATE?
+   are for whoever runs the set's time (DJ, MANAGER, HOST, MINE); MARK DROP for whoever watches the drops (not
+   MANAGER, HOST or SOUND). Only hidden, never switched off: a role picked again shows them as before. */
+:is(#now[data-role="photo"], #now[data-role="vj"], #now[data-role="lights"], #now[data-role="sound"], #now[data-role="tech"], #now[data-role="fx"]) :is(#setTimeNow, #lateNow) { display: none !important; }
+:is(#now[data-role="manager"], #now[data-role="host"], #now[data-role="sound"]) #markDrop { display: none !important; }
 .now .drop-big .v { font-size: clamp(64px, 24vw, 168px); }
 .now .n-in { font-size: .6em; white-space: nowrap; }
 .now .cell small .cell-link { float: right; color: var(--grey); text-decoration: none; letter-spacing: .06em; }
@@ -1078,3 +1085,16 @@ html.fun-off .boo-empty::before { display: none; }
 .who-played .wp-name { display: inline-flex; gap: 6px; }
 .who-played .wp-name input { width: 16ch; max-width: 46vw; }
 .ready .rd-who { color: var(--grey); font-size: 12px; letter-spacing: .06em; margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* #194 ROLES PASS (a club, Dec 11: "Def need bigger tap targets ... Think about where this is"): a booth is dark, the
+   screen is at arm's length, hands are busy. Who-is-watching and the NOW buttons get a real 44 px; the small controls
+   the corner window has no room to grow (header line buttons, GO, LAYOUT) keep their look and get a 44 px tap area. */
+.roles button { min-height: 40px; padding: 8px 12px; font-size: 13px; }
+.here-bar .want-btn, .here-bar .arcade-door { min-height: 44px; padding: 8px 14px; font-size: 13px; display: inline-flex; align-items: center; }
+.go-btn { min-height: 32px; min-width: 40px; }
+button.mini, .go-btn, .deckbar button, .here-gear, #soundChip button { position: relative; }
+button.mini::after, .go-btn::after, .deckbar button::after, .here-gear::after, #soundChip button::after { content: ""; position: absolute; inset: -10px -4px; }
+@media (max-height: 480px) {
+  .roles button { min-height: 34px; padding: 4px 10px; font-size: 12px; }
+  .here-bar .want-btn, .here-bar .arcade-door { min-height: 40px; padding: 4px 12px; }
+}

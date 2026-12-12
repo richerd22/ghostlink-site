@@ -60,7 +60,7 @@ const ShareLinks = (() => {
     <div class="sl-claim" id="slClaim" hidden>
       <small>CLAIM THIS BOX (LINK TO YOUR ACCOUNT)</small>
       <div class="sl-code" id="slClaimCode"></div>
-      <div class="note">Your account (optional, one for GHOST LINK and HARD STOP): OPEN MY ACCOUNT opens it with the code filled in. Your box keeps working without an account. Same as STATUS &rarr; YOUR ACCOUNT &rarr; KEEP IT.</div>
+      <div class="note">Your account (optional, one for GHOST LINK and HARD STOP): OPEN MY ACCOUNT opens it with the code filled in. Your box keeps working without an account. Same as STATUS &rarr; MORE &rarr; YOUR ACCOUNT &rarr; KEEP IT.</div>
       <div class="note" id="slClaimUntil"></div>
       <div class="buttons"><a class="button" id="slClaimOpen" target="_blank" rel="noopener" hidden>OPEN MY ACCOUNT</a><button type="button" id="slClaimCopy">COPY</button><button type="button" id="slClaimClose">DONE</button></div>
     </div>

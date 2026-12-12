@@ -231,6 +231,7 @@ const EndNight = (() => {
     msg.hidden = true; card.hidden = false;
     try { await document.fonts.load('600 20px "JetBrains Mono"'); } catch (e) {}
     render(card, c);
+    api.card = c; try { document.dispatchEvent(new CustomEvent('endnight:card', { detail: c })); } catch (e) {} // #189 AFTER CLOSE (cast.js)
     const name = 'ghostlink-end-of-night-' + c.night + '.png';
     document.getElementById('save').addEventListener('click', async () => {
       const b = await image(c), a = document.createElement('a');
@@ -284,5 +285,6 @@ const EndNight = (() => {
       ready.hidden = !show;
     }, 2000);
   }
-  return { page, dashboard, render, image };
+  const api = { page, dashboard, render, image, card: null };
+  return api;
 })();

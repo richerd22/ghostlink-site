@@ -24,6 +24,7 @@ const Lines = (() => {
     ['alerts', '#showAlerts', 'DEAD AIR, a USB pulled, a track ending'],
     ['deaf', '#soundChip.warn', 'RECORDING BUT HEARING NOTHING'],
     ['recstop', '#recStop', 'MUSIC OFF, STILL RECORDING: STOP NOW / KEEP RECORDING (#159)'],
+    ['nightend', '#nightEndLine', 'THE NIGHT LOOKS OVER: THE DECKS ARE OFF · END THE NIGHT? GOODNIGHT / NOT YET (#194)'],
     ['announce', '#annBar', 'an announcement playing (■ STOP)'],
     ['crew', '#crewCalls', 'CREW CALLS (one bar; +1 / +2 inside it)'],
     ['cue', '#cueLine', 'CUES: PREP CO2 / CO2 IN 4 · CONFIRM? / CO2 IN 4 - CONFIRMED (#163)'],

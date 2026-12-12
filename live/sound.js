@@ -1,5 +1,5 @@
 'use strict';
-// SOUND IN (NETWORK view, DECISIONS #57): the USB sound card on the mixer's REC OUT. Live meter (pushed by the box
+// SOUND IN (GEAR view, was NETWORK; DECISIONS #57): the USB sound card on the mixer's REC OUT. Live meter (pushed by the box
 // about 5 times a second as 'audio'), RECORD THIS SET (opt-in per set, crew password) / STOP (anyone at the venue),
 // each recording with its tracklist, download (crew) and delete (crew). A small ● REC in the header on every view while the box is recording, so the booth always knows.
 // Own file: if anything here throws, the rest of the dashboard carries on.

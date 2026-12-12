@@ -118,8 +118,9 @@ const Themes = (() => {
 
   /** What the box said (/api/look), cleaned: anything odd becomes "nothing said". Pure. */
   function cleanLook(j) {
-    const out = { theme: null, accent: null, size: null, character: null, themes: [], venue: null };
+    const out = { theme: null, accent: null, size: null, character: null, live: null, themes: [], venue: null };
     if (!j || typeof j !== 'object') return out;
+    const lc = liveCode(j.live); if (lc) out.live = liveText(lc);
     if (typeof j.theme === 'string' && /^[a-z0-9-]{1,16}$/.test(j.theme)) out.theme = j.theme;
     if (typeof j.accent === 'string' && HEX.test(j.accent.toLowerCase())) out.accent = j.accent.toLowerCase();
     if (typeof j.size === 'string' && /^(s|m|l|xl)$/.test(j.size)) out.size = j.size;
@@ -175,12 +176,41 @@ const Themes = (() => {
    * SOFT (how it shipped). Pure. Only the built-in LIVE GRADIENT has strengths; a theme of your own made from it is SOFT.
    */
   const LIVE = ['soft', 'medium', 'bold'];
-  function liveLevel(q, mine) {
-    let m = null;
-    try { m = /[?&]live=([A-Za-z]{1,8})(?:&|#|$)/.exec(q || ''); } catch (e) {}
-    const a = m ? m[1].toLowerCase() : null;
-    return LIVE.includes(a) ? a : LIVE.includes(mine) ? mine : 'soft';
+  /*
+   * LIVE GRADIENT's settings (#190): how strong (0 = OFF to 100 = BOLD; SOFT 40 and MEDIUM 70 are the marked stops),
+   * how fast (SLOW / NORMAL / LIVELY) and whose colours (THE MUSIC, THE ACCENT, or two or three of your own). One
+   * short code carries all three, the same on a link, on this phone and on the box: "70-lively-ff3366.3366ff".
+   * A plain word or number still works ("bold", "55"). livegradient.js clamps every one of them again: a setting
+   * can only choose inside the #185 limits, never move them.
+   */
+  const LIVE_STOPS = { off: 0, soft: 40, medium: 70, bold: 100 };
+  const LIVE_SPEEDS = ['slow', 'normal', 'lively'];
+  const LIVE_DEFAULT = { n: 40, speed: 'normal', mode: 'music', colors: [] };
+  /** A code (or word, or number) → { n 0..100, speed, mode: 'music' | 'accent' | 'own', colors: [#rrggbb x 2-3] }, or null. Pure. */
+  function liveCode(x) {
+    if (x == null || (typeof x !== 'string' && typeof x !== 'number')) return null;
+    const t = String(x).toLowerCase().trim();
+    if (!t || t.length > 40) return null;
+    const m = /^(\d{1,3}|off|soft|medium|bold)(?:-(slow|normal|lively))?(?:-(music|accent|[0-9a-f]{6}(?:\.[0-9a-f]{6}){1,2}))?$/.exec(t);
+    if (!m) return null;
+    const n = LIVE_STOPS[m[1]] != null ? LIVE_STOPS[m[1]] : +m[1];
+    if (!(n >= 0 && n <= 100)) return null;
+    const c = m[3] || 'music', own = c !== 'music' && c !== 'accent';
+    return { n, speed: m[2] || 'normal', mode: own ? 'own' : c, colors: own ? c.split('.').map(h => '#' + h) : [] };
   }
+  /** Settings → their short code. Pure. */
+  const liveText = o => o.n + '-' + o.speed + '-' + (o.mode === 'own' ? o.colors.map(h => h.slice(1)).join('.') : o.mode);
+  /** Which of the three looks (second-text brightness, dark labels) covers a strength: up to 40 SOFT, to 70 MEDIUM, above BOLD. */
+  const liveBucket = n => n <= 40 ? 'soft' : n <= 70 ? 'medium' : 'bold';
+  /** Who decides LIVE GRADIENT's settings: the link (?live=, never saved), this phone, the box's default, then SOFT. Pure. */
+  function liveOpts(q, mine, box) {
+    let m = null;
+    try { m = /[?&]live=([A-Za-z0-9.\-]{1,40})(?:&|#|$)/.exec(q || ''); } catch (e) {}
+    for (const [from, v] of [['link', m && m[1]], ['phone', mine], ['box', box]]) { const o = liveCode(v); if (o) return Object.assign(o, { from }); }
+    return Object.assign({}, LIVE_DEFAULT, { colors: [], from: 'default' });
+  }
+  /** The strength word for a window (#185's name for it, still used by themes.css). Pure. */
+  const liveLevel = (q, mine, box) => liveBucket(liveOpts(q, mine, box).n);
 
   /** The custom properties a resolved theme puts on <html> (empty for a plain built-in). Pure. */
   function vars(r) {
@@ -199,12 +229,13 @@ const Themes = (() => {
   /** The background a resolved theme ends up with (for the phone's status bar and the light rules). Pure. */
   const bgOf = r => r.custom ? r.custom.colors.bg : BY[r.id].colors.bg;
 
-  if (typeof document === 'undefined') return { LIST, BY, KEYS, LIVE, liveLevel, lum, contrast, mix, inkOn, hue, check, clean, cleanName, cleanLook, exportText, resolve, vars, bgOf, AIR, WARN, MAX_MINE };
+  const LIVE_API = { LIVE_STOPS, LIVE_SPEEDS, LIVE_DEFAULT, liveCode, liveText, liveBucket, liveOpts };
+  if (typeof document === 'undefined') return { ...LIVE_API, LIST, BY, KEYS, LIVE, liveLevel, lum, contrast, mix, inkOn, hue, check, clean, cleanName, cleanLook, exportText, resolve, vars, bgOf, AIR, WARN, MAX_MINE };
 
   // ---------- the page ----------
   const root = document.documentElement;
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; };
-  let look = cleanLook(null), own = [], cur = null, preview = null;
+  let look = cleanLook(null), own = [], cur = null, preview = null, liveNow = null;
   try { look = cleanLook(JSON.parse(ls('glLook') || 'null')); } catch (e) {}
   function loadOwn() {
     own = [];
@@ -219,8 +250,12 @@ const Themes = (() => {
     const r = preview || resolve({ q: location.search, mine: ls('theme'), mineAccent: ls('accent'), look, own });
     cur = r;
     if (root.dataset.theme !== r.id) root.dataset.theme = r.id;
-    const lv = r.id === 'live' && !r.custom ? liveLevel(location.search, ls('liveStrength')) : 'soft';
-    if (lv === 'soft') delete root.dataset.live; else if (root.dataset.live !== lv) root.dataset.live = lv;
+    // LIVE GRADIENT's settings (#190). data-live is on whenever the built-in LIVE GRADIENT is (red words then always
+    // get their dark ground); its value is the strength's look (second text, amber labels) in themes.css.
+    liveNow = r.id === 'live' && !r.custom ? liveOpts(location.search, ls('liveStrength'), look.live) : null;
+    if (liveNow) liveNow.accent = r.accent || null;
+    const lv = liveNow ? liveBucket(liveNow.n) : null;
+    if (!lv) delete root.dataset.live; else if (root.dataset.live !== lv) root.dataset.live = lv;
     const v = vars(r);
     for (const k of SET) { if (v[k]) root.style.setProperty(k, v[k]); else root.style.removeProperty(k); }
     const bg = bgOf(r), light = lum(bg) > 0.4 && r.id !== 'day'; // DAYLIGHT keeps its own shipped rules
@@ -252,8 +287,16 @@ const Themes = (() => {
   const reapply = () => { try { if (typeof applyDisplay === 'function') applyDisplay(); else apply(); } catch (e) {} };
   /** This phone's pick: a theme id, or null = follow the box. */
   function pick(id) { ls('theme', id); preview = null; reapply(); }
-  /** LIVE GRADIENT's strength on this phone: 'soft' | 'medium' | 'bold'. */
-  function pickLive(lv) { ls('liveStrength', LIVE.includes(lv) && lv !== 'soft' ? lv : null); reapply(); }
+  /**
+   * LIVE GRADIENT's settings on this phone: a code, a word ('soft' | 'medium' | 'bold' | 'off'), a number, or
+   * settings { n, speed, mode, colors }; null = follow the box. Anything that doesn't read is refused (false).
+   */
+  function pickLive(x) {
+    if (x == null) { ls('liveStrength', null); reapply(); return true; }
+    const o = typeof x === 'object' ? liveCode(liveText(x)) : liveCode(x);
+    if (!o) return false;
+    ls('liveStrength', liveText(o)); reapply(); return true;
+  }
   /** This phone's accent (#rrggbb), or null = the theme's own. */
   function pickAccent(h) { ls('accent', h && HEX.test(h) ? h : null); reapply(); }
   /** A look to try without saving (the editor): a custom theme object, or null to stop. */
@@ -273,9 +316,14 @@ const Themes = (() => {
   function dropOwn(id) { loadOwn(); own = own.filter(t => t.id !== id); ls('glThemes', JSON.stringify(own)); if (ls('theme') === id) ls('theme', null); reapply(); }
 
   return {
+    ...LIVE_API,
+    /** LIVE GRADIENT's settings as this window wears them ({ n, speed, mode, colors, accent, from }), or null when it is off. */
+    liveSettings: () => liveNow ? Object.assign({}, liveNow, { colors: liveNow.colors.slice() }) : null,
+    /** This phone's own LIVE GRADIENT pick (a code), or null. */
+    liveMine: () => ls('liveStrength'),
     LIST, BY, KEYS, LIVE, liveLevel, lum, contrast, mix, inkOn, hue, check, clean, cleanName, cleanLook, exportText, resolve, vars, bgOf, AIR, WARN, MAX_MINE,
     apply, refresh, pick, pickAccent, pickLive, tryOn, saveOwn, dropOwn,
-    /** LIVE GRADIENT's strength as this window wears it. */
+    /** LIVE GRADIENT's strength word as this window wears it. */
     live: () => root.dataset.live || 'soft',
     get look() { return look; }, get own() { return own.slice(); }, get current() { return cur; },
     /** The owner's size for the box when this phone never picked one (app.js asks). */

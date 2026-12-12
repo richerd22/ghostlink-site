@@ -27,10 +27,12 @@ const Calm = (() => {
   const GROUPS = [
     ['g-tonight', 'TONIGHT', ['nights', 'night-safety', 'record']], // #174: RECORD = one row that jumps to the recorder
     ['g-venue', 'THIS VENUE', ['venue', 'wifi']],
-    ['g-screens', 'WHO SEES WHAT', ['screens', 'share', 'watch', 'ask-dj', 'song-id', 'wantlist']], // #174: who sees it first, then the crowd's three
-    ['g-box', 'THE BOX', ['controls', 'box', 'updates', 'backup', 'tools', 'setup', 'account', 'nightdata']], // #174: the everyday ones first
+    ['g-screens', 'WHO SEES WHAT', ['screens', 'share', 'watch']], // #174: who sees it first
+    ['g-crowd', 'FOR THE CROWD', ['ask-dj', 'song-id', 'wantlist']], // #191: the crowd's three under their own heading
+    ['g-box', 'THE BOX', ['controls', 'box', 'updates', 'backup', 'tools', 'setup']], // #174: the everyday ones first
   ];
-  const MORE = ['lights', 'lights-listen', 'show-control', 'osc', 'deck-controls', 'announce', 'api-keys', 'hardstop-hub', 'rooms', 'sell'];
+  // #191: NIGHT DATA and YOUR ACCOUNT moved here from THE BOX (set once, rarely opened); GO and #status/<k> still find them
+  const MORE = ['lights', 'lights-listen', 'show-control', 'osc', 'deck-controls', 'announce', 'api-keys', 'hardstop-hub', 'rooms', 'nightdata', 'account', 'sell'];
   const KNOWN = new Set([...TOP, ...GROUPS.flatMap(g => g[2]), ...MORE]);
 
   /** Where each STATUS section goes: {top, groups: [{id, title, keys}], more}. Unknown keys go in MORE, in page order. */
@@ -68,10 +70,11 @@ const Calm = (() => {
 
   // ---------- ALL SETTINGS ----------
   const SHEET = [
-    ['TONIGHT', false, k => ['tonight.home', 'tonight.nudge', 'ear', 'ear.mode', 'rec.autoMp3', 'rec.autoStop', 'crew.autoDrop', 'safety.phones', 'moments.crewCall'].includes(k) || k.startsWith('cues.') || k.startsWith('safety.') || k.startsWith('hints.')], // #159 rec.autoStop // #152: WHO SEES SHOW STOP / HOLD, A MOMENT SENDS ITS CREW CALL; #163 CUES
+    ['TONIGHT', false, k => ['tonight.home', 'tonight.nudge', 'ear', 'ear.mode', 'rec.autoMp3', 'rec.autoStop', 'rec.panelsNeedCode', 'crew.autoDrop', 'safety.phones', 'moments.crewCall'].includes(k) || k.startsWith('cues.') || k.startsWith('safety.') || k.startsWith('hints.')], // #159 rec.autoStop // #152: WHO SEES SHOW STOP / HOLD, A MOMENT SENDS ITS CREW CALL; #163 CUES
     ['THIS VENUE', false, k => k === 'wifi.mode'],
-    ['WHO SEES WHAT', false, k => ['songid', 'stream.hideIds', 'wantlist', 'fun.tvGhost', 'rec.onTv', 'watch.olderNights', 'asides.on', 'asides.screens'].includes(k) || k.startsWith('requests.') || k.startsWith('transitions.')],
-    ['THE BOX', false, k => k === 'unit' || k === 'password' || k === 'fun.milestones'],
+    ['WHO SEES WHAT', false, k => ['stream.hideIds', 'fun.tvGhost', 'rec.onTv', 'watch.olderNights', 'asides.on', 'asides.screens'].includes(k) || k.startsWith('transitions.')],
+    ['FOR THE CROWD', false, k => ['songid', 'wantlist'].includes(k) || k.startsWith('requests.')], // #191
+    ['THE BOX', false, k => k === 'unit' || k === 'password' || k === 'fun.milestones' || k === 'djlink.join'], // #193
     ['LIGHTS', true, k => k.startsWith('lights.')],
     ['SHOW CONTROL', true, k => k.startsWith('showctl.') || k.startsWith('osc.')],
     ['DECK CONTROLS', true, k => k.startsWith('ghostdeck.') || k.startsWith('autostop.') || k.startsWith('house.')],
