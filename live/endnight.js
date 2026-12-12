@@ -38,6 +38,8 @@ const EndNight = (() => {
       if (q.missed) bits.push(q.missed + ' MISSED');
       if (bits.length) out.push(['CUES', bits.join(' · ') + ((q.lines || []).length ? ' · ' + q.lines.slice(0, 4).join(', ') : '')]);
     }
+    // #197 WHAT KIND OF SET: the sets a person marked (LAPTOP SET 23:10-00:40 · Mara Vell)
+    (c.setKinds || []).slice(0, 6).forEach(k => out.push([String(k.words || 'SET'), (k.from ? hm(k.from) : '') + (k.to ? '-' + hm(k.to) : k.from ? ' on' : '') + (k.dj ? ' · ' + k.dj : '')]));
     (c.records || []).forEach(r => out.push(['NEW BOX RECORD', r.name + ': ' + r.text + (r.title ? ' (' + r.title + ')' : '') + (r.dj ? ' · ' + r.dj : '')]));
     const t = c.transitions;
     if (t && t.count) {

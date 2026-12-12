@@ -1,0 +1,68 @@
+/* #197 ROLES PASS TWO (roles.js; pass one #194 is at the end of app.css). Own file: without it the page looks as before. */
+
+/* NOW: no lonely half-width tile beside a full-width one (LIGHTS' BPM sat alone on a phone): a later small tile fills
+   the gap. Order otherwise stays the role's order. */
+.now .grid { grid-auto-flow: row dense; }
+
+/* THE NIGHT AT A GLANCE on DECKS: the deck bar's empty middle says who's on, time left, who's next. One line, an
+   ellipsis when it doesn't fit (never scrolls), whole minutes (changes once a minute). */
+.deckbar .deck-night { flex: 1 1 0; min-width: 0; order: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--fg); font-size: 13px; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.deckbar .deck-night[hidden] { display: none; }
+.deckbar .deck-night[data-tone="soon"] { color: var(--warn, #ffb000); }
+.deckbar .deck-night[data-tone="late"] { color: var(--air, #ff3b30); }
+.deckbar.has-night #deckPreset { display: none; }
+@media (max-height: 560px) { .deckbar .deck-night { font-size: 12px; } }
+
+/* The corner window's NOW (480x300 beside Resolume; any window up to 460 px tall): the readout, not the chrome.
+   The role row is one button (LIGHTS ▾; tap it for the others), SHOW CUES sits beside it, the track is one line,
+   tiles go four across with smaller numbers. LIGHTS sees BPM, the beat, the drop, the section and the next one. */
+@media (max-height: 460px) and (min-width: 420px) {
+  #now.view:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+  #now > * { flex: 1 1 100%; min-width: 0; }
+  #now > .roles { flex: 0 0 auto; margin-bottom: 4px; }
+  #now > .cue-bar { flex: 1 1 0; margin: 0 0 4px; }
+  #now > .cue-bar[hidden], #now > [hidden] { display: none; }
+  #now .roles:not(.open) button:not(.on) { display: none; }
+  #now .roles:not(.open) button.on::after { content: " \25BE"; }
+  #now .roles.open { flex: 1 1 100%; flex-wrap: wrap; }
+  #now .hero { margin-bottom: 4px; }
+  #now .hero img { display: none; }
+  #now .hero > div { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; min-width: 0; }
+  #now .hero .who { flex: 1 1 100%; margin: 0; font-size: 10px; }
+  #now .big-title { font-size: 18px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  #now .big-artist { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #now .grid { gap: 4px; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  #now .grid > .cell.wide:not(.bare) { grid-column: span 2; }
+  #now .grid > .cell { padding: 4px 6px; }
+  #now .cell small { font-size: 10px; margin-bottom: 1px; }
+  #now .grid > .cell .v, #now .grid > .cell .v[style] { font-size: min(24px, 22cqi) !important; }
+  #now .grid > .cell.wide .v { font-size: 22px !important; }
+  #now .cell .s { font-size: 11px; margin-top: 1px; }
+  #now .beats-big { gap: 4px; }
+  #now .beats-big i { height: 22px; }
+  #now canvas.strip { display: none; }
+}
+
+/* WHO ARE YOU TONIGHT? (a new phone's first open): one question, big buttons. */
+.role-pick { position: fixed; inset: 0; z-index: 2147460000; background: rgba(0, 0, 0, .88); display: flex; align-items: center; justify-content: center; padding: 12px; overflow-y: auto; }
+.role-pick .rp-box { background: var(--bg, #000); color: var(--fg, #fff); border: 1px solid var(--fg, #fff); padding: 16px; width: min(560px, 100%); max-height: 100%; overflow-y: auto; }
+.role-pick b { display: block; font-size: 20px; letter-spacing: .1em; }
+.role-pick p { color: var(--grey, #9a9a9a); margin: 6px 0 12px; font-size: 14px; line-height: 1.4; }
+.role-pick .rp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 45%), 1fr)); gap: 8px; }
+.role-pick button { font: inherit; font-size: 15px; letter-spacing: .08em; min-height: 52px; padding: 8px 10px; background: transparent; color: var(--fg, #fff); border: 1px solid var(--fg, #fff); cursor: pointer; }
+.role-pick button.rp-look { border-color: var(--line, #444); color: var(--grey, #9a9a9a); }
+.role-pick button:focus-visible { outline: 2px solid var(--fg, #fff); outline-offset: 2px; }
+@media (max-height: 460px) {
+  .role-pick .rp-box { padding: 10px; }
+  .role-pick b { font-size: 16px; }
+  .role-pick p { margin: 2px 0 8px; font-size: 12px; }
+  .role-pick .rp-grid { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .role-pick button { min-height: 44px; font-size: 12px; padding: 4px; }
+}
+
+/* SHARE: FOR ONE PERSON */
+.share-for { display: grid; gap: 6px; margin: 6px 0; }
+.share-for .sf-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.share-for button { font: inherit; font-size: 12px; letter-spacing: .06em; min-height: 40px; padding: 6px 10px; background: transparent; color: var(--fg, #fff); border: 1px solid var(--line, #444); cursor: pointer; }
+.share-for button.on { background: var(--fg, #fff); color: var(--bg, #000); border-color: var(--fg, #fff); }

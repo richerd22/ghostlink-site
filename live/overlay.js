@@ -230,6 +230,7 @@ const Overlay = (() => {
       return [c.getContext('2d'), W, H, r];
     };
     function frame() {
+      requestAnimationFrame(frame); // #198: asked first, so one bad frame can never freeze the screen for the night
       if (!bar.hidden && np && np.on && np.durationMs) {
         const pos = position(np, performance.now() - gotAt);
         const show = p.bar === 'wave' && waveData && typeof Waves !== 'undefined';
@@ -242,7 +243,6 @@ const Overlay = (() => {
         } else line.firstElementChild.style.width = (pos / np.durationMs * 100).toFixed(2) + '%';
         bar.classList.remove('none');
       } else bar.classList.add('none');
-      requestAnimationFrame(frame);
     }
 
     async function poll() {

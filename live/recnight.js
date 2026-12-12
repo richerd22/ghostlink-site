@@ -35,6 +35,7 @@ const RecNight = (() => {
     .rn-opts button { font: inherit; font-size: 12px; padding: 7px 10px; margin: 0; min-height: 0; letter-spacing: .06em; }
     .rn-opts button[aria-pressed=true] { background: var(--fg, #fff); color: var(--bg, #000); }
     .rn-go { display: flex; flex-wrap: wrap; gap: 8px; }
+    .rn-hot { border-left: 3px solid var(--warn, #e0a030); padding: 4px 8px; color: var(--warn, #e0a030); }
     .rn-go .rn-start { border-color: var(--air, #c22); color: var(--air, #c22); font-weight: 600; }
     @media (max-height: 480px) { .rn-card { padding: 8px 10px; gap: 6px; } .rn-card p { font-size: 12px; } .rn-opts button { padding: 4px 8px; font-size: 11px; } }`;
   document.head.appendChild(css);
@@ -178,8 +179,19 @@ const RecNight = (() => {
     const words = () => { saveH.hidden = saveRow.hidden = sets === 1; say.textContent = stopsWords(plan, sets); };
     card.appendChild(options(SETS, sets, v => { sets = v; words(); }));
     card.append(saveH, saveRow, say);
+    // #198 FEED CHECK (a club Dec 11: 13,611 clips; the mixer ran hot all set): say it before it starts, with the one
+    // fix. Never a block: the DJ runs the mixer, so START stays (as RECORD ANYWAY).
+    let fc = null;
+    try { fc = typeof Sound !== 'undefined' && Sound.feedClips ? Sound.feedClips() : null; } catch (e) { fc = null; }
+    if (fc == null && a.feedClipsMin != null) fc = a.feedClipsMin;
+    const hot = fc != null && fc >= 4;
+    if (hot) {
+      const w = el('p', 'rn-hot', a.feedHot || ('The feed into GHOST LINK is clipping right now (' + fc + ' times in the last minute), so a recording would sound distorted. Best feed: the mixer\'s REC OUT, or turn the output down a little.'));
+      w.setAttribute('role', 'alert');
+      card.appendChild(w);
+    }
     const go = el('div', 'rn-go');
-    const start = el('button', 'rn-start', '● START RECORDING'); start.type = 'button';
+    const start = el('button', 'rn-start', hot ? '● RECORD ANYWAY' : '● START RECORDING'); start.type = 'button';
     const no = el('button', null, 'CANCEL'); no.type = 'button';
     const msg = el('p');
     start.addEventListener('click', async () => {

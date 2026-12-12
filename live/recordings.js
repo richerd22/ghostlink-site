@@ -141,6 +141,8 @@ const Recordings = (() => {
       more.appendChild(ed);
       if (f.clips) { const cs = el('small', f.levelWarn && f.levelWarn.includes('hot') ? 'warn' : '', clippedSay(f)); cs.title = ADVICE; more.appendChild(cs); }
       else if (f.levelWarn && f.levelWarn.includes('quiet')) more.appendChild(el('small', 'warn', 'RECORDED QUIET'));
+      // #198 CLIP MAP: where it clipped most, in time into the recording; SOFTER MP3: the flat tops rounded off
+      try { const w = clipWhere(f.clipMap); if (w) more.appendChild(el('small', null, w)); softerButton(f, more); } catch (e) { console.warn('softer', e); }
       if (s.state === 'failed' && s.error) more.appendChild(el('small', 'warn', s.error));
       if (s.state === 'ready' && t && s.trimSecs) more.appendChild(el('small', null, s.trimSecs + ' s of quiet trimmed'));
       // #116 AUTO MP3 AFTER EACH SET: say when it'll be ready by itself
@@ -149,6 +151,49 @@ const Recordings = (() => {
         : au === 'busy' ? 'MP3 MAKES ITSELF WHEN THE BOX IS LESS BUSY' : au === 'making' ? 'MAKING ITS MP3 BY ITSELF' : 'MP3 MAKES ITSELF NEXT'));
     });
     // locked phones: the downloads ask for the password (sound.js handles a[download] the same way)
+  }
+
+  /** #198: "CLIPPED MOST AT 0:12-0:40 (2,104), 0:51-0:58 (310) INTO THE RECORDING", or ''. */
+  function clipWhere(m) {
+    const s = m && Array.isArray(m.stretches) ? m.stretches : [];
+    if (!s.length) return '';
+    const hm = x => Math.floor(x / 3600) + ':' + String(Math.floor(x / 60) % 60).padStart(2, '0');
+    return 'CLIPPED MOST AT ' + s.map(x => hm(x.from) + '-' + hm(x.to) + ' (' + Number(x.clips).toLocaleString('en-US') + ')').join(', ')
+      + (m.more ? ' and ' + m.more + ' more' : '') + ' INTO THE RECORDING';
+  }
+
+  /** #198 SOFTER MP3: a copy with the clipped peaks rounded off and 3 dB quieter. The FLAC stays as it was. */
+  function softerButton(f, more) {
+    const st = busy[f.name + '|s'] || (f.mp3 && f.mp3.softer);
+    if (!st) return;                                                // not clipped enough, or an older box
+    const n = encodeURIComponent(f.name), t = !!(f.mp3 && f.mp3.canTrim);
+    const tip = 'The same set with the flat, clipped peaks rounded off (and 3 dB quieter so they fit). It can\'t bring back what clipping lost, but it is easier on the ears. The original FLAC is never changed.';
+    if (st.state === 'ready') {
+      const a = el('a', 'btn mini', 'SOFTER MP3' + (st.bytes ? ' · ' + mb(st.bytes) : ''));
+      a.href = '/api/audio/mp3?name=' + n + (t ? '&trim=1' : '') + '&softer=1'; a.setAttribute('download', ''); a.title = tip;
+      more.appendChild(a);
+      return;
+    }
+    const b = el('button', 'mini', st.state === 'making' ? 'MAKING SOFTER MP3 ' + (st.pct || 0) + '%' : st.state === 'waiting' ? 'SOFTER MP3: IN THE QUEUE' : 'MAKE A SOFTER MP3');
+    b.type = 'button'; b.title = tip;
+    b.disabled = st.state === 'making' || st.state === 'waiting';
+    b.addEventListener('click', async () => {
+      if (!unlocked) return needUnlock();
+      const r = await post('/api/audio/mp3', { name: f.name, trim: t, softer: true });
+      if (!r.ok) return;
+      busy[f.name + '|s'] = await r.json().catch(() => ({ state: 'waiting' }));
+      redraw();
+      for (let i = 0; i < 2000; i++) {
+        await new Promise(res => setTimeout(res, 2000));
+        let s;
+        try { s = await (await fetch('/api/audio/mp3/state?name=' + n + (t ? '&trim=1' : '') + '&softer=1', { cache: 'no-store' })).json(); } catch (e) { continue; }
+        busy[f.name + '|s'] = s;
+        redraw();
+        if (s.state !== 'waiting' && s.state !== 'making') { delete busy[f.name + '|s']; f.mp3 = f.mp3 || {}; f.mp3.softer = s; redraw(); return; }
+      }
+    });
+    more.appendChild(b);
+    if (st.state === 'failed' && st.error) more.appendChild(el('small', 'warn', st.error));
   }
 
   async function make(f, t) {

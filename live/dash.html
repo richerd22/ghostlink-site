@@ -119,6 +119,7 @@ window.GLBoot = (function () {
 <link rel="stylesheet" href="lightslisten.css"><!-- #169 LIGHTS LISTEN -->
 <link rel="stylesheet" href="characters.css"><!-- #182 CHARACTERS picker -->
 <link rel="stylesheet" href="requests.css"><!-- #122 ASK THE DJ -->
+<link rel="stylesheet" href="roles.css"><!-- #197 ROLES PASS TWO: the corner window's NOW, the night at a glance, WHO ARE YOU TONIGHT? -->
 <link rel="stylesheet" href="themes.css"><!-- #181 THEMES (after app.css: paint only) -->
 <header>
   <pre class="ghost listening" id="ghost" aria-hidden="true">  .--.  
@@ -838,7 +839,7 @@ window.GLBoot = (function () {
 <script src="apikeys.js"></script><script src="sheettimes.js"></script><!-- #126 API KEYS + SET TIMES FROM A SHEET, own files -->
 <script src="hub.js"></script><!-- HARD STOP HUB (#130), own file -->
 <script src="safety.js"></script><script>Safety.start('dash');</script><script src="safetyctl.js"></script><!-- NIGHT SAFETY (#127), own files -->
-<script src="stageclock.js"></script><script src="setnotes.js"></script><script src="weather.js"></script><script>WeatherView.start('dash');</script><!-- #131 SET NOTES + WEATHER, own files -->
+<script src="stageclock.js"></script><script src="roles.js" data-optional></script><script src="setkind.js" data-optional></script><script src="roomwave.js" data-optional></script><!-- #197 WHAT THE ROOM HEARS --><!-- #197 WHAT KIND OF SET: LAPTOP SET / BY EAR read as normal --><!-- #197 ROLES PASS TWO, own file (needs nothing else: without it, the page as before) --><script src="setnotes.js"></script><script src="weather.js"></script><script>WeatherView.start('dash');</script><!-- #131 SET NOTES + WEATHER, own files -->
 <script src="moments.js"></script><script>Moments.start('dash');</script><script src="cues.js"></script><script>Cues.start('dash');</script><!-- #163 CUES: CO2 IN 4 - CONFIRMED, own file --><script src="whatcan.js"></script><script src="hsonly.js"></script><script src="milestones.js"></script><!-- #146 MILESTONES: one quiet line, owner only, once --><script src="lines.js"></script><!-- #135 MOMENTS + THE LINE RULE (at most 2 lines in the corner window), own files -->
 <script src="watchscope.js"></script><!-- #156 WATCH FROM HOME: OLDER NIGHTS, own file -->
 <script src="address.js"></script><script src="hsapp.js"></script><script src="tonight.js"></script><!-- #162 OPEN IT: addresses, USE IN THE HARD STOP APP, TONIGHT ISN'T SET UP (own files) -->

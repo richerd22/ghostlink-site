@@ -61,6 +61,6 @@ const Tour = (() => {
   let seen = true;
   try { seen = localStorage.getItem('toured') === '1'; } catch (e) { /* no storage: don't nag */ }
   const viewOnly = document.body.classList.contains('remote') || location.hostname.endsWith('trycloudflare.com');
-  if (!seen && !viewOnly && !q.has('notour') && !q.has('embed') && !q.has('role') && !q.has('layout') && !location.hash) setTimeout(() => { if (!document.body.classList.contains('firstrun-on')) start(); }, 600); // #136: never over FIRST RUN
+  if (!seen && !viewOnly && !q.has('notour') && !q.has('embed') && !q.has('role') && !q.has('layout') && !location.hash) setTimeout(() => { if (document.body.classList.contains('firstrun-on')) return; if (typeof Roles197 !== 'undefined' && Roles197.pick) Roles197.pick(start); else start(); }, 600); // #136: never over FIRST RUN; #197: WHO ARE YOU TONIGHT? instead (JUST THE DECKS skips; this tour stays in HELP)
   return { start, build, BUILD };
 })();

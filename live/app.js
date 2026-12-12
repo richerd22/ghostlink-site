@@ -48,7 +48,7 @@ function connect() {
     setAlert(null);
     ws.send(JSON.stringify({ type: 'clock', data: Date.now() })); // the box may have no internet time
   };
-  ws.onmessage = m => { sockAt = Date.now(); bigUntil = 0; handle(JSON.parse(m.data)); }; // any message ends the wait for a long one ('big' sets it again)
+  ws.onmessage = m => { sockAt = Date.now(); let j; try { j = JSON.parse(m.data); } catch (e) { return; } bigUntil = 0; handle(j); }; // #198: a torn message is skipped, not thrown // any message ends the wait for a long one ('big' sets it again)
   ws.onclose = () => lost(ws, true);
 }
 /** This socket is done (closed, silent, or let go while hidden). Only the current one counts. */
@@ -120,7 +120,7 @@ function handle({ type, data }) {
       break;
     case 'crew': S.crew = data; break;
     case 'bye': if (typeof Why !== 'undefined') Why.bye(); break; // #93: the box is restarting on purpose
-    case 'status': if (!S.demo && lagStep(LAG, Date.now() - data.time)) { resync(); break; } if (data.safety && typeof Safety !== 'undefined' && Safety.push) Safety.push(data.safety); /* #137 */ S.crew = data.crew; setStatus(data); renderStatus(); renderHeader(); renderNetwork(); renderAlerts(); renderDecks(); $('djNow').textContent = djNowWords(data.dj); renderPlanNow(); renderSongId(); renderGhostDeck(); break;
+    case 'status': if (!S.demo && lagStep(LAG, Date.now() - data.time)) { resync(); break; } if (data.safety && typeof Safety !== 'undefined' && Safety.push) Safety.push(data.safety); /* #137 */ S.crew = data.crew; setStatus(data); /* #198: each on its own: one that throws (an older / newer box) no longer stops the rest */ [renderStatus, renderHeader, renderNetwork, renderAlerts, renderDecks, () => { $('djNow').textContent = djNowWords(data.dj); }, renderPlanNow, renderSongId, renderGhostDeck].forEach(f => { try { f(); } catch (e) { oops(e); } }); break;
     case 'devices': S.devices = data; renderNetwork(); renderDecks(); renderVenue(); break;
     case 'deck': setDeck(data); renderDeck(data.player); renderGhostDeck(); break;
     case 'waveform': setWave(data.player, data.waveform); break;
@@ -727,7 +727,8 @@ const ROLES = {
   photo:   { label: 'PHOTO',   blocks: ['drop', 'hero', 'countdown', 'phrase', 'time', 'all'] },
   vj:      { label: 'VJ',      blocks: ['hero', 'bpm', 'beats', 'phrase', 'countdown', 'dropbars', 'showctl', 'key'] },
   lights:  { label: 'LIGHTS',  blocks: ['bpm', 'beats', 'phrase', 'countdown', 'dropbars', 'showctl', 'hero', 'all'] },
-  sound:   { label: 'SOUND',   blocks: ['sound', 'rec', 'room', 'hero', 'time', 'night', 'boxhealth'] },
+  // #197: FOH watches the level and the curfew: MUSIC OFF right under RECORD (near the top, #176); the track's time left is the DJ's.
+  sound:   { label: 'SOUND',   blocks: ['sound', 'rec', 'night', 'room', 'hero', 'boxhealth'] },
   tech:    { label: 'TECH',    blocks: ['boxhealth', 'health', 'all', 'hero', 'time', 'night'] },
   manager: { label: 'MANAGER', blocks: ['night', 'stats', 'lineup', 'hero', 'all'] },
   host:    { label: 'HOST',    blocks: ['night', 'lineup', 'hero', 'time'] },
@@ -2053,7 +2054,7 @@ $('unitForm').addEventListener('submit', async e => {
   else if (r.status !== 401) note('unitNote', j.error || "Didn't save.", true);
 });
 $('shareCopy').addEventListener('click', async () => {
-  const a = shareAddress();
+  const a = $('share').dataset.link || shareAddress(); // #197 FOR ONE PERSON: the picked person's link (roles.js)
   try { await navigator.clipboard.writeText(a); }
   catch (e) { const t = document.createElement('textarea'); t.value = a; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); }
   $('shareCopy').textContent = 'COPIED';

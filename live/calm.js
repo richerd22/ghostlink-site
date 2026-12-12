@@ -72,8 +72,8 @@ const Calm = (() => {
   const SHEET = [
     ['TONIGHT', false, k => ['tonight.home', 'tonight.nudge', 'ear', 'ear.mode', 'rec.autoMp3', 'rec.autoStop', 'rec.panelsNeedCode', 'crew.autoDrop', 'safety.phones', 'moments.crewCall'].includes(k) || k.startsWith('cues.') || k.startsWith('safety.') || k.startsWith('hints.')], // #159 rec.autoStop // #152: WHO SEES SHOW STOP / HOLD, A MOMENT SENDS ITS CREW CALL; #163 CUES
     ['THIS VENUE', false, k => k === 'wifi.mode'],
-    ['WHO SEES WHAT', false, k => ['stream.hideIds', 'fun.tvGhost', 'rec.onTv', 'watch.olderNights', 'asides.on', 'asides.screens'].includes(k) || k.startsWith('transitions.')],
-    ['FOR THE CROWD', false, k => ['songid', 'wantlist'].includes(k) || k.startsWith('requests.')], // #191
+    ['WHO SEES WHAT', false, k => ['stream.hideIds', 'fun.tvGhost', 'fun.tvFaces', 'rec.onTv', 'watch.olderNights', 'asides.on', 'asides.screens'].includes(k) || k.startsWith('transitions.')],
+    ['FOR THE CROWD', false, k => ['songid', 'wantlist', 'fun.spot'].includes(k) || k.startsWith('requests.')], // #191; #199 SPOT THE CAST
     ['THE BOX', false, k => k === 'unit' || k === 'password' || k === 'fun.milestones' || k === 'djlink.join'], // #193
     ['LIGHTS', true, k => k.startsWith('lights.')],
     ['SHOW CONTROL', true, k => k.startsWith('showctl.') || k.startsWith('osc.')],

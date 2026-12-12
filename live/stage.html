@@ -66,6 +66,7 @@ body.pulse .big { animation: pulse 2s ease-in-out infinite; } /* one slow dim ev
 .foot b { display: block; font-size: 8cqh; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .foot span { font-size: 4cqh; color: var(--grey); }
 .foot .nx { text-align: right; }
+.foot > div { min-width: 0; } /* #197: a long NEXT name ends in "…" instead of running off a portrait screen */
 @container stage (orientation: portrait) {
   .wrap { padding: 3cqh 5cqw; }
   .top .tod { font-size: 4.5cqh; }

@@ -33,6 +33,7 @@ const Lines = (() => {
     ['asks', '#boothAsks', 'BOOTH ASKS from HARD STOP'],
     ['settime', '#setTimeNow, #setTimeDecks', 'SET TIME: fits / runs over / past MUSIC OFF / running late'],
     ['moment', '#momentNow', 'MOMENTS: SPEECHES IN 12'],
+    ['setkind', '#setKindAsk', 'WHAT KIND OF SET? music with no decks on the link: LAPTOP / VINYL / CONTROLLER / NOT NOW (#197; an ask)'],
     ['venue', '#venueHintLine', "VENUE FROM WI-FI: YOU'RE AT X - SWITCH TONIGHT? (#160, nodecks.js)"],
     ['mixcloud', '#mixcloudNow', 'MIXCLOUD CHECK while recording'],
     ['recnow', '#recNow', '● RECORDING on NOW: who started it, how long (#159; the header pill shows it on every tab)'],
@@ -46,7 +47,7 @@ const Lines = (() => {
   ];
   const SMALL_MAX = 2, MAX = 4;
   /** #177: the lines that ask something. At most one of them is on screen; the rest wait. */
-  const ASKS = ['venue', 'tonight', 'sound', 'hsapp', 'milestone'];
+  const ASKS = ['venue', 'setkind', 'tonight', 'sound', 'hsapp', 'milestone'];
   /** Of the wanted keys, the asks that must wait behind the most important ask. Pure. */
   function waiting(wanted) {
     const rank = k => ORDER.findIndex(o => o[0] === k);

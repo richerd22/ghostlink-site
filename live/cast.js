@@ -18,6 +18,11 @@
  *   TELLS            each character's own small mark in the ghost's spare column on the drop and on a long blend,
  *                    and all day on its own day of the year (fun.js asks Cast.tellNow). BOO has none: BOO is unchanged.
  *   AFTER CLOSE      the END OF NIGHT page: three of the cast after load-out (PILOT is always one), under the card.
+ * #199 FUN ROUND TWO adds:
+ *   NOTES FROM THE GREEN ROOM  under AFTER CLOSE: two or three lines from the cast about the real night (notes()).
+ *   THE 4 A.M. TRACK  music still playing at 4 on the box's clock: once a night, a caption in the DECKS bar (a window
+ *                    taller than 480 px only), and THE GREEN ROOM and the NOTES remember it.
+ *   GREEN ROOM EGGS  THE BLUETOOTH SPEAKER from the next room, the wall's things (tap the wall), the good cushion.
  * Pure parts run under Node (src/test/js/cast.test.js). Text nodes only. Without this file nothing else changes.
  */
 const Cast = (() => {
@@ -223,8 +228,79 @@ const Cast = (() => {
     return rows;
   }
 
+  // ---------- #199 FUN ROUND TWO ----------
+  // NOTES FROM THE GREEN ROOM: under AFTER CLOSE, two or three lines from the cast about the real night, from the END
+  // OF NIGHT card's own numbers. Never a name or a title, never at the DJ's expense (a night that ran over gets no
+  // line about it). The same night, the same notes. Pure.
+  const FOUR = {
+    caption: '4 A.M. CRATE REACHES INTO THE BACK.',
+    room: 'IT RAN PAST 4 A.M. CRATE PLAYED THE TRACK. NOBODY SAW WHICH.',
+    note: 'THE NIGHT RAN PAST 4 A.M. CRATE PLAYED THE TRACK.',
+  };
+  const num = x => typeof x === 'number' && isFinite(x) ? x : null;
+  /** Did the music run past 4 a.m. (last music between 4 and 7 in the morning, this clock)? Pure. */
+  const ranPastFour = to => { if (!num(to)) return false; const h = new Date(to).getHours(); return h >= 4 && h < 7; };
+  function notes(c, night) {
+    if (!c || typeof c !== 'object') return [];
+    const cand = [], add = (who, text) => cand.push({ who, text });
+    const ear = c.source === 'ear', tracks = num(c.tracks), mins = num(c.minutes);
+    const tr = c.transitions && typeof c.transitions === 'object' ? c.transitions : {};
+    const longest = tr.longest && num(tr.longest.bars), mixes = num(tr.count);
+    const lo = num(c.bpmLow), hi = num(c.bpmHigh), sets = num(c.sets);
+    const fired = c.cues && num(c.cues.fired), drops = c.byEar && num(c.byEar.drops);
+    if (ear) add('echo', 'ECHO COUNTED THE WHOLE NIGHT BY EAR. RIGHT FIRST TIME.');
+    if (ear && drops >= 3) add('moth', 'MOTH WAS THERE FOR ALL ' + drops + ' DROPS. EVERY ONE.');
+    if (tracks >= 40) add('crate', 'CRATE CARRIED ' + tracks + ' TRACKS. NEVER COMPLAINED.');
+    else if (tracks >= 2) add('crate', 'CRATE CARRIED ' + tracks + ' TRACKS. WANTED TO PICK ONE.');
+    if (longest >= 32) add('fader', 'FADER IS STILL THINKING ABOUT A ' + Math.round(longest) + '-BAR BLEND.');
+    if (mixes >= 8) add('switch', 'SWITCH COUNTED ' + mixes + ' MIXES. TOLD NOBODY.');
+    if (sets >= 2) add('cat', 'CAT CHECKED EVERY CABLE BETWEEN ' + sets + ' SETS. ALL STILL IN.');
+    if (lo != null && hi != null && hi - lo >= 25) add('echo', 'ECHO KEPT UP FROM ' + Math.round(lo) + ' TO ' + Math.round(hi) + ' BPM. UPSIDE DOWN.');
+    if (c.hardStop && c.hardStop.kept === true) add('pilot', 'THE NEIGHBOURS CHECKED THEIR CLOCKS. ON TIME. A NOD.');
+    if (fired === 1) add('moth', 'ONE CUE WENT. MOTH WAS RIGHT IN THE MIDDLE OF IT.');
+    else if (fired >= 2) add('moth', 'MOTH WAS RIGHT IN THE MIDDLE OF ALL ' + fired + ' CUES.');
+    if (Array.isArray(c.records) && c.records.length) add('boo', 'A NEW BOX RECORD. BOO KNEW BEFORE ANYONE.');
+    if (mins >= 300) add('pilot', 'PILOT WAS ON FOR ALL ' + Math.floor(mins / 60) + ' HOURS. NOBODY NOTICED.');
+    if (c.home) add('cat', 'A NIGHT AT HOME. CAT NEVER LEFT THE AMP.');
+    const out = [];
+    if (ranPastFour(c.to)) out.push(FOUR.note);
+    const used = new Set(out.length ? ['crate'] : []);
+    cand.sort((x, y) => hash(night + x.text) - hash(night + y.text));
+    for (const n of cand) { if (out.length >= 3) break; if (!used.has(n.who)) { used.add(n.who); out.push(n.text); } }
+    if (!out.length) out.push('PILOT WAS ON THE WHOLE TIME. NOBODY NOTICED. PERFECT.');
+    return out;
+  }
+  /** The 4 a.m. caption on the dashboard: once a night, music playing at 4, a big window, the rules. Pure. */
+  function fourGate(c) {
+    const g = gate(c);
+    if (g) return g;
+    if (c.hour !== 4) return 'hour';
+    if (!c.playing) return 'quiet';
+    if (c.small) return 'small';
+    if (c.embed) return 'embed';
+    if (c.view !== 'decks') return 'view';
+    if (c.hidden) return 'hidden';
+    if (c.aside) return 'aside';
+    if (c.seen) return 'seen';
+    return '';
+  }
+  // THE GREEN ROOM's eggs: THE BLUETOOTH SPEAKER from the next room (every 11th moment), the wall's things (tap the
+  // wall), and the good cushion (tap BOO five times).
+  const SPEAKER = { text: 'THE NEXT ROOM: CONNECTED. CAT HAS NOTES. BOO MAKES A FACE.', cat: '><', rest: 'oO', every: 11 };
+  const WALL_LINES = [
+    'THE RIDER: ROOM TEMPERATURE WATER, NOT COLD. STILL WAITING.',
+    'THE SETLIST: LAST WEEK\'S. NOBODY TOOK IT DOWN.',
+    'LOST AND FOUND: FINAL_FINAL. STILL NOT OPENED. PRIVACY.',
+    'ALSO IN LOST AND FOUND: FINAL_FINAL_2. AND USE THIS ONE.',
+    'ONE GLOVE. NOBODY HAS EVER COME BACK FOR A GLOVE.',
+  ];
+  const CUSHION = { taps: 5, withinMs: 4000, text: 'BOO GETS UP. NOBODY TAKES THE CUSHION. BOO SITS BACK DOWN.' };
+  /** Is moment number n THE BLUETOOTH SPEAKER's? Pure. */
+  const speakerAt = n => (n | 0) % SPEAKER.every === SPEAKER.every - 1;
+
   const pure = { ORDER, NAME, LORE, PHASES, MOMENTS, EGGS, TELL, SHUT, LAST_MS, IDLE_MS, SHOW_MS, ROOM_IDLE_MS,
-    phaseAt, phaseName, momentsFor, momentFor, eggFor, gate, visitGate, tell, face, draw, flip, afterScene, cardLines, hash };
+    phaseAt, phaseName, momentsFor, momentFor, eggFor, gate, visitGate, tell, face, draw, flip, afterScene, cardLines, hash,
+    FOUR, ranPastFour, notes, fourGate, SPEAKER, WALL_LINES, CUSHION, speakerAt };
   if (typeof document === 'undefined') return pure;
 
   // ================================================================ the page
@@ -259,7 +335,9 @@ const Cast = (() => {
     .cr-top b { letter-spacing: .14em; font-size: 14px; }
     .cr-top .cr-when { color: var(--grey, #9a9a9a); font-size: 11px; letter-spacing: .1em; flex: 1; }
     .cr-top button, .cr-plate button { font: inherit; font-size: 12px; color: var(--fg, #fff); background: var(--bg, #000); border: 1px solid var(--fg, #fff); padding: 5px 10px; cursor: pointer; }
-    .cr-wall { color: var(--grey, #9a9a9a); font-size: 10px; letter-spacing: .06em; margin: 4px 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cr-wall { display: block; width: 100%; text-align: left; font: inherit; background: none; border: 0; padding: 0; cursor: pointer;
+      color: var(--grey, #9a9a9a); font-size: 10px; letter-spacing: .06em; margin: 4px 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .eon-after .eon-notes { color: var(--fg, #fff); }
     .cr-zone { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; padding: 4px 0; border-bottom: 1px solid var(--line, #333); }
     .cr-zone small { flex-basis: 100%; color: var(--grey, #9a9a9a); font-size: 9px; letter-spacing: .14em; }
     .cr-t { display: grid; justify-items: center; background: none; border: 1px solid transparent; color: var(--fg, #fff); padding: 2px 4px; cursor: pointer; min-width: 72px; }
@@ -272,7 +350,7 @@ const Cast = (() => {
     .cr-t.mo { border-color: var(--grey, #9a9a9a); }
     .cr-in { animation: cr-in .5s ease-out both; }
     @keyframes cr-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-    .cr-say { min-height: 2.6em; margin: 8px 0 4px; font-size: 12px; letter-spacing: .08em; }
+    .cr-say { min-height: 2.6em; margin: 8px auto 4px; font-size: 12px; letter-spacing: .08em; }
     .cr-plate { border: 1px solid var(--fg, #fff); padding: 8px 10px; display: grid; gap: 4px; font-size: 12px; }
     .cr-plate b { letter-spacing: .14em; font-size: 14px; }
     .cr-plate small { color: var(--grey, #9a9a9a); letter-spacing: .08em; }
@@ -311,7 +389,10 @@ const Cast = (() => {
     top.append(el('b', null, 'THE GREEN ROOM'), el('span', 'cr-when', 'RIGHT NOW: ' + phaseName(phase)), shut);
     const say = el('div', 'cr-say'); say.setAttribute('role', 'status');
     const plate = el('div', 'cr-plate'); plate.hidden = true;
-    root.append(top, el('div', 'cr-wall', WALL));
+    const wall = el('button', 'cr-wall', WALL); wall.type = 'button'; wall.title = 'What is on the wall';
+    root.append(top, wall);
+    let wallN = 0, booTaps = [];
+    wall.addEventListener('click', () => { poke(); say.textContent = WALL_LINES[wallN++ % WALL_LINES.length]; }); // #199 the wall's things
     const tiles = {};
     let k = 0;
     SPOTS.forEach(([label, who]) => {
@@ -327,7 +408,7 @@ const Cast = (() => {
         b.append(pic);
         if (below) { const p = el('pre', 'prop', below); p.setAttribute('aria-hidden', 'true'); b.append(p); }
         b.append(el('b', null, NAME[id]), el('i', null, egg ? 'TODAY' : id === pickedId() ? 'ON SCREEN' : ''));
-        b.addEventListener('click', () => showPlate(id));
+        b.addEventListener('click', () => { showPlate(id); if (id === 'boo') cushion(); });
         tiles[id] = { b, paint };
         z.append(b);
       });
@@ -349,13 +430,28 @@ const Cast = (() => {
       save.addEventListener('click', () => saveCard(id, d));
       const acts = el('div', 'cr-acts'); acts.append(pick, save);
       plate.replaceChildren(el('b', null, NAME[id]), el('div', null, rows[1][1]), el('small', null, LORE[id].who),
-        el('div', null, 'RIGHT NOW (' + phaseName(phase) + '): ' + LORE[id][phase]), ...(egg ? [el('div', null, 'TODAY: ' + egg)] : []), acts);
+        el('div', null, 'RIGHT NOW (' + phaseName(phase) + '): ' + LORE[id][phase]), ...(egg ? [el('div', null, 'TODAY: ' + egg)] : []),
+        ...(id === 'crate' && fourTonight() ? [el('div', null, 'TONIGHT: ' + FOUR.room)] : []), acts);
       plate.hidden = false;
       tiles[id].paint('^^'); setTimeout(() => tiles[id] && tiles[id].paint('oo'), 1500);
       say.textContent = '';
       try { plate.scrollIntoView({ block: 'nearest' }); } catch (e) {}
     }
+    function cushion() {
+      const t = Date.now();
+      booTaps = booTaps.filter(x => t - x < CUSHION.withinMs).concat(t);
+      if (booTaps.length < CUSHION.taps) return;
+      booTaps = [];
+      say.textContent = CUSHION.text;
+      tiles.boo.paint('..'); setTimeout(() => tiles.boo && tiles.boo.paint('oo'), 3000);
+    }
+    let said = 0;
     function moment() {
+      if (speakerAt(said++)) { // #199 THE BLUETOOTH SPEAKER, from the next room
+        Object.entries(tiles).forEach(([id, t]) => { t.paint(id === 'cat' ? SPEAKER.cat : SPEAKER.rest); setTimeout(() => t.paint('oo'), 3000); });
+        say.textContent = SPEAKER.text;
+        return;
+      }
       const m = MOMENTS[n++ % MOMENTS.length];
       Object.values(tiles).forEach(t => t.b.classList.remove('mo'));
       [[m.a, m.ea], [m.b, m.eb]].forEach(([id, eyes]) => { const t = tiles[id]; if (t) { t.b.classList.add('mo'); t.paint(eyes); setTimeout(() => { t.paint('oo'); t.b.classList.remove('mo'); }, 4200); } });
@@ -447,12 +543,37 @@ const Cast = (() => {
         aside: !!(aside && !aside.hidden) || !!document.querySelector('.rover'),
       });
       const why = visitGate(ctx);
-      if (shown) { if (why || now > shown.until) leave(); return; }
+      if (shown) {
+        const stop = shown.g ? why : (gate(ctx) || (ctx.small || ctx.embed || ctx.view !== 'decks' || ctx.hidden || ctx.aside ? 'away' : '')); // the 4 a.m. caption plays over music
+        if (stop || now > shown.until) leave();
+        return;
+      }
+      if (fourTick(ctx)) return;
       if (why) { if (why === 'music' || why === 'idle') nextAt = 0; return; }
       if (!nextAt) nextAt = idleSince + IDLE_MS + (hash(st.night || '') % 120000); // the first one: 10 to 12 min into the quiet
       if (now < nextAt) return;
       if (!drop()) nextAt = now + 60000; // no room up top right now: try again in a minute
     } catch (e) { /* the dashboard carries on */ }
+  }
+  // #199 THE 4 A.M. TRACK: music still playing at 4 on the box's clock. Once a night, a big window only, the rules.
+  const FOUR_KEY = 'cast4am';
+  const nightNow = () => (typeof S !== 'undefined' && S && S.status && S.status.night) || '';
+  const fourTonight = () => !!nightNow() && store(FOUR_KEY) === nightNow();
+  function fourTick(ctx) {
+    if (shown) return false;
+    const c = Object.assign({}, ctx, { hour: new Date(boxNow()).getHours(), seen: fourTonight() || !nightNow() });
+    if (fourGate(c)) return false;
+    return four();
+  }
+  function four() {
+    const bar = document.querySelector('#decks .deckbar');
+    if (!bar || !bar.offsetParent) return false;
+    if (nightNow()) store(FOUR_KEY, nightNow());
+    const cap = el('span', 'cast-bar', FOUR.caption); cap.title = 'The 4 a.m. track (THE GREEN ROOM knows). Off with GHOST MOODS.';
+    bar.insertBefore(cap, bar.firstChild);
+    if (typeof Fun !== 'undefined' && Fun.flash) Fun.flash('oO', 4000);
+    shown = { g: null, cap, until: Date.now() + SHOW_MS };
+    return true;
   }
   function drop() {
     const host = pickedId(), m = momentFor(host, count, new Date(boxNow()).toDateString());
@@ -477,7 +598,9 @@ const Cast = (() => {
   function leave() {
     if (!shown) return;
     const s = shown; shown = null;
-    s.cap.remove(); s.g.classList.remove('in');
+    s.cap.remove();
+    if (!s.g) return; // the 4 a.m. caption has no guest
+    s.g.classList.remove('in');
     setTimeout(() => s.g.remove(), still ? 0 : 900);
   }
 
@@ -508,7 +631,9 @@ const Cast = (() => {
     const s = afterScene(c.night, host);
     const pre = el('pre'); pre.setAttribute('aria-hidden', 'true'); pre.textContent = s.art;
     mount.className = 'eon-after';
-    mount.replaceChildren(el('small', null, 'AFTER CLOSE'), pre, ...s.lines.map(l => el('div', null, l)));
+    const said = notes(c, c.night); // #199 NOTES FROM THE GREEN ROOM: the cast on the real night
+    mount.replaceChildren(el('small', null, 'AFTER CLOSE'), pre, ...s.lines.map(l => el('div', null, l)),
+      ...(said.length ? [el('small', null, 'NOTES FROM THE GREEN ROOM'), ...said.map(l => el('div', 'eon-notes', l))] : []));
     mount.hidden = false;
   }
   function endNight() {
@@ -536,7 +661,8 @@ const Cast = (() => {
     } catch (e) { return ''; }
   }
   // open / drop / leave / card: from the console too (a drop-by now, skipping the wait; a given day; the screenshots use them)
-  return Object.assign(pure, { tellNow, open: day => openRoom(null, day), drop, leave, roomOpen: () => !!room, plate: id => room && room.showPlate(id),
+  return Object.assign(pure, { tellNow, open: day => openRoom(null, day), drop, leave, four, roomOpen: () => !!room, plate: id => room && room.showPlate(id),
+    moment: () => room && room.moment(),
     card: (id, day) => cardImage(NAME[id] ? id : 'boo', day instanceof Date ? day : new Date(boxNow())) });
 })();
 if (typeof module !== 'undefined') module.exports = Cast;

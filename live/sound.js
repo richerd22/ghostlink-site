@@ -124,5 +124,6 @@ const Sound = (() => {
     try { render(); } catch (e) { console.warn('sound', e); }
   };
   addEventListener('hashchange', () => { try { if (location.hash.startsWith('#network')) { statusKey = ''; listDirty = true; render(); if (last) levels(last); } } catch (e) {} });
-  return { levels, render, reload: () => { listDirty = true; statusKey = ''; render(); } };
+  // #198 FEED CHECK: clips in the last minute of the feed, from the live levels (null on an older box)
+  return { levels, render, reload: () => { listDirty = true; statusKey = ''; render(); }, feedClips: () => (last && typeof last.fc === 'number' ? last.fc : null) };
 })();
