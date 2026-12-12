@@ -86,6 +86,29 @@ const NightData = (() => {
     host.append(el('div', 'note', share
       ? 'ON: at END OF NIGHT the box makes a numbers-only pack (no titles, artists, DJ, venue or Wi-Fi names, no audio). It waits on the box: nothing is sent yet.'
       : 'Nothing leaves the box. (Off unless you turn it on.)'));
+    // #196 KEEP NIGHT DATA FOR TRAINING: drop calls and the tracks behind them, to make drop finding better
+    const kp = !!st8.keep;
+    const kOn = btn('KEEP FOR TRAINING', kp ? 'on' : '', () => setKeep(true));
+    const kOff = btn('DON\'T KEEP', kp ? '' : 'on', () => setKeep(false));
+    kOn.setAttribute('aria-pressed', String(kp));
+    kOff.setAttribute('aria-pressed', String(!kp));
+    const ksw = row(kOn, kOff);
+    ksw.classList.add('nd-switch');
+    host.append(el('div', 'note', 'KEEP NIGHT DATA FOR TRAINING: ' + (kp
+      ? 'ON. Every drop call, how it went, and each played track\'s beat grid and waveform are kept on this box (no titles, no audio) so drop finding can get better.'
+      : 'OFF. Nothing is kept for training.') + (st8.trainingTracks ? ' Kept now: ' + st8.trainingTracks + ' tracks.' : '')), ksw);
+    if (st8.trainingTracks || (st8.nights || []).some(x => x.files && x.files['calls.jsonl'])) {
+      let armedT = 0;
+      const delT = btn('DELETE TRAINING DATA', 'stop', async () => {
+        if (Date.now() - armedT > 4000) { armedT = Date.now(); delT.textContent = 'SURE? TAP AGAIN'; setTimeout(() => { if (delT.isConnected) delT.textContent = 'DELETE TRAINING DATA'; }, 4000); return; }
+        delT.disabled = true;
+        const r = await send('/api/nightdata/training/delete', {});
+        if (r.status === 401 && typeof needUnlock === 'function') { needUnlock(); return; }
+        msg = r.ok ? '' : why(r);
+        load();
+      });
+      host.append(row(delT));
+    }
     if (msg) host.append(el('div', 'note warn', msg));
 
     const list = el('div', 'nd-list');
@@ -120,6 +143,14 @@ const NightData = (() => {
       list.append(it);
     });
     host.append(list);
+  }
+
+  async function setKeep(on) {
+    if (st8 && !!st8.keep === on) return;
+    const r = await send('/api/nightdata/keep', { keep: on });
+    if (r.status === 401 && typeof needUnlock === 'function') { needUnlock(); return; }
+    msg = r.ok ? (on ? '' : 'Turned off. What was kept stays until you tap DELETE TRAINING DATA.') : why(r);
+    load();
   }
 
   async function setShare(on) {

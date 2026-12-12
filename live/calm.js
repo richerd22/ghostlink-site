@@ -74,7 +74,7 @@ const Calm = (() => {
     ['THIS VENUE', false, k => k === 'wifi.mode'],
     ['WHO SEES WHAT', false, k => ['stream.hideIds', 'fun.tvGhost', 'fun.tvFaces', 'rec.onTv', 'watch.olderNights', 'asides.on', 'asides.screens'].includes(k) || k.startsWith('transitions.')],
     ['FOR THE CROWD', false, k => ['songid', 'wantlist', 'fun.spot'].includes(k) || k.startsWith('requests.')], // #191; #199 SPOT THE CAST
-    ['THE BOX', false, k => k === 'unit' || k === 'password' || k === 'fun.milestones' || k === 'djlink.join'], // #193
+    ['THE BOX', false, k => k === 'unit' || k === 'password' || k === 'fun.milestones' || k === 'djlink.join' || k.startsWith('drops.')], // #193, #196
     ['LIGHTS', true, k => k.startsWith('lights.')],
     ['SHOW CONTROL', true, k => k.startsWith('showctl.') || k.startsWith('osc.')],
     ['DECK CONTROLS', true, k => k.startsWith('ghostdeck.') || k.startsWith('autostop.') || k.startsWith('house.')],
