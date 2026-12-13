@@ -16,6 +16,7 @@ const SetKindUi = (() => {
   /** The chip's words for a /api/status setKind, or '' (plain decks: nothing to say). Pure. */
   function chip(sk) {
     if (!sk || !sk.kind || sk.kind === 'decks') return '';
+    if (sk.kind === 'offdecks') return (sk.words || 'OFF THE DECKS') + ' · ' + (sk.note || 'the decks are quiet'); // a club Dec 12
     return (sk.words || sk.kind.toUpperCase()) + (sk.marked ? '' : ' · no decks on the link');
   }
   if (typeof document === 'undefined') return { chip, KINDS };

@@ -335,9 +335,10 @@ function renderHeader() {
     OFFLINE: s.djLinkTraffic.arriving ? 'LISTENING' : 'NO DJ LINK',
   }[s.link] || s.link;
   if (s.djCable && s.djCable.problem) { link.textContent = s.djCable.head; link.className = 'link warn'; } // #160 DJ CABLE: NO LINK LIGHT ...
+  else if (s.djCable && s.djCable.waiting) link.textContent = 'CABLE OK · WAITING TO JOIN'; // a club Dec 12: on purpose, calm (the why is the tooltip)
   const addr = s.link === 'LINKED' && !(s.djCable && s.djCable.problem);
   link.classList.toggle('addr', addr);
-  link.title = addr ? 'This box\'s address. Joined the DJ network as device ' + s.deviceNumber + '. Tap for the QR.' : '';
+  link.title = addr ? 'This box\'s address. Joined the DJ network as device ' + s.deviceNumber + '. Tap for the QR.' : (s.djCable && s.djCable.waiting) || '';
   // #176 BY EAR TONIGHT: no DJ gear all night and SOUND IN hearing the music is a laptop night, said calmly.
   if (s.byEarTonight && !s.players && s.link !== 'LISTEN_ONLY' && s.link !== 'BACKED_OFF') { link.textContent = 'BY EAR'; link.className = 'link'; }
   const view = curView();
@@ -3223,7 +3224,7 @@ function renderBoothCheck(s) {
     ['WI-FI', s.wifiQuiet ? ['look', s.wifiQuiet.words + (s.wifiQuiet.until ? ' UNTIL ' + clock(s.wifiQuiet.until) : ' UNTIL YOU END IT')] // #104
       : typeof WifiQuiet !== 'undefined' && WifiQuiet.afterLine && WifiQuiet.afterLine(s) && w.state !== 'client' ? ['look', 'STAND BY JUST ENDED · BACK TO NORMAL WI-FI'] // #134
       : w.state === 'hotspot' ? ['look', 'ON ITS OWN HOTSPOT · venue Wi-Fi saved?'] : w.ssid ? ['ok', w.ssid] : ['none', 'NONE']],
-    ['DJ CABLE', s.djCable && s.djCable.problem ? ['look', s.djCable.head] /* #160 */ : s.cable === false ? ['look', 'UNPLUGGED'] : s.cable && s.djAddress ? ['ok', 'IN'] : s.cable ? ['look', 'IN, NO ADDRESS YET'] : ['none', '--']],
+    ['DJ CABLE', s.djCable && s.djCable.problem ? ['look', s.djCable.head] /* #160 */ : s.djCable && s.djCable.waiting ? ['ok', 'OK · WAITING TO JOIN'] /* a club Dec 12 */ : s.cable === false ? ['look', 'UNPLUGGED'] : s.cable && s.djAddress ? ['ok', 'IN'] : s.cable ? ['look', 'IN, NO ADDRESS YET'] : ['none', '--']],
     ['JOINED', s.link === 'LINKED' ? ['ok', 'AS DEVICE ' + s.deviceNumber] : s.link === 'LISTENING' ? ['look', 'LISTENING'] : ['look', s.link || '--']],
     ['PLAYERS', !players ? ['none', 'NONE YET'] : want && players < want ? ['look', players + ' OF ' + want] : ['ok', players + (want ? ' OF ' + want : '')]],
     ['MIXER', mixer ? ['ok', 'ON THE NETWORK'] : players ? ['look', 'NONE · PLAYED GUESSES'] : ['none', '--']],
