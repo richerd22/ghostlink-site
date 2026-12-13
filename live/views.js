@@ -141,7 +141,8 @@ const Views = (() => {
     if (!row || !row.classList.contains('ov')) return;
     let ov = row._ov;
     if (!ov) { ov = row._ov = document.createElement('canvas'); ov.className = 'sov'; row.insertBefore(ov, sc.nextSibling); }
-    if (ov.clientWidth && ov.clientHeight) drawOverview(ov, w, pos, d); // not laid out yet: next frame
+    const [ow, oh] = typeof Waves !== 'undefined' && Waves.box ? Waves.box(ov) : [ov.clientWidth, ov.clientHeight]; // #205: not read every frame
+    if (ow && oh) drawOverview(ov, w, pos, d); // not laid out yet: next frame
   }
 
   // ---------- a row's label ----------
@@ -162,8 +163,12 @@ const Views = (() => {
     const row = e.parentNode && e.parentNode.parentNode; // a row going tall / slim changes the room: measure again at once
     const k = d.trackKey + '|' + d.artist + '|' + d.title + '|' + show + '|' + innerWidth + '|' + (row ? row.className : ''), now = performance.now();
     if (e._lk === k && now - e._la < 500) return e._lt;
-    const wpx = e.clientWidth;
-    const n = wpx ? Math.floor(wpx / charWidth(e)) : 999;
+    const wpx = typeof Waves !== 'undefined' && Waves.box ? Waves.box(e)[0] : e.clientWidth; // #205: from a ResizeObserver, no forced layout
+    // #205: the font's width only changes with the row's shape or the text size: getComputedStyle every 0.5 s per row
+    // made the browser recompute the page's styles mid-frame (the phone's biggest cost after the canvases)
+    const tx = e.closest ? e.closest('[data-text]') : null, fk = (row ? row.className : '') + '|' + (tx ? tx.dataset.text : '') + '|' + innerWidth;
+    if (e._fk !== fk || !e._cw) { e._fk = fk; e._cw = wpx ? charWidth(e) : 0; }
+    const n = wpx ? Math.floor(wpx / e._cw) : 999;
     e._lk = k; e._la = now;
     e._lt = label(show ? d.artist : '', d.title || '', n);
     return e._lt;

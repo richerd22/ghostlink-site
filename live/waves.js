@@ -318,5 +318,26 @@ const Waves = (() => {
     g.fillRect(0, Math.round(H / 2 - r / 2), W, Math.max(1, Math.round(r)));
   }
 
-  return { detail, overview, wait, beat, beatsIn, CH };
+  // #205: a canvas's size on the page, kept by a ResizeObserver instead of read every frame. Reading clientWidth in a
+  // frame that already changed a text or a beat light made the browser lay the whole page out again right then, once
+  // per deck, 60 times a second (on the TV: 61 layouts a second down to 2). The first call reads it once; a
+  // change arrives before the next paint; a canvas taken off the page is let go.
+  const RO = typeof ResizeObserver === 'function' ? new ResizeObserver(es => {
+    for (const e of es) { const c = e.target; if (!c.isConnected) { RO.unobserve(c); c._fw = undefined; } else { c._fw = c.clientWidth; c._fh = c.clientHeight; } }
+  }) : null;
+  /** [CSS width, CSS height] of an element, as clientWidth / clientHeight say. */
+  function box(c) {
+    if (!RO) return [c.clientWidth, c.clientHeight];
+    if (c._fw === undefined) { c._fw = c.clientWidth; c._fh = c.clientHeight; RO.observe(c); }
+    return [c._fw, c._fh];
+  }
+  /** opt.fit for detail / overview / wait: the canvas's pixels follow its size on the page → [g, W, H, r]. */
+  function fit(c) {
+    const r = (typeof devicePixelRatio !== 'undefined' && devicePixelRatio) || 1, [w, h] = box(c);
+    const W = Math.round(w * r), H = Math.round(h * r);
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    return [c.getContext('2d'), W, H, r];
+  }
+
+  return { detail, overview, wait, beat, beatsIn, CH, box, fit };
 })();

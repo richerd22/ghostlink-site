@@ -51,17 +51,27 @@ const NightSettings = (() => {
     if (data.offer) { offerHost.append(offerCard(data.offer)); host.append(offerCard(data.offer)); }
     if (data.undo) host.append(undoBar(data.undo));
     host.append(el('small', 'st-h', 'NIGHT PRESETS'));
-    const ps = el('div', 'buttons st-presets');
-    data.presets.forEach(p => {
-      const b = btn(p.name + (p.count === 0 ? ' ✓' : ''), p.count === 0 ? 'st-same' : '', () => preview({ preset: p.id }, p));
-      b.title = p.what || '';
-      b.disabled = !own;
-      b.setAttribute('aria-label', p.name + (p.count === 0 ? ', already set' : ''));
-      ps.append(b);
-    });
-    host.append(ps);
-    host.append(el('div', 'note', own ? 'Shows what changes first. UNDO for 10 minutes. ✓ = already like that.'
+    host.append(el('div', 'note', own ? 'Pick the kind of night. A list shows what changes first; nothing changes until APPLY. UNDO for 10 minutes. ✓ = already like that.'
       : 'Owner password to use presets. The crew code can look.'));
+    // #204: twelve built-ins in two groups (a show night, not a show) and your own, each with its one line showing
+    // (it was only a tooltip, which a phone never shows). The old flat row stays for a box that sends no kind.
+    const kinds = [['show', 'A SHOW'], ['prep', 'NOT A SHOW'], ['own', 'YOUR OWN']];
+    const kindOf = p => p.kind || (p.builtin ? 'show' : 'own');
+    kinds.forEach(([k, label]) => {
+      const list = data.presets.filter(p => kindOf(p) === k);
+      if (!list.length) return;
+      host.append(el('div', 'st-pg', label));
+      const ps = el('div', 'st-presets st-cards');
+      list.forEach(p => {
+        const b = btn('', 'st-card' + (p.count === 0 ? ' st-same' : ''), () => preview({ preset: p.id }, p));
+        b.append(el('b', null, p.name + (p.count === 0 ? ' ✓' : '')));
+        if (p.what) b.append(el('small', null, p.what));
+        b.disabled = !own;
+        b.setAttribute('aria-label', p.name + (p.count === 0 ? ', already set' : '') + (p.what ? '. ' + p.what : ''));
+        ps.append(b);
+      });
+      host.append(ps);
+    });
     host.append(own ? saveRow() : row(btn('ALL SETTINGS', null, openAll)));
     const mine = data.presets.filter(p => !p.builtin);
     if (own && mine.length) host.append(yours(mine));
@@ -334,8 +344,10 @@ const NightSettings = (() => {
 
   // ---------- ALL SETTINGS ----------
   const PHONE = [
-    { key: 'theme', name: 'THEME', what: 'NIGHT, DIM BOOTH or DAYLIGHT.', def: 'night', choices: [['night', 'NIGHT'], ['dim', 'DIM BOOTH'], ['day', 'DAYLIGHT']],
-      get: () => ls('theme') || 'night', set: v => { pref('theme', v); applyDisplay(); } },
+    // #204: every theme (it listed the old three of twelve), the box's own and this phone's, and FOLLOW THE BOX
+    { key: 'theme', name: 'THEME', what: 'How the dashboard looks on this phone. FOLLOW THE BOX: the owner\'s pick (or tonight\'s venue).', def: '',
+      get choices() { return themeChoices(); },
+      get: () => ls('theme') || '', set: v => { if (typeof Themes !== 'undefined' && Themes.pick) Themes.pick(v || null); else { pref('theme', v || 'night'); applyDisplay(); } } },
     { key: 'size', name: 'TEXT SIZE', what: 'How big the words are on this phone.', def: 'm', choices: [['s', 'S'], ['m', 'M'], ['l', 'L'], ['xl', 'XL']],
       get: () => ls('size') || 'm', set: v => { pref('size', v); applyDisplay(); } },
     { key: 'fun', name: 'GHOST MOODS', what: 'The ghost reacts to the music.', def: 'on', choices: [['on', 'ON'], ['off', 'OFF']],
@@ -351,6 +363,19 @@ const NightSettings = (() => {
     { key: 'layout', name: 'NOW LAYOUT', what: 'The blocks on NOW, per role (NOW → LAYOUT).', def: 'std', choices: [['std', 'STANDARD'], ['own', 'YOUR OWN']], resetOnly: true,
       get: () => layoutKeys().length ? 'own' : 'std', set: () => { layoutKeys().forEach(k => ls(k, null)); try { Object.keys(layoutCache).forEach(k => delete layoutCache[k]); } catch (e) {} } },
   ];
+  function themeChoices() {
+    const out = [['', 'FOLLOW THE BOX']];
+    try {
+      if (typeof Themes !== 'undefined' && Themes.LIST) {
+        Themes.LIST.forEach(t => out.push([t.id, t.name]));
+        (Themes.look.themes || []).forEach(t => out.push([t.id, t.name + ' (ON THE BOX)']));
+        (Themes.own || []).forEach(t => out.push([t.id, t.name + ' (THIS PHONE)']));
+      } else out.push(['night', 'NIGHT'], ['dim', 'DIM BOOTH'], ['day', 'DAYLIGHT']);
+    } catch (e) { /* the three */ }
+    const v = ls('theme');
+    if (v && !out.some(o => o[0] === v)) out.push([v, v.toUpperCase()]);
+    return out;
+  }
   function layoutKeys() { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('layout:')) out.push(k); } } catch (e) {} return out; }
   function clickTill(sel, done) { const b = document.querySelector(sel); for (let i = 0; i < 5 && b && !done(); i++) b.click(); }
 

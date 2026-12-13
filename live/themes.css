@@ -61,6 +61,15 @@ input:focus, textarea:focus { border-color: var(--accent); }
 /* OXBLOOD: cream on deep red-black, like an old amp panel. For a room with velvet in it. */
 :root[data-theme="oxblood"] { --bg: #17080a; --surface: #241012; --fg: #f0e3cf; --grey: #b59e90; --dim: #6e4c4a; --line: #371a1d; --accent: #f0e3cf; --accent-ink: #17080a; }
 
+/* #204 GRAPHITE: a cheap LCD shows black as glowing grey anyway; a true dark grey looks even and calmer. */
+:root[data-theme="graphite"] { --bg: #17181a; --surface: #222326; --fg: #f0f0f0; --grey: #a9abaf; --dim: #5f6166; --line: #303236; --accent: #f0f0f0; --accent-ink: #17181a; }
+
+/* #204 UV LIGHT: a room lit with ultraviolet makes white glow; lilac on violet-black sits in the light instead. */
+:root[data-theme="uv"] { --bg: #0c0812; --surface: #171020; --fg: #efe8ff; --grey: #aa9cc4; --dim: #5a4c70; --line: #261b36; --accent: #c4a8ff; --accent-ink: #0c0812; }
+
+/* #204 MOSS: a quiet green-grey for long nights. Sage, never a bright terminal green. */
+:root[data-theme="moss"] { --bg: #070a07; --surface: #111611; --fg: #e4ecdf; --grey: #9aa894; --dim: #4f5a4b; --line: #1c241b; --accent: #b8d0a8; --accent-ink: #070a07; }
+
 /* LIVE GRADIENT: a slow, dark field of colour behind everything (livegradient.js draws it; its light is capped so
    white text always clears AA). Panels that sit on top stay black. Second text is a little brighter here. */
 :root[data-theme="live"] { --bg: #000000; --surface: #111111; --fg: #ffffff; --grey: #b8b8b8; --dim: #6a6a6a; --line: #2e2e2e; --accent: #ffffff; --accent-ink: #000000; }

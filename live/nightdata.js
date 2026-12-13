@@ -3,7 +3,8 @@
  * NIGHT DATA (DECISIONS #168): STATUS → MORE → NIGHT DATA (#191). Owner only. What the box keeps from each night
  * (drop timing, how the players talked, gear: numbers, no titles), each night's size, VIEW / DOWNLOAD (a zip of the
  * night's NIGHT DATA and its PLAYED files), DELETE, and the one switch: KEEP ON THE BOX (default) / SHARE NUMBERS
- * WITH THE TEAM (a numbers-only pack waits in the box's outbox at END OF NIGHT; nothing is sent yet).
+ * WITH THE TEAM (a numbers-only pack waits in the box's outbox at END OF NIGHT; nothing is sent yet). #203: each
+ * night's BOX REPORT (what the box saw and missed, written by the box itself) opens under the night.
  * Own file; uses app.js globals ($, needUnlock, glWhy). Everything goes in as text nodes.
  */
 const NightData = (() => {
@@ -19,7 +20,22 @@ const NightData = (() => {
     if (x.minutes) c.push(x.minutes + ' min');
     return parts.join(' ') + (c.length ? ' · ' + c.join(', ') : '');
   };
-  const pure = { kb, line };
+  // #203 BOX REPORT: the report's plain words for the night's row: a summary line and what a person probably noticed.
+  const reportView = r => {
+    if (!r || r.empty) return { head: 'The box wrote nothing that night.', noticed: [] };
+    const m = r.minutes || {};
+    const bits = [];
+    if (m.night != null) bits.push(m.night + ' min of night');
+    if (m.notJoined) bits.push(m.notJoined + ' min not joined');
+    if (m.blind) bits.push(m.blind + ' min blind (no deck playing, no ears)');
+    if (m.boxOff) bits.push(m.boxOff + ' min off');
+    if (m.deadAir) bits.push(m.deadAir + ' min dead air');
+    const d = r.drops || {};
+    if (d.checked) bits.push('drops heard ' + d.heard + ' of ' + d.checked);
+    const noticed = (r.noticed || []).map(x => String(x.text || ''));
+    return { head: (r.whole ? '' : 'SO FAR: ') + (bits.join(', ') || 'Nothing to count yet.'), noticed };
+  };
+  const pure = { kb, line, reportView };
   if (!host) return pure;
 
   const st = document.createElement('style');
@@ -31,7 +47,9 @@ const NightData = (() => {
     #nightData .nd-item small { color: var(--grey); font-size: 13px; overflow-wrap: anywhere; }
     #nightData .nd-item .buttons { margin: 0; }
     #nightData .nd-files { font-size: 13px; color: var(--grey); margin: 0; padding-left: 18px; }
-    #nightData .nd-switch button.on { outline: 2px solid var(--fg); }`;
+    #nightData .nd-switch button.on { outline: 2px solid var(--fg); }
+    #nightData .nd-report { display: grid; gap: 4px; min-width: 0; }
+    #nightData .nd-report b { font-size: 13px; letter-spacing: .04em; }`;
   document.head.appendChild(st);
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -46,7 +64,7 @@ const NightData = (() => {
   };
   const why = (r) => (r.j && r.j.error) || (typeof glWhy === 'function' ? glWhy(r.status, r.j) : 'Didn\'t work.');
 
-  let st8 = null, msg = '', open = {};
+  let st8 = null, msg = '', open = {}, reports = {};
 
   async function load() {
     try {
@@ -125,9 +143,29 @@ const NightData = (() => {
         if (x.sharePack != null) f.append(el('li', null, 'numbers pack (outbox) · ' + kb(x.sharePack)));
         it.append(f);
       }
+      if (reports[x.night]) { // #203 BOX REPORT
+        const v = reportView(reports[x.night]);
+        const box = el('div', 'nd-report');
+        box.append(el('small', null, v.head));
+        box.append(el('b', null, v.noticed.length ? 'WHAT A PERSON PROBABLY NOTICED' : 'NOTHING A PERSON WOULD HAVE NOTICED'));
+        const ul = el('ul', 'nd-files');
+        v.noticed.forEach(t => ul.append(el('li', null, t)));
+        if (v.noticed.length) box.append(ul);
+        box.append(row(link('AS TEXT', '/api/nightdata/report?format=txt&night=' + encodeURIComponent(x.night))));
+        it.append(box);
+      }
+      const rep = btn(reports[x.night] ? 'HIDE REPORT' : 'BOX REPORT', '', async () => {
+        if (reports[x.night]) { delete reports[x.night]; draw(); return; }
+        try {
+          const r = await fetch('/api/nightdata/report?night=' + encodeURIComponent(x.night), { cache: 'no-store' });
+          if (r.status === 401 && typeof needUnlock === 'function') { needUnlock(); return; }
+          if (r.ok) reports[x.night] = await r.json(); else msg = why({ status: r.status, j: await r.json().catch(() => ({})) });
+        } catch (e) { msg = "The box didn't answer."; }
+        draw();
+      });
       const view = btn(open[x.night] ? 'HIDE' : 'VIEW', '', () => { open[x.night] = !open[x.night]; draw(); });
       const dl = link('DOWNLOAD', '/api/nightdata/pack.zip?night=' + encodeURIComponent(x.night));
-      const kids = [view, dl];
+      const kids = [rep, view, dl];
       if (x.sharePack != null) kids.push(link('NUMBERS PACK', '/api/nightdata/share.zip?night=' + encodeURIComponent(x.night)));
       let armed = 0;
       const del = btn('DELETE', 'stop', async () => {

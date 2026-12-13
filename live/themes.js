@@ -32,6 +32,11 @@ const Themes = (() => {
     { id: 'paper', name: 'PAPER', say: 'Warm paper and soft ink. Prints well.', light: true, colors: { bg: '#f3eee4', surface: '#e6dfd2', fg: '#1b1814', grey: '#5c544b', dim: '#9a9186', line: '#d6cdbf', accent: '#1b1814' } },
     { id: 'cold', name: 'COLD', say: 'Blue-black with one cold blue.', colors: { bg: '#0a0a10', surface: '#13131c', fg: '#ffffff', grey: '#8c8c94', dim: '#4a4a58', line: '#1d1d2a', accent: '#9cc4d9' } },
     { id: 'oxblood', name: 'OXBLOOD', say: 'Cream on deep red-black, like an old amp panel.', colors: { bg: '#17080a', surface: '#241012', fg: '#f0e3cf', grey: '#b59e90', dim: '#6e4c4a', line: '#371a1d', accent: '#f0e3cf' } },
+    // #204: three more. GRAPHITE for a screen whose black glows grey anyway; UV for a room lit with ultraviolet (white
+    // text glows there, lilac doesn't); MOSS, a quiet green-grey for long nights (sage, never a bright terminal green).
+    { id: 'graphite', name: 'GRAPHITE', say: 'Dark grey, not black. Kinder to a screen that glows.', colors: { bg: '#17181a', surface: '#222326', fg: '#f0f0f0', grey: '#a9abaf', dim: '#5f6166', line: '#303236', accent: '#f0f0f0' } },
+    { id: 'uv', name: 'UV LIGHT', say: 'Lilac on violet-black, for a room lit with UV.', colors: { bg: '#0c0812', surface: '#171020', fg: '#efe8ff', grey: '#aa9cc4', dim: '#5a4c70', line: '#261b36', accent: '#c4a8ff' } },
+    { id: 'moss', name: 'MOSS', say: 'Soft green-grey on black. Calm for long nights.', colors: { bg: '#070a07', surface: '#111611', fg: '#e4ecdf', grey: '#9aa894', dim: '#4f5a4b', line: '#1c241b', accent: '#b8d0a8' } },
   ];
   const BY = {}; LIST.forEach(t => { BY[t.id] = t; });
   const KEYS = ['bg', 'surface', 'fg', 'grey', 'dim', 'line', 'accent'];

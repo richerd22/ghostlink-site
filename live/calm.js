@@ -10,7 +10,8 @@
  *    (#136) still lifts the sections for the owner's kinds of nights up front, out of MORE too. A section this file
  *    doesn't know yet goes in MORE (CalmJsTest names it so someone decides).
  *  - ALL SETTINGS (settings.js) uses the same names: TONIGHT, THIS VENUE, WHO SEES WHAT, THE BOX, THIS PHONE, then MORE
- *    (shut unless you search). A setting this box doesn't have (no sound card, no lights part) goes in MORE as
+ *    (shut unless you search). #204: TONIGHT split into TONIGHT, NIGHT SAFETY, THE EAR + RECORDING, ON THE DECKS, and a
+ *    SCREENS heading; CUES moved into MORE. A setting this box doesn't have (no sound card, no lights part) goes in MORE as
  *    NOT ON THIS BOX instead of a row of its own up top.
  *  - NOW: a block with nothing to say hides (ON NOW with no plan and no DJ, the LINEUP with none, SHOW CONTROL all
  *    off, ROOM without a panel mic, SOUND IN without a card). EDIT still lists and shows every block.
@@ -69,12 +70,19 @@ const Calm = (() => {
   }
 
   // ---------- ALL SETTINGS ----------
+  // #204 sense-check: TONIGHT had grown to some 22 lines (recording, the ear, safety, cues, deck tags all in one). Now
+  // each has its own short heading; CUES (specialist, nothing happens until a night has one) went to MORE.
   const SHEET = [
-    ['TONIGHT', false, k => ['tonight.home', 'tonight.nudge', 'ear', 'ear.mode', 'rec.autoMp3', 'rec.autoStop', 'rec.panelsNeedCode', 'crew.autoDrop', 'safety.phones', 'moments.crewCall'].includes(k) || k.startsWith('cues.') || k.startsWith('safety.') || k.startsWith('hints.')], // #159 rec.autoStop // #152: WHO SEES SHOW STOP / HOLD, A MOMENT SENDS ITS CREW CALL; #163 CUES
-    ['THIS VENUE', false, k => k === 'wifi.mode'],
-    ['WHO SEES WHAT', false, k => ['stream.hideIds', 'fun.tvGhost', 'fun.tvFaces', 'rec.onTv', 'watch.olderNights', 'asides.on', 'asides.screens'].includes(k) || k.startsWith('transitions.')],
+    ['TONIGHT', false, k => ['tonight.home', 'tonight.nudge', 'crew.autoDrop', 'moments.crewCall'].includes(k)],
+    ['NIGHT SAFETY', false, k => k.startsWith('safety.')], // ladder, hearing card, door, WHO SEES SHOW STOP / HOLD (#152)
+    ['THE EAR + RECORDING', false, k => k === 'ear' || k.startsWith('ear.') || k.startsWith('rec.')], // the sound card's two jobs (#159, #195)
+    ['ON THE DECKS', false, k => k.startsWith('hints.')], // #147 deck tags: SAME TRACK TONIGHT, PLAYED HERE BEFORE, OFTEN NEXT
+    ['SCREENS', false, k => k.startsWith('screens.') || ['fun.tvGhost', 'fun.tvFaces', 'asides.screens'].includes(k)], // #204 SCREENS LOOK + the TV's extras
+    ['WHO SEES WHAT', false, k => ['stream.hideIds', 'watch.olderNights', 'asides.on'].includes(k) || k.startsWith('transitions.')],
     ['FOR THE CROWD', false, k => ['songid', 'wantlist', 'fun.spot'].includes(k) || k.startsWith('requests.')], // #191; #199 SPOT THE CAST
+    ['THIS VENUE', false, k => k === 'wifi.mode'],
     ['THE BOX', false, k => k === 'unit' || k === 'password' || k === 'fun.milestones' || k === 'djlink.join' || k.startsWith('drops.')], // #193, #196
+    ['CUES', true, k => k.startsWith('cues.')], // #163; in MORE since #204
     ['LIGHTS', true, k => k.startsWith('lights.')],
     ['SHOW CONTROL', true, k => k.startsWith('showctl.') || k.startsWith('osc.')],
     ['DECK CONTROLS', true, k => k.startsWith('ghostdeck.') || k.startsWith('autostop.') || k.startsWith('house.')],

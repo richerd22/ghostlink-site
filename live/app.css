@@ -622,6 +622,7 @@ small.net { color: var(--grey); font-size: .8em; white-space: nowrap; }
 .roles button { flex: none; }
 .roles.more-right { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); } /* #191: more roles that way */
 .link.addr { cursor: pointer; }
+.link[data-joinnow="1"] { cursor: pointer; color: var(--fg, #fff); text-decoration: underline; text-underline-offset: 3px; } /* #202: #201's JOIN NOW reads as a tap */
 /* #191 (Richard's review call): NOW shows a line only to the roles that use it. The set-time lines and RUNNING LATE?
    are for whoever runs the set's time (DJ, MANAGER, HOST, MINE); MARK DROP for whoever watches the drops (not
    MANAGER, HOST or SOUND). Only hidden, never switched off: a role picked again shows them as before. */

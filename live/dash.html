@@ -572,6 +572,7 @@ window.GLBoot = (function () {
     </div>
     <div class="note">A booth TV, a stream, the crowd, the box's sticker. <button type="button" class="q" data-tip aria-label="More">?</button></div>
     <div class="note tip" hidden>TV MODE: a booth screen or projector (tap for full screen). STREAM OVERLAY: now playing for OBS or any browser source (lower third, corner ticker, big card, BPM + key, played before); pick the look and COPY LINK, plus HIDE IDS and START STREAM CLOCK for the setlist. CREW SCREEN: a screen to leave on for the crew: MUSIC OFF countdown (the HOLD while one is up), who's on with the weather line, who's next with their set note, the next drop, the DOOR COUNT, crew calls; no track titles. STAGE CLOCK: for an LED wall or a monitor the DJ can see: time left in the set (amber at 10 min, red at 5, over in red), when it ends, who's on and next, the changeover, the time, WRAP-UP CALLS (also tv.html?clock=1); tap it for HOLD (crew code). STAGE CLOCK SIDEWAYS: the same for a screen mounted on its side (?rotate=90; R on its keyboard turns it again). NEXT UP: the stage clock for the crowd: who's on, who's next and when, the changeover countdown; no crew lines (add ?weather=1 for the wind line). WHAT'S ON: see-through text for a stream (who's on, who's next; the track only while SONG ID is on; ?size=48); /api/whatson?format=text for chat bots. SONG ID PAGE: what's playing for the room (turn it on under TONIGHT → SONG ID). PRINT STICKER: the box's Wi-Fi and address as a QR. VISUALIZER: TV MODE as a full-screen picture of the music for a spare screen (tv.html?vis=1). NOW PLAYING: a lock-screen style card for a phone (art, title, time left; KEEP AWAKE).</div><!-- #132: one tip (two had piled up) -->
+    <div id="screenLook"></div><!-- #204 SCREENS LOOK (screenlook.js): the house screens' colours, size, stage clock style, what TV MODE shows, the name up top -->
     <h2 class="local-only" data-k="watch">WATCH FROM HOME</h2>
     <div class="local-only">
       <div class="buttons"><button type="button" id="remoteBtn">TURN ON</button></div>
@@ -731,7 +732,7 @@ window.GLBoot = (function () {
       <dt>Layout</dt><dd>DECKS &rarr; LAYOUT: tiles or stacked waveforms, decks across, waveform height, zoom and colour (full, blue, white), text size, what shows, remaining or elapsed time, dim decks not on air, which decks. COPY LINK TO THIS LAYOUT sends it to another phone or screen. Tap a waveform to zoom. Saved per phone. Bookmark ?layout=stack (or big, waves, compact) for a booth screen. STACKED in a small window: every deck fits, the one out loud is biggest, mixing and NEXT decks grow, empty ones are a thin line.</dd>
       <dt>Demo</dt><dd>STATUS &rarr; TOOLS &rarr; DEMO: made-up tracks on empty players to show someone the whole thing. Only on that phone. END DEMO at the top.</dd>
       <dt>Ghost moods</dt><dd>The ghost dances to the beat (calm in a breakdown, bigger on the drop, a new move every few bars), smiles at each new track, and tells you the night so far when you tap it. Keep tapping for a little lore. HELP &rarr; DISPLAY &rarr; GHOST MOODS to switch off; GHOST: GOES TO THE DECKS lets him leave the corner and sit on whichever deck is MASTER.</dd>
-      <dt>Themes</dt><dd>HELP &rarr; DISPLAY &rarr; THEMES: twelve looks, one that moves with the music (LIVE GRADIENT: SOFT, MEDIUM or BOLD), or MAKE YOUR OWN. Only the paint changes: waveform colours, ON AIR red and warning amber stay the same. The owner can give each venue its own colour and logo in VENUE LOOK.</dd>
+      <dt>Themes</dt><dd>HELP &rarr; DISPLAY &rarr; THEMES: fifteen looks, one that moves with the music (LIVE GRADIENT: SOFT, MEDIUM or BOLD), or MAKE YOUR OWN. Only the paint changes: waveform colours, ON AIR red and warning amber stay the same. The owner can give each venue its own colour and logo in VENUE LOOK, and the house screens (TV MODE, STAGE CLOCK, NEXT UP, CREW SCREEN) their own colours, size and name in STATUS → SCREENS → SCREENS LOOK.</dd>
       <dt>The piece</dt><dd>Every night draws itself as one picture: a stroke for each bar, a colour for each key. PLAYED &rarr; COPY &middot; SAVE &rarr; THE PIECE. Save it as a poster, or open EVERY NIGHT for the wall. No track names are in it.</dd>
       <dt>Characters</dt><dd>BOO is the house ghost. HELP &rarr; DISPLAY &rarr; CHARACTERS swaps him for one of the cast on this phone: CRATE, CAT, ECHO, MOTH, PILOT, SWITCH, FADER or BARS. Same faces, same dances, and none of them talk. The owner can set one for the box.</dd>
       <dt>Wantlist</dt><dd>Off until the owner turns it on (STATUS &rarr; WANTLIST). Then + WANT on NOW and DECKS saves the track playing to a list on your own phone (nothing goes to the DJ). PLAYED &rarr; WANTLIST: copy, share, search links.</dd>
@@ -745,7 +746,7 @@ window.GLBoot = (function () {
     <h3 id="go-characters" class="char-h">CHARACTERS</h3>
     <div id="charPick"></div><!-- #182 CHARACTERS (characters.js): BOO and the cast, picked for this phone -->
     <div class="buttons" id="themeBtns">
-      <button data-theme-set="night">NIGHT</button><button data-theme-set="dim">DIM BOOTH</button><button data-theme-set="day">DAYLIGHT</button><button type="button" id="themesOpen" hidden>THEMES &middot; ALL 12, MAKE YOUR OWN</button>
+      <button data-theme-set="night">NIGHT</button><button data-theme-set="dim">DIM BOOTH</button><button data-theme-set="day">DAYLIGHT</button><button type="button" id="themesOpen" hidden>THEMES &middot; ALL 15, MAKE YOUR OWN</button>
     </div>
     <div id="go-themes" class="th-panel" hidden></div><!-- #181 THEMES (themeedit.js fills it): every theme, the accent, MAKE YOUR OWN -->
     <div class="buttons" id="sizeBtns">
@@ -846,7 +847,7 @@ window.GLBoot = (function () {
 <script src="asides.js"></script><!-- #180 ASIDES: one dry line now and then, own file -->
 <script src="cast.js" data-optional></script><!-- #189 THE CAST'S WORLD: THE GREEN ROOM, drop-bys, tells (after asides.js; without it nothing changes) -->
 <script src="mydash.js"></script><!-- #170 MY DASH: pins, MINE's action blocks, own file -->
-<script src="livegradient.js" data-optional></script><script src="themeedit.js" data-optional></script><script src="venuelook.js" data-optional></script><!-- #181 LIVE GRADIENT, the THEMES picker + MAKE YOUR OWN, VENUE LOOK: own files -->
+<script src="livegradient.js" data-optional></script><script src="themeedit.js" data-optional></script><script src="venuelook.js" data-optional></script><script src="screenlook.js" data-optional></script><!-- #181 LIVE GRADIENT, the THEMES picker + MAKE YOUR OWN, VENUE LOOK: own files -->
 <script src="calm.js"></script><!-- #145 CALM: STATUS order + MORE, ALL SETTINGS sections, NOW hides empty blocks; last, own file -->
 <div id="offScreen" class="off-screen" hidden><pre class="ghost asleep">  .--.
  / -- \

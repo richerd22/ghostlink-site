@@ -146,7 +146,17 @@ function renderAlerts() {
   setHTML($('showAlerts'), al.map(a => `<div class="${esc(a.kind)}"><b>${esc(a.title)}</b>${esc(a.detail)}</div>`).join(''));
 }
 
+// #202 LEFT OPEN OVERNIGHT: a page opened before an update kept running the old build's script against the new box.
+// The first status names the build; a different one later = the box was updated: load the new page (never while typing).
+let pageBuild = null;
+function newBuildCheck(v) {
+  if (!v || S.demo) return;
+  if (pageBuild === null) { pageBuild = v; return; }
+  const a = document.activeElement;
+  if (v !== pageBuild && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) location.reload();
+}
 function setStatus(s) {
+  try { newBuildCheck(s.version); } catch (e) { /* never in the way of the status */ }
   const nightChanged = !S.status || S.status.night !== s.night;
   S.status = s;
   if (window.GLBoot) GLBoot.live(); // Dec 5 BOOT: the first live data is in, the "Connecting to the box..." line goes
@@ -331,7 +341,7 @@ function renderHeader() {
     // shows the address this box answers on (tap: the QR sheet). The device number is in BOOTH CHECK and the tooltip.
     LINKED: document.body.classList.contains('remote') ? 'DEVICE ' + s.deviceNumber : headAddress(),
     LISTENING: 'LISTENING',
-    BACKED_OFF: 'BACKED OFF · BACK IN ABOUT 30 S', // #174: it heals itself; the banner only comes when it has stayed off 2 minutes
+    BACKED_OFF: 'BACKED OFF · REJOINING', // #174: it heals itself; the banner only comes when it has stayed off 2 minutes. #202: not always in 30 s (10 min after repeat clashes); #201 adds · JOIN NOW
     LISTEN_ONLY: 'LISTEN ONLY',
     OFFLINE: s.djLinkTraffic.arriving ? 'LISTENING' : 'NO DJ LINK',
   }[s.link] || s.link;
@@ -616,10 +626,18 @@ function setBeats(box, d) {
 }
 
 // Waveforms + clocks animate locally between updates.
+// #205 battery: with no deck playing and nothing heard by ear, nothing on screen moves faster than a clock, so a phone
+// left open on a quiet box draws 4 times a second instead of 60 (a deck starting is picked up within 250 ms).
+function moving() {
+  for (const p in S.decks) { const d = S.decks[p]; if (d && d.playing) return true; }
+  return !!(S.status && S.status.ear);
+}
 function frame() {
   try { frameTiles(); } catch (e) { oops(e); }
   try { if (!$('now').hidden) frameNow(); } catch (e) { oops(e); }
-  requestAnimationFrame(frame);
+  let fast = true;
+  try { fast = moving(); } catch (e) { /* draw at full speed */ }
+  if (fast) requestAnimationFrame(frame); else setTimeout(() => requestAnimationFrame(frame), 250);
 }
 // A drawing bug must never freeze the screen: note it once and keep animating.
 function oops(e) {
@@ -665,11 +683,8 @@ function frameTiles() {
   if (FIT.on) fitGeometry();
 }
 
-function fit(c) {
-  const r = devicePixelRatio || 1;
-  const W = Math.round(c.clientWidth * r), H = Math.round(c.clientHeight * r);
-  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-  return [c.getContext('2d'), W, H, r];
+function fit(c) { // #205: Waves.fit keeps each canvas's size from a ResizeObserver (no layout forced every frame)
+  return Waves.fit(c);
 }
 
 let WINDOW_S = 8; // seconds of audio across the scrolling waveform (LAYOUT → ZOOM)

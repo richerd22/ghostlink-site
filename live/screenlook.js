@@ -1,0 +1,254 @@
+'use strict';
+/*
+ * SCREENS LOOK (DECISIONS #204): how the house screens look (TV MODE, STAGE CLOCK, NEXT UP, CREW SCREEN), for the whole
+ * box. The dashboard keeps its own THEMES (#181); this is the screens on the wall.
+ *
+ *  - COLOURS: NIGHT (as shipped), DIM, WARM, COLD, OXBLOOD. Paint only: --bg, --fg, --grey, --line. Red and amber
+ *    (ON AIR, a warning, overtime) are never touched, so they still mean what they mean.
+ *  - SIZE: NORMAL, BIG, HUGE for a screen read from far away: fewer things, each bigger.
+ *  - STAGE CLOCK: STANDARD, THIN DIGITS, TIME LEFT ONLY.
+ *  - TV MODE SHOWS: cover art, waveform, the numbers, the ON NOW / NEXT line (each can go).
+ *  - NAME UP TOP: words instead of GHOST LINK in the top line (text only, never markup).
+ *
+ * Who decides, first that says anything wins: the screen's own link (?paint=warm&scale=big&clock=thin&hide=art,wave,
+ * never saved: one screen can differ), then the box (GET /api/look `screens`, the owner's), then as shipped.
+ * On the screen pages it only sets a few custom properties and data- attributes on <html> and the top line's text.
+ * On the dashboard it adds the owner's small panel under STATUS → SCREENS. Own file, loaded last: if it is missing or
+ * throws, every page looks exactly as it did.
+ */
+const ScreenLook = (() => {
+  // the screens' paints: bg, fg, second text, lines. NIGHT is each page's own (nothing set). Checked in screenlook.test.js:
+  // text 7 to 1 or better, second text 4.5 to 1 or better, ON AIR red still shows.
+  const PAINTS = {
+    night: { name: 'NIGHT', colors: null },
+    dim: { name: 'DIM', colors: { bg: '#000000', fg: '#a8a8a8', grey: '#7a7a7a', line: '#1a1a1a' } },
+    warm: { name: 'WARM', colors: { bg: '#0b0806', fg: '#f2e3cc', grey: '#a89886', line: '#2a2018' } },
+    cold: { name: 'COLD', colors: { bg: '#0a0a10', fg: '#ffffff', grey: '#8c8c94', line: '#1d1d2a' } },
+    oxblood: { name: 'OXBLOOD', colors: { bg: '#17080a', fg: '#f0e3cf', grey: '#b59e90', line: '#371a1d' } },
+  };
+  const SCALES = [['normal', 'NORMAL'], ['big', 'BIG'], ['huge', 'HUGE']];
+  const CLOCKS = [['standard', 'STANDARD'], ['thin', 'THIN DIGITS'], ['time', 'TIME LEFT ONLY']];
+  const PARTS = [['art', 'COVER ART'], ['wave', 'WAVEFORM'], ['nums', 'BPM, KEY, TIME'], ['plan', 'ON NOW / NEXT']];
+  const DEFAULT = { paint: 'night', scale: 'normal', clock: 'standard', hide: [], name: '' };
+  const NAME_MAX = 24;
+  const PART_IDS = PARTS.map(p => p[0]);
+
+  /** The box's answer (GET /api/look `screens`), cleaned: anything odd is the default. Pure. */
+  function clean(j) {
+    const o = Object.assign({}, DEFAULT, { hide: [] });
+    if (!j || typeof j !== 'object') return o;
+    if (typeof j.paint === 'string' && PAINTS[j.paint]) o.paint = j.paint;
+    if (SCALES.some(s => s[0] === j.scale)) o.scale = j.scale;
+    if (CLOCKS.some(s => s[0] === j.clock)) o.clock = j.clock;
+    if (Array.isArray(j.hide)) o.hide = PART_IDS.filter(p => j.hide.includes(p));
+    if (typeof j.name === 'string') o.name = j.name.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).toUpperCase();
+    return o;
+  }
+
+  /** This screen's look: the link first (never saved), then the box. q = location.search. Pure. */
+  function resolve(q, box) {
+    const r = clean(box);
+    const get = k => { try { const m = new RegExp('[?&]' + k + '=([A-Za-z,]{1,40})(?:&|#|$)').exec(q || ''); return m ? m[1].toLowerCase() : null; } catch (e) { return null; } };
+    const p = get('paint'), s = get('scale'), c = get('clock'), h = get('hide');
+    if (p && PAINTS[p]) r.paint = p;
+    if (s && SCALES.some(x => x[0] === s)) r.scale = s;
+    if (c && CLOCKS.some(x => x[0] === c)) r.clock = c;
+    if (h) r.hide = h === 'none' ? [] : PART_IDS.filter(x => h.split(',').includes(x));
+    return r;
+  }
+
+  /** How much bigger the stage clock's time may be (its own fit then trims it). Pure. */
+  const boostFor = r => (r.clock === 'time' ? 1.4 : 1) * (r.scale === 'huge' ? 1.1 : 1);
+
+  /** Which page this is. Pure. */
+  function pageOf(path) {
+    const f = String(path || '').split('/').pop();
+    return f === 'tv.html' ? 'tv' : f === 'stage.html' ? 'stage' : f === 'crowd.html' ? 'crowd' : f === 'crewtv.html' ? 'crew' : f === '' || f === 'index.html' ? 'dash' : null;
+  }
+
+  // The screens' rules: only sizes, hiding and weights. Colours come from the four custom properties above.
+  const CSS = [
+    // TV MODE: what it shows
+    'html[data-sl-page="tv"][data-sl-hide~="art"] #art { display: none; }',
+    'html[data-sl-page="tv"][data-sl-hide~="art"] .main { grid-template-columns: 1fr; }',
+    'html[data-sl-page="tv"][data-sl-hide~="wave"] #wave { display: none; }',
+    'html[data-sl-page="tv"][data-sl-hide~="nums"] .main :is(.nums, .beats) { display: none; }',
+    'html[data-sl-page="tv"][data-sl-hide~="plan"] :is(#plan, #idlePlan) { display: none; }',
+    // TV MODE: far away (landscape; a portrait TV keeps its own sizes)
+    '@media (orientation: landscape) {',
+    ' html[data-sl-page="tv"][data-sl-scale="big"] .title { font-size: 11vh; }',
+    ' html[data-sl-page="tv"][data-sl-scale="big"] .artist { font-size: 5.5vh; }',
+    ' html[data-sl-page="tv"][data-sl-scale="big"] .art { width: 34vh; height: 34vh; }',
+    ' html[data-sl-page="tv"][data-sl-scale="big"] .nums b { font-size: 10vh; }',
+    ' html[data-sl-page="tv"][data-sl-scale="big"] .nums small { font-size: 2.4vh; }',
+    ' html[data-sl-page="tv"][data-sl-scale="big"] :is(.top, .foot) { font-size: 3.2vh; }',
+    ' html[data-sl-page="tv"][data-sl-scale="big"] .plan { font-size: 3.4vh; }',
+    ' html[data-sl-page="tv"][data-sl-scale="big"] .idle { font-size: 4vh; }',
+    ' html[data-sl-page="tv"][data-sl-scale="huge"] .art { display: none; }',
+    ' html[data-sl-page="tv"][data-sl-scale="huge"] .main { grid-template-columns: 1fr; }',
+    ' html[data-sl-page="tv"][data-sl-scale="huge"] .title { font-size: 14vh; }',
+    ' html[data-sl-page="tv"][data-sl-scale="huge"] .artist { font-size: 7vh; }',
+    ' html[data-sl-page="tv"][data-sl-scale="huge"] .nums { margin-top: 3vh; }',
+    ' html[data-sl-page="tv"][data-sl-scale="huge"] .nums b { font-size: 13vh; }',
+    ' html[data-sl-page="tv"][data-sl-scale="huge"] .nums small { font-size: 3vh; }',
+    ' html[data-sl-page="tv"][data-sl-scale="huge"] :is(.beats, .foot) { display: none; }',
+    ' html[data-sl-page="tv"][data-sl-scale="huge"] .top { font-size: 3.6vh; }',
+    ' html[data-sl-page="tv"][data-sl-scale="huge"] .plan { font-size: 4.4vh; }',
+    ' html[data-sl-page="tv"][data-sl-scale="huge"] .idle { font-size: 5vh; }',
+    ' html[data-sl-page="tv"][data-sl-scale]:not([data-sl-scale="normal"]) .crew-call { font-size: 4.2vh; }',
+    // CREW SCREEN
+    ' html[data-sl-page="crew"][data-sl-scale="big"] .top { font-size: 3vh; }',
+    ' html[data-sl-page="crew"][data-sl-scale="big"] :is(.off small, .row small) { font-size: 3vh; }',
+    ' html[data-sl-page="crew"][data-sl-scale="big"] .row b { font-size: 7.5vh; }',
+    ' html[data-sl-page="crew"][data-sl-scale="big"] .crew-call { font-size: 5vh; }',
+    ' html[data-sl-page="crew"][data-sl-scale="huge"] .top { font-size: 3.4vh; }',
+    ' html[data-sl-page="crew"][data-sl-scale="huge"] :is(.off small, .row small) { font-size: 3.4vh; }',
+    ' html[data-sl-page="crew"][data-sl-scale="huge"] .off b { font-size: 28vh; }',
+    ' html[data-sl-page="crew"][data-sl-scale="huge"] .row b { font-size: 9vh; }',
+    ' html[data-sl-page="crew"][data-sl-scale="huge"] :is(.row span, .calls .none) { display: none; }',
+    ' html[data-sl-page="crew"][data-sl-scale="huge"] .crew-call { font-size: 6vh; }',
+    '}',
+    // STAGE CLOCK (sized from its own box: works turned sideways too)
+    'html[data-sl-page="stage"][data-sl-clock="thin"] :is(.big, .top .tod, .foot b) { font-weight: 400; }',
+    'html[data-sl-page="stage"][data-sl-clock="time"] :is(.top pre, .top .name, .top .wx, .foot) { display: none !important; }',
+    'html[data-sl-page="stage"][data-sl-scale="big"] .top .name { display: none; }',
+    'html[data-sl-page="stage"][data-sl-scale="big"] .foot small { font-size: 3.6cqh; }',
+    'html[data-sl-page="stage"][data-sl-scale="big"] .foot b { font-size: 10cqh; }',
+    'html[data-sl-page="stage"][data-sl-scale="big"] .calls div { font-size: 4cqh; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] :is(.top pre, .top .name, .top .wx, .foot span) { display: none; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .foot small { font-size: 4cqh; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .foot b { font-size: 10cqh; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .calls div { font-size: 4.6cqh; }',
+    // NEXT UP
+    'html[data-sl-page="crowd"][data-sl-scale="big"] .mid small { font-size: 6cqh; }',
+    'html[data-sl-page="crowd"][data-sl-scale="big"] .foot b { font-size: 10cqh; }',
+    'html[data-sl-page="crowd"][data-sl-scale="big"] .foot span { font-size: 7cqh; }',
+    'html[data-sl-page="crowd"][data-sl-scale="huge"] .top pre { display: none; }',
+    'html[data-sl-page="crowd"][data-sl-scale="huge"] .mid small { font-size: 7cqh; }',
+    'html[data-sl-page="crowd"][data-sl-scale="huge"] .foot b { font-size: 12cqh; }',
+    'html[data-sl-page="crowd"][data-sl-scale="huge"] .foot span { font-size: 8cqh; }',
+    // the dashboard's panel
+    '.sl { border: 1px solid var(--line); padding: 0; margin: 8px 0 12px; }',
+    '.sl > summary { cursor: pointer; padding: 10px 12px; font-size: 12px; letter-spacing: .1em; font-weight: 600; list-style: none; }',
+    '.sl > summary::-webkit-details-marker { display: none; }',
+    '.sl > summary small { font-weight: 400; color: var(--grey); letter-spacing: .06em; margin-left: .6em; }',
+    '.sl-body { display: grid; gap: 10px; padding: 0 12px 12px; }',
+    '.sl-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }',
+    '.sl-row > span { flex: 0 0 100%; font-size: 11px; letter-spacing: .1em; color: var(--grey); }',
+    '.sl-row button { padding: 6px 10px; font-size: 12px; }',
+    '.sl-row button i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 1px solid var(--dim); vertical-align: -1px; }',
+    '.sl-row input { flex: 1 1 140px; max-width: 260px; text-transform: uppercase; }',
+    '.sl-say { font-size: 12px; color: var(--grey); min-height: 1.2em; }',
+    '.sl-say.warn { color: var(--warn); }',
+  ].join('\n');
+
+  const pure = { PAINTS, SCALES, CLOCKS, PARTS, DEFAULT, NAME_MAX, clean, resolve, boostFor, pageOf, CSS };
+  if (typeof document === 'undefined') return pure;
+
+  const root = document.documentElement, page = pageOf(location.pathname);
+  const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; };
+  let box = null, cur = resolve('', null);
+  try { box = clean(JSON.parse(ls('glScreens') || 'null')); } catch (e) {}
+  try { const st = document.createElement('style'); st.id = 'slCss'; st.textContent = CSS; document.head.appendChild(st); } catch (e) {}
+
+  function paintPage() {
+    if (!page || page === 'dash') return;
+    cur = resolve(location.search, box);
+    const c = PAINTS[cur.paint].colors;
+    for (const k of ['bg', 'fg', 'grey', 'line']) { if (c) root.style.setProperty('--' + k, c[k]); else root.style.removeProperty('--' + k); }
+    root.dataset.slPage = page;
+    root.dataset.slScale = cur.scale;
+    root.dataset.slClock = cur.clock;
+    root.dataset.slHide = cur.hide.join(' ');
+    // the name up top: text only; the words after it (· STAGE CLOCK) stay
+    document.querySelectorAll('[data-sl-name]').forEach(e => {
+      if (e.dataset.slOrig == null) e.dataset.slOrig = e.textContent;
+      const t = cur.name ? cur.name + (e.dataset.slName || '') : e.dataset.slOrig;
+      if (e.textContent !== t) e.textContent = t;
+    });
+  }
+  try { paintPage(); } catch (e) { /* the page as shipped */ }
+
+  let asked = 0;
+  function ask(force) {
+    if (!force && Date.now() - asked < 20000) return Promise.resolve(box);
+    asked = Date.now();
+    return fetch('/api/look', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+      if (!j || typeof j !== 'object' || !('screens' in j)) return box;
+      const next = clean(j.screens);
+      if (JSON.stringify(next) !== JSON.stringify(box)) { box = next; ls('glScreens', JSON.stringify(box)); try { paintPage(); render(); } catch (e) {} }
+      return box;
+    }).catch(() => box);
+  }
+  if (page && page !== 'dash') { ask(true); setInterval(ask, 60000); }
+
+  // ---------- the owner's panel (STATUS → SCREENS) ----------
+  const host = page === 'dash' ? document.getElementById('screenLook') : null;
+  let open = false, sayText = '', sayWarn = false;
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  function say(t, warn) { sayText = t || ''; sayWarn = !!warn; render(); }
+  async function send(patch) {
+    let r, j = null;
+    try { r = await fetch('/api/look/screens', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) }); j = await r.json().catch(() => null); }
+    catch (e) { return say('No answer from the box. Check this phone is on its Wi-Fi.', true); }
+    if (r.status === 401 || r.status === 403) { say('Owner password to change the screens.', true); if (typeof needUnlock === 'function') needUnlock(); return; }
+    if (!r.ok) return say((j && j.error) || 'Not saved.', true);
+    box = clean(j && j.screens); ls('glScreens', JSON.stringify(box));
+    say('Saved. Screens change within a minute.');
+  }
+  function pickRow(label, list, now, fn, swatch) {
+    const r = el('div', 'sl-row');
+    r.append(el('span', null, label));
+    for (const [id, name] of list) {
+      const b = el('button', id === now ? 'on' : '');
+      b.type = 'button';
+      if (swatch) { const c = PAINTS[id].colors || { bg: '#000000', fg: '#ffffff' }; const i = el('i'); i.style.background = c.bg; i.style.borderColor = c.fg; b.append(i); }
+      b.append(document.createTextNode(name));
+      b.setAttribute('aria-pressed', String(id === now));
+      b.addEventListener('click', () => fn(id));
+      r.append(b);
+    }
+    return r;
+  }
+  function render() {
+    if (!host) return;
+    const s = box || clean(null);
+    host.textContent = '';
+    const d = el('details', 'sl');
+    d.open = open;
+    d.addEventListener('toggle', () => { open = d.open; if (open) ask(true); });
+    const sm = el('summary', null, 'SCREENS LOOK');
+    sm.append(el('small', null, [PAINTS[s.paint].name, s.scale.toUpperCase(), s.name || null].filter(Boolean).join(' · ')));
+    d.append(sm);
+    const b = el('div', 'sl-body');
+    b.append(pickRow('COLOURS (RED AND AMBER STAY AS THEY ARE)', Object.keys(PAINTS).map(k => [k, PAINTS[k].name]), s.paint, v => send({ paint: v }), true));
+    b.append(pickRow('SIZE (BIG AND HUGE: READ FROM FAR AWAY)', SCALES, s.scale, v => send({ scale: v })));
+    b.append(pickRow('STAGE CLOCK', CLOCKS, s.clock, v => send({ clock: v })));
+    const tv = el('div', 'sl-row');
+    tv.append(el('span', null, 'TV MODE SHOWS'));
+    for (const [id, name] of PARTS) {
+      const on = !s.hide.includes(id), x = el('button', on ? 'on' : '', name);
+      x.type = 'button'; x.setAttribute('aria-pressed', String(on));
+      x.addEventListener('click', () => send({ show: { [id]: !on } }));
+      tv.append(x);
+    }
+    b.append(tv);
+    const nr = el('form', 'sl-row');
+    nr.append(el('span', null, 'NAME UP TOP (EMPTY: GHOST LINK)'));
+    const inp = el('input'); inp.value = s.name; inp.maxLength = NAME_MAX; inp.placeholder = 'GHOST LINK'; inp.autocapitalize = 'characters';
+    inp.setAttribute('aria-label', 'Name up top on the screens');
+    const sv = el('button', null, 'SAVE'); sv.type = 'submit';
+    nr.append(inp, sv);
+    nr.addEventListener('submit', e => { e.preventDefault(); send({ name: inp.value }); });
+    b.append(nr);
+    b.append(el('div', 'note', 'For every house screen: TV MODE, STAGE CLOCK, NEXT UP, CREW SCREEN. One screen can differ: add ?paint=warm or ?scale=big to its link.'));
+    const sy = el('div', 'sl-say' + (sayWarn ? ' warn' : ''), sayText); sy.setAttribute('role', 'status');
+    b.append(sy);
+    d.append(b);
+    host.append(d);
+  }
+  if (host) { try { render(); ask(true); } catch (e) { /* the SCREENS buttons stay as they were */ } }
+
+  return Object.assign({}, pure, { boost: () => boostFor(cur), current: () => cur, ask });
+})();
+if (typeof module !== 'undefined') module.exports = ScreenLook;
