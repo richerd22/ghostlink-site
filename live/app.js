@@ -1,5 +1,6 @@
 // GHOST LINK dashboard. No build step, no libraries. Data shapes: docs/API.md.
 'use strict';
+let joinNowAt = 0; // #201 JOIN NOW: when this phone last tapped it (the header says JOINING… for 20 s)
 // "Script error." with no details comes from outside the page (an extension, the browser itself): not ours.
 window.addEventListener('error', e => { if (e.error || (e.message && e.message !== 'Script error.')) oops(e.error || e.message); });
 window.addEventListener('unhandledrejection', e => oops(e.reason));
@@ -336,6 +337,11 @@ function renderHeader() {
   }[s.link] || s.link;
   if (s.djCable && s.djCable.problem) { link.textContent = s.djCable.head; link.className = 'link warn'; } // #160 DJ CABLE: NO LINK LIGHT ...
   else if (s.djCable && s.djCable.waiting) link.textContent = 'CABLE OK · WAITING TO JOIN'; // a club Dec 12: on purpose, calm (the why is the tooltip)
+  // #201 JOIN NOW: any wait the box chose (CAREFUL, a number clash) is one tap away from joining, on any phone
+  const canJoin = !!(s.djCable && s.djCable.joinNow) || s.link === 'BACKED_OFF';
+  link.dataset.joinnow = canJoin ? '1' : '';
+  if (canJoin && Date.now() - joinNowAt > 20000) link.textContent += ' · JOIN NOW';
+  else if (canJoin) link.textContent = 'JOINING…';
   const addr = s.link === 'LINKED' && !(s.djCable && s.djCable.problem);
   link.classList.toggle('addr', addr);
   link.title = addr ? 'This box\'s address. Joined the DJ network as device ' + s.deviceNumber + '. Tap for the QR.' : (s.djCable && s.djCable.waiting) || '';
@@ -2019,7 +2025,20 @@ function shareAddress() {
   return 'http://' + host + '/';
 }
 // #191: the header's address opens the same sheet
-$('link').addEventListener('click', () => { if ($('link').classList.contains('addr')) $('shareBtn').click(); });
+$('link').addEventListener('click', async () => {
+  const l = $('link');
+  if (l.dataset.joinnow === '1') { // #201 JOIN NOW: skip the box's own wait
+    joinNowAt = Date.now();
+    l.textContent = 'JOINING…';
+    try {
+      const r = await fetch('/api/joinnow', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: 'dashboard' }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { joinNowAt = 0; l.textContent = j.reason || 'COULDN\'T JOIN'; }
+    } catch (e) { joinNowAt = 0; }
+    return;
+  }
+  if (l.classList.contains('addr')) $('shareBtn').click();
+});
 $('shareBtn').addEventListener('click', () => {
   const a = shareAddress(), w = (S.status || {}).wifi || {};
   $('shareAddr').textContent = a.replace(/^http:\/\//, '').replace(/\/$/, '');
