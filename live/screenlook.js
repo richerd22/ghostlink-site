@@ -8,6 +8,8 @@
  *  - SIZE: NORMAL, BIG, HUGE for a screen read from far away: fewer things, each bigger.
  *  - STAGE CLOCK: STANDARD, THIN DIGITS, TIME LEFT ONLY.
  *  - TV MODE SHOWS: cover art, waveform, the numbers, the ON NOW / NEXT line (each can go).
+ *  - AT HUGE ALSO SHOW (#218): the STAGE CLOCK at HUGE keeps the time left, ENDS and NEXT; the owner can add the time of
+ *    day, or the time of day and ON NOW (?huge=tod|todnow|none on one screen's link).
  *  - NAME UP TOP: words instead of GHOST LINK in the top line (text only, never markup).
  *
  * Who decides, first that says anything wins: the screen's own link (?paint=warm&scale=big&clock=thin&hide=art,wave,
@@ -29,7 +31,9 @@ const ScreenLook = (() => {
   const SCALES = [['normal', 'NORMAL'], ['big', 'BIG'], ['huge', 'HUGE']];
   const CLOCKS = [['standard', 'STANDARD'], ['thin', 'THIN DIGITS'], ['time', 'TIME LEFT ONLY']];
   const PARTS = [['art', 'COVER ART'], ['wave', 'WAVEFORM'], ['nums', 'BPM, KEY, TIME'], ['plan', 'ON NOW / NEXT']];
-  const DEFAULT = { paint: 'night', scale: 'normal', clock: 'standard', hide: [], name: '' };
+  // #218 Richard: "HUGE, ya fine but give an option to show". One row, three answers; NOTHING MORE = #212 as it was.
+  const HUGE_SHOWS = [['none', 'NOTHING MORE'], ['tod', 'TIME OF DAY'], ['todnow', 'TIME OF DAY + ON NOW']];
+  const DEFAULT = { paint: 'night', scale: 'normal', clock: 'standard', hide: [], name: '', huge: 'none' };
   const NAME_MAX = 24;
   const PART_IDS = PARTS.map(p => p[0]);
 
@@ -40,6 +44,7 @@ const ScreenLook = (() => {
     if (typeof j.paint === 'string' && PAINTS[j.paint]) o.paint = j.paint;
     if (SCALES.some(s => s[0] === j.scale)) o.scale = j.scale;
     if (CLOCKS.some(s => s[0] === j.clock)) o.clock = j.clock;
+    if (HUGE_SHOWS.some(s => s[0] === j.huge)) o.huge = j.huge;
     if (Array.isArray(j.hide)) o.hide = PART_IDS.filter(p => j.hide.includes(p));
     if (typeof j.name === 'string') o.name = j.name.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).toUpperCase();
     return o;
@@ -49,13 +54,17 @@ const ScreenLook = (() => {
   function resolve(q, box) {
     const r = clean(box);
     const get = k => { try { const m = new RegExp('[?&]' + k + '=([A-Za-z,]{1,40})(?:&|#|$)').exec(q || ''); return m ? m[1].toLowerCase() : null; } catch (e) { return null; } };
-    const p = get('paint'), s = get('scale'), c = get('clock'), h = get('hide');
+    const p = get('paint'), s = get('scale'), c = get('clock'), h = get('hide'), u = get('huge');
     if (p && PAINTS[p]) r.paint = p;
     if (s && SCALES.some(x => x[0] === s)) r.scale = s;
     if (c && CLOCKS.some(x => x[0] === c)) r.clock = c;
+    if (u && HUGE_SHOWS.some(x => x[0] === u)) r.huge = u;
     if (h) r.hide = h === 'none' ? [] : PART_IDS.filter(x => h.split(',').includes(x));
     return r;
   }
+
+  /** #218 the data-sl-huge words on <html>: '' / 'tod' / 'tod now' (CSS asks with ~=). Pure. */
+  const hugeAttr = h => h === 'todnow' ? 'tod now' : h === 'tod' ? 'tod' : '';
 
   /** How much bigger the stage clock's time may be (its own fit then trims it). Pure. */
   // #212: HUGE 1.5 (was 1.1): on a wide screen the time now goes to the width; the fit keeps it on the screen.
@@ -121,7 +130,13 @@ const ScreenLook = (() => {
     // and only two lines with it: ENDS 23:30 under the time and NEXT  LIL TICK at the foot. Gone: the ghost, the name,
     // the time of day, the weather, ON NOW, the "AT 23:30" line. Every size is min(of the height, of the width), so an
     // upright or turned screen never crops; NO BOX, wrap-up calls, crew calls, set notes and cues all stay.
-    'html[data-sl-page="stage"][data-sl-scale="huge"] :is(.top pre, .top .name, .top .wx, .top .tod, .foot span, .foot > div:first-child) { display: none; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] :is(.top pre, .top .name, .top .wx, .top .sp, .foot span) { display: none; }',
+    // #218 AT HUGE ALSO SHOW: the time of day (tod) and ON NOW (now) only when the owner (or the link) asked
+    'html[data-sl-page="stage"][data-sl-scale="huge"]:not([data-sl-huge~="tod"]) .top .tod { display: none; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"]:not([data-sl-huge~="now"]) .foot > div:first-child { display: none; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .top { justify-content: center; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .top .tod { font-size: min(10cqh, 9cqw); -webkit-text-stroke: .02em currentColor; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"][data-sl-clock="thin"] .top .tod { -webkit-text-stroke: 0; }',
     'html[data-sl-page="stage"][data-sl-scale="huge"] .wrap { padding: 2.5cqh 3cqw; gap: 1.6cqh; }',
     'html[data-sl-page="stage"][data-sl-scale="huge"] body:not(.normal) .wrap { box-shadow: inset 0 0 0 2cqmin var(--tone); }',
     'html[data-sl-page="stage"][data-sl-scale="huge"] .top .lost { font-size: min(6cqh, 5cqw); font-weight: 600; }',
@@ -134,7 +149,15 @@ const ScreenLook = (() => {
     'html[data-sl-page="stage"][data-sl-scale="huge"] .foot small { font-size: min(5cqh, 4cqw); flex: none; }',
     'html[data-sl-page="stage"][data-sl-scale="huge"] .foot b { font-size: min(13cqh, 13cqw); min-width: 0; }',
     'html[data-sl-page="stage"][data-sl-scale="huge"]:not([data-sl-clock="thin"]) .foot b { -webkit-text-stroke: .02em currentColor; }',
-    'html[data-sl-page="stage"][data-sl-scale="huge"] :is(.foot.no-next, .setnote:not([hidden]) ~ .foot) { display: none; }', // the set note already says NEXT: LIL TICK
+    'html[data-sl-page="stage"][data-sl-scale="huge"]:not([data-sl-huge~="now"]) :is(.foot.no-next, .setnote:not([hidden]) ~ .foot) { display: none; }', // the set note already says NEXT: LIL TICK
+    // #218 with ON NOW: two names side by side (label over name, like NORMAL, each bigger); no next act or the set note
+    // up = ON NOW alone
+    'html[data-sl-page="stage"][data-sl-scale="huge"][data-sl-huge~="now"] :is(.foot.no-next .nx, .setnote:not([hidden]) ~ .foot .nx) { display: none; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"][data-sl-huge~="now"] .foot { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4cqw; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"][data-sl-huge~="now"] .foot .nx { display: block; text-align: right; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"][data-sl-huge~="now"] .foot b { font-size: min(11cqh, 6.4cqw); }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"][data-sl-huge~="now"] :is(.foot.no-next, .setnote:not([hidden]) ~ .foot) { grid-template-columns: minmax(0, 1fr); }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"][data-sl-huge~="now"] :is(.foot.no-next, .setnote:not([hidden]) ~ .foot) > div:first-child { display: flex; justify-content: center; align-items: baseline; gap: 3cqw; }',
     'html[data-sl-page="stage"][data-sl-scale="huge"] .banner { font-size: min(11cqh, 6.5cqw); border-width: 1.2cqmin; }',
     'html[data-sl-page="stage"][data-sl-scale="huge"] .calls div { font-size: min(5cqh, 4.4cqw); }',
     'html[data-sl-page="stage"][data-sl-scale="huge"] .calls div small { font-size: min(3cqh, 3cqw); }',
@@ -145,6 +168,11 @@ const ScreenLook = (() => {
     ' html[data-sl-page="stage"][data-sl-scale="huge"] .mid small { font-size: min(3cqh, 5cqw); }', // upright: the width caps the time, so the lines around it grow
     ' html[data-sl-page="stage"][data-sl-scale="huge"] .sub { font-size: min(6cqh, 9.5cqw); }',
     ' html[data-sl-page="stage"][data-sl-scale="huge"] .foot small { font-size: min(3cqh, 5cqw); }',
+    ' html[data-sl-page="stage"][data-sl-scale="huge"] .top .tod { font-size: min(6cqh, 12cqw); }',
+    // #218 upright with ON NOW: one centred line each, ON NOW over NEXT
+    ' html[data-sl-page="stage"][data-sl-scale="huge"][data-sl-huge~="now"] .foot { grid-template-columns: minmax(0, 1fr); gap: 1.4cqh; }',
+    ' html[data-sl-page="stage"][data-sl-scale="huge"][data-sl-huge~="now"] :is(.foot > div:first-child, .foot .nx) { display: flex; justify-content: center; align-items: baseline; gap: 3cqw; text-align: center; }',
+    ' html[data-sl-page="stage"][data-sl-scale="huge"][data-sl-huge~="now"] .foot b { font-size: min(7cqh, 11cqw); }',
     '}',
     // NEXT UP
     'html[data-sl-page="crowd"][data-sl-scale="big"] .mid small { font-size: 6cqh; }',
@@ -165,6 +193,7 @@ const ScreenLook = (() => {
     '.sl-row button { padding: 6px 10px; font-size: 12px; }',
     '.sl-row button > i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 1px solid var(--dim); vertical-align: -1px; }',
     '.sl-row input { flex: 1 1 140px; max-width: 260px; text-transform: uppercase; }',
+    '.sl-row > .sl-hint { flex: 0 0 100%; font-size: 11px; color: var(--grey); letter-spacing: .02em; }',
     '.sl-say { font-size: 12px; color: var(--grey); min-height: 1.2em; }',
     '.sl-say.warn { color: var(--warn); }',
     // #210 the little pictures of the screens (sizes in cqh: the same numbers as the screens' own vh / cqh)
@@ -192,8 +221,12 @@ const ScreenLook = (() => {
     normal: { name: true, tod: 7, lab: 4, digits: 30, small: 3, foot: 8 },
     big: { name: false, tod: 7, lab: 4, digits: 30, small: 3.6, foot: 10 },
     huge: { name: false, tod: 0, lab: 5.5, digits: 50, small: 5, foot: 13, onNow: false, heavy: true }, // #212
+    // #218 HUGE + AT HUGE ALSO SHOW (mock picks these by look.huge)
+    hugetod: { name: false, tod: 10, lab: 5.5, digits: 44, small: 5, foot: 13, onNow: false, heavy: true, todMid: true },
+    hugetodnow: { name: false, tod: 10, lab: 5.5, digits: 40, small: 4, foot: 9, onNow: true, heavy: true, todMid: true },
   };
-  const pure = { PAINTS, SCALES, CLOCKS, PARTS, DEFAULT, NAME_MAX, clean, resolve, boostFor, pageOf, CSS, TV_SZ, ST_SZ };
+  const stSz = l => (l.scale === 'huge' && l.huge !== 'none' && ST_SZ['huge' + l.huge]) || ST_SZ[l.scale]; // #218
+  const pure = { PAINTS, SCALES, CLOCKS, PARTS, HUGE_SHOWS, hugeAttr, stSz, DEFAULT, NAME_MAX, clean, resolve, boostFor, pageOf, CSS, TV_SZ, ST_SZ };
   if (typeof document === 'undefined') return pure;
 
   const root = document.documentElement, page = pageOf(location.pathname);
@@ -211,6 +244,7 @@ const ScreenLook = (() => {
     root.dataset.slScale = cur.scale;
     root.dataset.slClock = cur.clock;
     root.dataset.slHide = cur.hide.join(' ');
+    root.dataset.slHuge = hugeAttr(cur.huge); // #218
     // the name up top: text only; the words after it (· STAGE CLOCK) stay
     document.querySelectorAll('[data-sl-name]').forEach(e => {
       if (e.dataset.slOrig == null) e.dataset.slOrig = e.textContent;
@@ -240,10 +274,10 @@ const ScreenLook = (() => {
   /** look = {paint, scale}: a TV MODE and a STAGE CLOCK as they'd look. Never reads the night: words are made up. */
   function mock(look) {
     const l = clean(look), c = PAINTS[l.paint].colors || NIGHT_COLORS;
-    const t = TV_SZ[l.scale], st = ST_SZ[l.scale];
+    const t = TV_SZ[l.scale], st = stSz(l);
     const wrap = el('div', 'slm');
     wrap.setAttribute('role', 'img');
-    wrap.setAttribute('aria-label', 'TV MODE and STAGE CLOCK at ' + l.scale.toUpperCase() + ', ' + PAINTS[l.paint].name);
+    wrap.setAttribute('aria-label', 'TV MODE and STAGE CLOCK at ' + l.scale.toUpperCase() + ', ' + PAINTS[l.paint].name + (st.todMid ? ', with the time of day' + (st.onNow ? ' and ON NOW' : '') : ''));
     const txt = (s, size, color, extra) => { const i = el('i', null, s); i.style.fontSize = size + 'cqh'; i.style.color = color; if (extra) Object.assign(i.style, extra); return i; };
     const at = (y, kids, extra) => { const d = el('div'); d.style.top = y + 'cqh'; d.append(...kids); if (extra) Object.assign(d.style, extra); return d; };
     const screen = (name, kids) => {
@@ -278,11 +312,12 @@ const ScreenLook = (() => {
     tv.push(plan);
     // STAGE CLOCK
     const sk = [];
-    if (st.tod) sk.push(at(4, [st.name ? txt('GHOST LINK', 2.6, c.grey, { fontWeight: '400' }) : el('i'), txt('06:04', st.tod, c.fg, { marginLeft: 'auto' })]));
     const heavy = st.heavy ? { WebkitTextStroke: '.03em ' + c.fg } : null;
+    if (st.todMid) sk.push(at(3, [txt('06:04', st.tod, c.fg, heavy)], { justifyContent: 'center' })); // #218 HUGE: centred
+    else if (st.tod) sk.push(at(4, [st.name ? txt('GHOST LINK', 2.6, c.grey, { fontWeight: '400' }) : el('i'), txt('06:04', st.tod, c.fg, { marginLeft: 'auto' })]));
     const mid = el('div');
     mid.style.cssText = 'position:absolute;left:0;right:0;display:grid;justify-items:center;gap:1cqh;';
-    mid.style.top = st.tod ? '15cqh' : '4cqh';
+    mid.style.top = st.todMid ? '16cqh' : st.tod ? '15cqh' : '4cqh';
     mid.append(txt('SET ENDS IN', st.lab, c.grey, { fontWeight: '400', letterSpacing: '.14em' }), txt('24:21', st.digits, c.fg, Object.assign({ lineHeight: '.9' }, heavy)));
     sk.push(mid);
     const line = el('div'); line.style.cssText = 'position:absolute;left:4cqw;right:4cqw;height:1px;'; line.style.bottom = (st.foot + (st.onNow === false ? 0 : st.small) + 8) + 'cqh'; line.style.background = c.line; sk.push(line);
@@ -293,7 +328,7 @@ const ScreenLook = (() => {
       foot.append(txt('NEXT', st.small, c.grey, { fontWeight: '400', letterSpacing: '.14em' }), txt('LIL TICK', st.foot, c.fg, heavy));
     } else for (const [k, v, r] of [['ON NOW', 'DJ TICK', false], ['NEXT', 'LIL TICK', true]]) {
       const d = el('div'); d.style.display = 'grid'; if (r) d.style.justifyItems = 'end';
-      d.append(txt(k, st.small, c.grey, { fontWeight: '400', letterSpacing: '.14em' }), txt(v, st.foot, c.fg));
+      d.append(txt(k, st.small, c.grey, { fontWeight: '400', letterSpacing: '.14em' }), txt(v, st.foot, c.fg, heavy));
       foot.append(d);
     }
     sk.push(foot);
@@ -337,7 +372,7 @@ const ScreenLook = (() => {
       x.type = 'button';
       x.setAttribute('aria-pressed', String(id === s.scale));
       x.append(el('b', null, name));
-      try { x.append(mock({ paint: s.paint, scale: id })); } catch (e) {}
+      try { x.append(mock({ paint: s.paint, scale: id, huge: s.huge })); } catch (e) {}
       x.addEventListener('click', () => send({ scale: id }));
       g.append(x);
     }
@@ -352,13 +387,18 @@ const ScreenLook = (() => {
     d.open = open;
     d.addEventListener('toggle', () => { open = d.open; if (open) ask(true); });
     const sm = el('summary', null, 'SCREENS LOOK');
-    sm.append(el('small', null, [PAINTS[s.paint].name, s.scale.toUpperCase(), s.name || null].filter(Boolean).join(' · ')));
+    sm.append(el('small', null, [PAINTS[s.paint].name, s.scale.toUpperCase() + (s.scale === 'huge' && s.huge !== 'none' ? ' + ' + (s.huge === 'tod' ? 'TIME OF DAY' : 'TIME OF DAY, ON NOW') : ''), s.name || null].filter(Boolean).join(' · ')));
     d.append(sm);
     const b = el('div', 'sl-body');
     b.append(pickRow('COLOURS (RED AND AMBER STAY AS THEY ARE)', Object.keys(PAINTS).map(k => [k, PAINTS[k].name]), s.paint, v => send({ paint: v }), true));
     b.append(sizeRow(s)); // #210: each size with a picture of the screens at it
 
     b.append(pickRow('STAGE CLOCK', CLOCKS, s.clock, v => send({ clock: v })));
+    // #218 what HUGE keeps besides the time left, ENDS and NEXT (only the STAGE CLOCK; any size but HUGE shows them anyway)
+    const hr = pickRow('STAGE CLOCK AT HUGE ALSO SHOWS', HUGE_SHOWS, s.huge, v => send({ huge: v }));
+    hr.classList.add('sl-huge');
+    hr.append(el('small', 'sl-hint', s.scale === 'huge' ? 'Shown on the STAGE CLOCK now.' : 'For when SIZE is HUGE. NORMAL and BIG always show both.'));
+    b.append(hr);
     const tv = el('div', 'sl-row');
     tv.append(el('span', null, 'TV MODE SHOWS'));
     for (const [id, name] of PARTS) {
@@ -376,7 +416,7 @@ const ScreenLook = (() => {
     nr.append(inp, sv);
     nr.addEventListener('submit', e => { e.preventDefault(); send({ name: inp.value }); });
     b.append(nr);
-    b.append(el('div', 'note', 'For every house screen: TV MODE, STAGE CLOCK, NEXT UP, CREW SCREEN. One screen can differ: add ?paint=warm or ?scale=big to its link.'));
+    b.append(el('div', 'note', 'For every house screen: TV MODE, STAGE CLOCK, NEXT UP, CREW SCREEN. One screen can differ: add ?paint=warm, ?scale=big or ?huge=tod to its link.'));
     const sy = el('div', 'sl-say' + (sayWarn ? ' warn' : ''), sayText); sy.setAttribute('role', 'status');
     b.append(sy);
     d.append(b);

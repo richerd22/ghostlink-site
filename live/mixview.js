@@ -155,24 +155,58 @@ const MixView = (() => {
     const g = grid && grid.trackKey === d.trackKey && grid.beatMs && grid.beatMs.length ? grid.beatMs : null;
     const beatNow = g ? (() => { let lo = 0, hi = g.length; while (lo < hi) { const m = (lo + hi) >> 1; if (g[m] <= pos) lo = m + 1; else hi = m; } return lo; })() : 0;
     const beatMs = d.trackBpm > 0 ? 60000 / d.trackBpm : 500;
-    const beatsTo = p => g ? Math.max(0, p.startBeat - beatNow) : Math.max(0, Math.ceil((p.startMs - pos) / beatMs)); // beatNow: 1-based beat at pos
+    // beatNow: 1-based beat at pos. #216: a phrase without a beat number (or a time) never makes NaN on the screen
+    const beatsTo = p => g && Number.isFinite(p.startBeat) ? Math.max(0, p.startBeat - beatNow)
+      : Number.isFinite(p.startMs) ? Math.max(0, Math.ceil((p.startMs - pos) / beatMs)) : null;
     const beats = beatsTo(nx);
     let chorus = null;
-    for (let k = i + 1; k < ph.length; k++) if (/CHORUS/.test(ph[k].kind || '')) { chorus = Math.ceil(beatsTo(ph[k]) / 4); break; }
-    return { kind: i >= 0 ? ph[i].kind : null, next: nx.kind, beats, bars: Math.ceil(beats / 4), chorus };
+    for (let k = i + 1; k < ph.length; k++) if (/CHORUS/.test(ph[k].kind || '')) { const c = beatsTo(ph[k]); chorus = c == null ? null : Math.ceil(c / 4); break; }
+    return { kind: i >= 0 ? ph[i].kind : null, next: nx.kind, beats, bars: beats == null ? null : Math.ceil(beats / 4), chorus };
   }
 
-  /** The words: "A → CHORUS IN 8 BARS · B → UP IN 4 BARS · PHRASES LINE UP". both = both decks playing. */
-  function phraseText(pa, pb, both) {
+  /**
+   * The words, as parts: ["A → CHORUS IN 8 BARS", "B → UP IN 4 BARS", "PHRASES LINE UP"]. both = both decks playing.
+   * #218 level = how short (the 480-wide corner window cut the long line with "…"): 0 everything; 1 without the
+   * "(CHORUS IN 12)" (the least useful part goes first); 2 "A UP IN 4 BARS · B CHORUS IN 8 BARS · LINE UP"; 3 "A UP IN 4
+   * · B CHORUS IN 8 · LINE UP"; 4 "A UP 4 · B CHORUS 8 · LINE UP". Every level says the same thing (bars); a word is
+   * never cut.
+   */
+  function phraseParts(pa, pb, both, level) {
+    const lv = level | 0;
     const bars = n => n + (n === 1 ? ' BAR' : ' BARS');
-    const one = (n, p) => !p || !p.next ? '' : n + ' → ' + p.next + (p.bars ? ' IN ' + bars(p.bars) : ' NOW')
-      + (p.chorus && !/CHORUS/.test(p.next) ? ' (CHORUS IN ' + p.chorus + ')' : '');
+    // #216: no bar count (a phrase with no start beat) says nothing about when, never "NOW" or NaN; 0 bars = NOW
+    const when = (p, f) => p.bars ? f(p.bars) : p.bars === 0 ? ' NOW' : '';
+    const one = (n, p) => {
+      if (!p || !p.next) return '';
+      if (lv >= 4) return n + ' ' + p.next + when(p, b => ' ' + b);
+      if (lv >= 3) return n + ' ' + p.next + when(p, b => ' IN ' + b);
+      if (lv >= 2) return n + ' ' + p.next + when(p, b => ' IN ' + bars(b));
+      return n + ' → ' + p.next + when(p, b => ' IN ' + bars(b))
+        + (lv < 1 && p.chorus && !/CHORUS/.test(p.next) ? ' (CHORUS IN ' + p.chorus + ')' : '');
+    };
     const out = [one('A', pa), one('B', pb)].filter(Boolean);
     if (both && pa && pb && pa.beats != null && pb.beats != null) {
-      const off = pb.beats - pa.beats;
-      out.push(off === 0 ? 'PHRASES LINE UP' : 'B\'S PHRASE ' + Math.abs(off) + (Math.abs(off) === 1 ? ' BEAT ' : ' BEATS ') + (off > 0 ? 'LATER' : 'SOONER'));
+      const off = pb.beats - pa.beats, n = Math.abs(off), way = off > 0 ? 'LATER' : 'SOONER';
+      if (lv >= 2) out.push(off === 0 ? 'LINE UP' : 'B ' + n + (lv >= 4 ? ' ' : n === 1 ? ' BEAT ' : ' BEATS ') + way);
+      else out.push(off === 0 ? 'PHRASES LINE UP' : 'B\'S PHRASE ' + n + (n === 1 ? ' BEAT ' : ' BEATS ') + way);
     }
-    return out.join(' · ');
+    return out;
+  }
+  /** The words as one line: "A → CHORUS IN 8 BARS · B → UP IN 4 BARS · PHRASES LINE UP". */
+  const phraseText = (pa, pb, both, level) => phraseParts(pa, pb, both, level).join(' · ');
+  const PHRASE_LEVELS = 5;
+  /**
+   * #218 the longest level that fits on one line (width(text) → px, room in px). None fits: the shortest, which the
+   * page lets wrap between its parts only (two lines, whole words). prev = the level shown now: a longer one needs 24 px
+   * to spare, so the words don't flip back and forth as a count goes from 9 to 10. → { level, text, wrap }
+   */
+  function phraseFit(pa, pb, both, width, room, prev) {
+    let text = '';
+    for (let l = 0; l < PHRASE_LEVELS; l++) {
+      text = phraseText(pa, pb, both, l);
+      if (!text || width(text) <= room - (prev != null && l < prev ? 24 : 0)) return { level: l, text, wrap: false };
+    }
+    return { level: PHRASE_LEVELS - 1, text, wrap: true };
   }
 
   /**
@@ -198,13 +232,25 @@ const MixView = (() => {
     else { st.pin = true; st.pinSaw = st.active; st.snooze = -1; }
     return st;
   }
+  /**
+   * #218 which MIX VIEW is in effect and why, in words (LAYOUT → MIX VIEW and ALL SETTINGS → THIS PHONE). how: 'link'
+   * (?mix= on this window's link), 'saved' (picked on this phone), else this window's default.
+   */
+  function stateWords(mode, how, def) {
+    const name = String(mode || 'off').toUpperCase();
+    if (how === 'link') return 'NOW: ' + name + ' (FROM THIS WINDOW\'S LINK). A TAP HERE IS SAVED ON THIS PHONE.';
+    if (how === 'saved') return 'NOW: ' + name + ' (YOUR PICK, SAVED ON THIS PHONE).';
+    return 'NOW: ' + name + ' (THIS WINDOW\'S DEFAULT' + (def === 'auto' ? ': A SMALL WINDOW OR A PHONE TURNED SIDEWAYS' : '') + ').'
+      + (def === 'auto' ? ' OFF: ONE TAP, SAVED ON THIS PHONE.' : '');
+  }
+
   /** #212 the words for what a tap on MIX does now (the button's title and the line under LAYOUT). */
   function tapWords(mode, showing) {
     if (mode !== 'auto') return showing ? 'Tap: MIX VIEW off (back to every deck).' : 'Tap: MIX VIEW on.';
     return showing ? 'Tap: hide MIX VIEW until the next mix. AUTO stays on.' : 'Tap: show MIX VIEW now, until the end of the next mix. AUTO stays on.';
   }
 
-  const pure = { CLEAN, FLAM, MODES, ENTER_MS, HOLD_MS, ROOM_IN, ROOM_OUT, isLoud, note, pair, phaseFrom, compare, say, match, matchText, windows, phraseAhead, phraseText, defaultFor, autoState, autoStep, autoTap, tapWords };
+  const pure = { CLEAN, FLAM, MODES, ENTER_MS, HOLD_MS, ROOM_IN, ROOM_OUT, isLoud, note, pair, phaseFrom, compare, say, match, matchText, windows, phraseAhead, phraseParts, phraseText, phraseFit, PHRASE_LEVELS, stateWords, defaultFor, autoState, autoStep, autoTap, tapWords };
   if (typeof document === 'undefined') return pure;
 
   // ---------- the page ----------
@@ -219,7 +265,7 @@ const MixView = (() => {
   const dvMode = () => (typeof DV !== 'undefined' && DV && DV.mode) || 'tiles';
   const saved = () => (MODES.includes(ls('mixView')) ? ls('mixView') : null);
   let mode = linkMode || saved() || defaultFor(innerWidth, innerHeight, dvMode());
-  const chosen = () => !!(linkMode || saved()); // nobody chose: the mode follows the window (defaultFor)
+  const chosen = () => !!((linkMode && !tapped) || saved()); // nobody chose: the mode follows the window (defaultFor)
   const since = {};
   let shown = false, auto = autoState(), cur = { a: null, b: null, mixing: false, both: false }, raf = 0, roomy = true;
 
@@ -243,6 +289,11 @@ const MixView = (() => {
     '.mv-say { font-weight: 700; letter-spacing: .06em; white-space: nowrap; }',
     '.mv-say[data-tone="warn"] { color: var(--warn); } .mv-say[data-tone="grey"] { color: var(--grey); }',
     '.mv-match { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }',
+    // #218 PHRASES: its own line, as short as needed to fit (phraseFit); if even the shortest doesn't, it wraps only
+    // between its parts (the spaces inside a part don't break): two lines, never "…", never half a word
+    '.mv-match.mv-phr { flex: 1 0 100%; white-space: nowrap; overflow: visible; text-overflow: clip; }',
+    '.mv-match.mv-phr.mv-wrap { white-space: normal; }',
+    '.mv-mode { font-size: 11px; color: var(--fg); letter-spacing: .04em; margin-top: 6px; font-weight: 600; }',
     // #212 in and out without a jump: the view (or the decks coming back) fades in over a quarter second
     '@keyframes mvFade { from { opacity: 0; } }',
     '.mixv.mv-in, #decks #stack.mv-in, #decks #deckgrid.mv-in { animation: mvFade .25s ease-out; }',
@@ -287,10 +338,11 @@ const MixView = (() => {
 
   // LAYOUT → MIX VIEW: OFF / ON / AUTO
   const panel = $('layoutPanel');
+  const modeEl = el('div', 'mv-mode'); modeEl.id = 'mixModeNow'; modeEl.setAttribute('role', 'status');
   let row = null;
   if (panel) {
     row = el('div', 'lp-row');
-    row.append(el('small', null, 'MIX VIEW (AUTO: BY ITSELF WHILE TWO DECKS PLAY · A SMALL WINDOW STARTS ON AUTO)'));
+    row.append(el('small', null, 'MIX VIEW (AUTO: BY ITSELF WHILE TWO DECKS PLAY)'));
     const bs = el('div', 'buttons');
     for (const [v, name] of [['off', 'OFF'], ['on', 'ON'], ['auto', 'AUTO']]) {
       const b = el('button', null, name); b.type = 'button'; b.dataset.mixMode = v;
@@ -298,24 +350,39 @@ const MixView = (() => {
       bs.append(b);
     }
     row.append(bs);
+    row.append(modeEl); // #218 which one is in effect, and why (the window's default, your pick, the link)
     row.append(el('div', 'note', 'AUTO: the MIX button hides it until the next mix, or shows it until the end of the next one. Alerts and crew calls always stay in view.'));
     const after = panel.querySelector('.lp-quick');
     panel.insertBefore(row, after ? after.nextSibling : null);
   }
 
   /** OFF / ON / AUTO for this phone (a ?mix= link is this window only until a tap here). */
+  let tapped = false; // #218 a tap here beats a ?mix= link from then on (saved on this phone)
   function set(v) {
     if (!MODES.includes(v)) return;
-    mode = v; ls('mixView', v);
+    mode = v; ls('mixView', v); tapped = true;
     auto = autoState();
     tick();
   }
+  /** #218 BACK TO DEFAULT (ALL SETTINGS → THIS PHONE): forget the pick; the mode follows the window again. */
+  function reset() {
+    ls('mixView', null); tapped = true;
+    mode = defaultFor(innerWidth, innerHeight, dvMode());
+    auto = autoState();
+    tick();
+  }
+  const how = () => (linkMode && !tapped ? 'link' : saved() ? 'saved' : 'default');
+  const nowWords = () => stateWords(mode, how(), defaultFor(innerWidth, innerHeight, dvMode()));
   function paintButtons() {
     btn.classList.toggle('on', shown);
     btn.setAttribute('aria-pressed', String(shown));
     btn.textContent = mode === 'auto' ? 'MIX · AUTO' : 'MIX';
     btn.title = 'MIX VIEW: the deck on air and the next one lined up, with a phase meter. ' + tapWords(mode, shown);
-    if (row) row.querySelectorAll('[data-mix-mode]').forEach(b => b.classList.toggle('on', b.dataset.mixMode === mode));
+    if (row) {
+      row.querySelectorAll('[data-mix-mode]').forEach(b => { b.classList.toggle('on', b.dataset.mixMode === mode); b.setAttribute('aria-pressed', String(b.dataset.mixMode === mode)); });
+      const w = nowWords();
+      if (modeEl.textContent !== w) modeEl.textContent = w;
+    }
   }
 
   // ---------- show / hide ----------
@@ -456,6 +523,14 @@ const MixView = (() => {
   }
 
   let frames = 0, ink = null;
+  // #218 the phrase line's width in px, from its own font (read with the theme's colours, not every frame)
+  const measure = document.createElement('canvas').getContext('2d');
+  let phFont = '', phFontAt = -999, phLevel = null;
+  function textWidth(t) {
+    if (!measure) return 0;
+    if (frames - phFontAt > 120 || !phFont) { phFontAt = frames; const cs = getComputedStyle(phEl); phFont = cs.font || (cs.fontSize + ' ' + cs.fontFamily); measure.font = phFont; }
+    return measure.measureText(t).width;
+  }
   function draw() {
     raf = 0;
     if (!shown) return;
@@ -481,8 +556,13 @@ const MixView = (() => {
         const mt = matchText(match(a, b, typeof camelot === 'function' ? camelot : null, typeof keysMix === 'function' ? keysMix : null));
         if (matchEl.textContent !== mt) matchEl.textContent = mt;
         const sts = S.structs || {}, grs = S.grids || {}; // #214 PHRASES
-        const pt = phraseText(phraseAhead(a, sts[a.player], grs[a.player], pa), b ? phraseAhead(b, sts[b.player], grs[b.player], pb) : null, cur.both);
+        const qa = phraseAhead(a, sts[a.player], grs[a.player], pa), qb = b ? phraseAhead(b, sts[b.player], grs[b.player], pb) : null;
+        const fit = phraseFit(qa, qb, cur.both, textWidth, Math.max(0, mid.clientWidth - 2), phLevel); // #218 never "…": shorter, then two lines
+        phLevel = fit.level;
+        const pt = fit.wrap ? phraseParts(qa, qb, cur.both, fit.level).map(x => x.replace(/ /g, '\u00a0')).join(' · ') : fit.text;
         if (phEl.textContent !== pt) { phEl.textContent = pt; phEl.hidden = !pt; }
+        phEl.classList.toggle('mv-wrap', fit.wrap);
+        phEl.title = 'rekordbox phrases: what comes next on each deck, in bars. ' + phraseText(qa, qb, cur.both, 0);
       }
     } catch (e) { if (typeof oops === 'function') oops(e); }
     const playing = cur.a && (cur.a.playing || (cur.b && cur.b.playing));
@@ -500,6 +580,6 @@ const MixView = (() => {
 
   hash();
   tick();
-  return Object.assign({}, pure, { showing: () => shown, mode: () => mode, set, pairNow: () => cur, chosen, defaultMode: () => defaultFor(innerWidth, innerHeight, dvMode()), autoNow: () => auto, roomy: () => roomy });
+  return Object.assign({}, pure, { showing: () => shown, mode: () => mode, set, reset, how, nowWords, pairNow: () => cur, chosen, defaultMode: () => defaultFor(innerWidth, innerHeight, dvMode()), autoNow: () => auto, roomy: () => roomy });
 })();
 if (typeof module !== 'undefined') module.exports = MixView;

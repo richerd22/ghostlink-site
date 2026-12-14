@@ -9,6 +9,9 @@
 <meta name="apple-mobile-web-app-title" content="GHOST LINK">
 <title>GHOST LINK · DEMO</title>
 <meta name="robots" content="noindex">
+<!-- #217 FIRST SCREEN: the two fonts asked for at once (not only once app.css has arrived): the text waits for them. The "basic" files are the letters, digits and signs the pages use (23 KB each, was 40); the rest of the font comes only for a title that needs it -->
+<link rel="preload" href="../JetBrainsMono_400Regular-basic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../JetBrainsMono_600SemiBold-basic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" type="image/png" sizes="32x32" href="../icon-32.png">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <!-- BOOT (Dec 5: the tabs drew and the page stayed black, with no word why). Everything the first paint
@@ -83,18 +86,41 @@ window.GLBoot = (function () {
       else if (now - t0 > 6000) say('Loading the page...', 'Slow link: the page is still arriving.');
     } else if (scriptsDone && !asking && now - t0 > 8000) say('Connecting to the box...', 'Still trying. This page carries on by itself.');
   }, 1000);
+  var holds = 0, doneAsked = false;
+  function finish() {
+    scriptsDone = true; progressAt = Date.now();
+    if (failed.length) return;
+    if (document.documentElement.dataset.ready !== '1') { say('Loading the page...', 'It didn\'t start properly. Loading it again.'); again('the page\'s own script'); return; }
+    setTries(0);
+  }
   return {
+    /* #217 FIRST SCREEN: the page's later scripts are asked for once the decks are live; done() waits for them.
+       hold() returns the one call that lets go (a second call does nothing). */
+    hold: function () { holds++; var once = false; return function () { if (once) return; once = true; if (--holds === 0 && doneAsked) finish(); }; },
     /* the last script tag in the page calls this */
-    done: function () {
-      scriptsDone = true; progressAt = Date.now();
-      if (failed.length) return;
-      if (document.documentElement.dataset.ready !== '1') { say('Loading the page...', 'It didn\'t start properly. Loading it again.'); again('the page\'s own script'); return; }
-      setTries(0);
-    },
+    done: function () { doneAsked = true; progressAt = Date.now(); if (holds === 0) finish(); },
     /* the first live data from the box: the page is on */
     live: function () { if (live) return; live = true; setTries(0); var b = document.getElementById('boot'); if (b) b.hidden = true; },
     state: function () { return { scriptsDone: scriptsDone, live: live, failed: failed.slice(), asking: asking, tries: tries() }; }
   };
+})();
+/* #217 FIRST SCREEN: the box's live feed is opened now, while the page's files are still on their way; the page's
+   main script takes it over when it arrives (and plays what came meanwhile, in order). If this throws, or the socket
+   closed meanwhile, the main script simply opens its own, as before. */
+window.GLEarly = (function () {
+  try {
+    if (document.hidden || !window.WebSocket) return null;
+    var e = { msgs: [], closed: null, at: Date.now() };
+    var ws = e.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?wf=ask'); /* the waveforms wait until the main script asks */
+    ws.onmessage = function (m) { e.msgs.push(m); };
+    ws.onclose = function (c) {
+      e.closed = c;
+      /* #213 / #216: a PRIVATE box refuses with 4401: straight to the sign-in page, as the main script would (never a
+         second try into the wall while the files load) */
+      if (c && c.code === 4401) location.replace('/private.html?next=' + encodeURIComponent(location.pathname + location.search) + location.hash);
+    };
+    return e;
+  } catch (x) { return null; }
 })();
 </script>
 </head>
@@ -789,6 +815,8 @@ window.GLBoot = (function () {
 <script src="onnow.js"></script><!-- #178: ON NOW / NEXT said one way -->
 <script src="djnames.js"></script><!-- #184 WHO IS A PERSON: the one definition (twin of core/DjNames.java) -->
 <script src="app.js"></script>
+<!-- #217: these three change how DECKS look, so they come with the first screen (moved up from the end; nothing above needs them) --><script src="trackdata.js" data-optional></script><!-- #214 3-BAND + hot cue colours, own file --><script src="mixview.js" data-optional></script><script src="phonelook.js" data-optional></script><!-- #209 MIX VIEW (DECKS → MIX) + THIS PHONE: CLOCK, DECK COLOURS; own files, without them the decks as before -->
+<!-- LATER (#217 FIRST SCREEN): the build asks for every script below only once the decks are live (or after 4 s), so on slow Wi-Fi they don't share the link with app.js; same order, each still runs alone. ?bundle=0: the page as written. -->
 <script src="showctl.js"></script>
 <script src="visuals.js"></script>
 <script src="lights.js"></script><!-- #119 LIGHTS, own file -->
@@ -853,7 +881,6 @@ window.GLBoot = (function () {
 <script src="cast.js" data-optional></script><!-- #189 THE CAST'S WORLD: THE GREEN ROOM, drop-bys, tells (after asides.js; without it nothing changes) -->
 <script src="mydash.js"></script><!-- #170 MY DASH: pins, MINE's action blocks, own file -->
 <script src="livegradient.js" data-optional></script><script src="themeedit.js" data-optional></script><script src="venuelook.js" data-optional></script><script src="screenlook.js" data-optional></script><!-- #181 LIVE GRADIENT, the THEMES picker + MAKE YOUR OWN, VENUE LOOK: own files -->
-<script src="trackdata.js" data-optional></script><!-- #214 3-BAND + hot cue colours, own file --><script src="mixview.js" data-optional></script><script src="phonelook.js" data-optional></script><!-- #209 MIX VIEW (DECKS → MIX) + THIS PHONE: CLOCK, DECK COLOURS; own files, without them the decks as before -->
 <script src="calm.js"></script><!-- #145 CALM: STATUS order + MORE, ALL SETTINGS sections, NOW hides empty blocks; last, own file -->
 <div id="offScreen" class="off-screen" hidden><pre class="ghost asleep">  .--.
  / -- \

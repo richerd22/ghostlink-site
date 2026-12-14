@@ -397,8 +397,13 @@ const NightSettings = (() => {
       get: () => typeof DV !== 'undefined' ? DV.color : 'rgb', set: v => layoutTap('color', v) },
     { key: 'sections', name: 'SECTIONS', what: 'Intro, chorus, outro and the rest on the waveforms: in greys, or each in its own colour.', def: 'grey', choices: [['grey', 'GREY'], ['colour', 'COLOURS']],
       get: () => typeof DV !== 'undefined' && DV.sec ? DV.sec : 'grey', set: v => layoutTap('sec', v) },
-    { key: 'mixView', name: 'MIX VIEW', what: 'DECKS → MIX: the deck on air and the next one lined up, with a phase meter. AUTO: by itself while two decks play (a small window starts on AUTO; tap MIX to hide it until the next mix).', get def() { return typeof MixView !== 'undefined' && MixView.defaultMode ? MixView.defaultMode() : 'off'; }, choices: [['off', 'OFF'], ['on', 'ON'], ['auto', 'AUTO']],
-      get: () => typeof MixView !== 'undefined' && MixView.mode ? MixView.mode() : 'off', set: v => { if (typeof MixView !== 'undefined' && MixView.set) MixView.set(v); } },
+    // #218 the line says which one is in effect and why; the window's default is named in the list; BACK TO DEFAULT forgets the pick
+    { key: 'mixView', name: 'MIX VIEW', get what() { return 'DECKS → MIX: the deck on air and the next one lined up, with a phase meter. AUTO: by itself while two decks play (a small window or a phone turned sideways starts on AUTO; tap MIX to hide it until the next mix).' + (typeof MixView !== 'undefined' && MixView.nowWords ? ' ' + MixView.nowWords() : ''); },
+      get def() { return typeof MixView !== 'undefined' && MixView.defaultMode ? MixView.defaultMode() : 'off'; },
+      get choices() { const d = this.def; return [['off', 'OFF'], ['on', 'ON'], ['auto', 'AUTO']].map(c => c[0] === d ? [c[0], c[1] + ' (THIS WINDOW\'S DEFAULT)'] : c); },
+      get: () => typeof MixView !== 'undefined' && MixView.mode ? MixView.mode() : 'off', set: v => { if (typeof MixView !== 'undefined' && MixView.set) MixView.set(v); },
+      reset: () => { if (typeof MixView !== 'undefined' && MixView.reset) MixView.reset(); },
+      changed: () => typeof MixView !== 'undefined' && MixView.how ? MixView.how() === 'saved' && MixView.mode() !== MixView.defaultMode() : false },
     { key: 'layout', name: 'NOW LAYOUT', what: 'The blocks on NOW, per role (NOW → LAYOUT).', def: 'std', choices: [['std', 'STANDARD'], ['own', 'YOUR OWN']], resetOnly: true,
       get: () => layoutKeys().length ? 'own' : 'std', set: () => { layoutKeys().forEach(k => ls(k, null)); try { Object.keys(layoutCache).forEach(k => delete layoutCache[k]); } catch (e) {} } },
   ];
@@ -554,7 +559,7 @@ const NightSettings = (() => {
   }
 
   function phoneRow(p) {
-    const v = p.get(), changed = v !== p.def;
+    const v = p.get(), changed = p.changed ? p.changed() : v !== p.def; // #218 MIX VIEW: changed = a saved pick unlike the window's default
     const [r, c] = rowShell(p.name, changed, p.what, null);
     if (p.resetOnly) c.append(el('span', 'st-val', (p.choices.find(o => o[0] === v) || [v, v])[1]));
     else {
@@ -565,7 +570,7 @@ const NightSettings = (() => {
       sel.onchange = () => { p.set(sel.value); renderAll(); };
       c.append(sel);
     }
-    if (changed) c.append(btn('BACK TO DEFAULT', 'mini', () => { p.set(p.def); renderAll(); }));
+    if (changed) c.append(btn('BACK TO DEFAULT', 'mini', () => { if (p.reset) p.reset(); else p.set(p.def); renderAll(); }));
     if (p.extra) { try { p.extra(c); } catch (e) { /* the select is enough */ } }
     return r;
   }

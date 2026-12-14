@@ -41,18 +41,32 @@ function connect() {
   // Waveforms this phone already holds: the box leaves them out of the hello (30 phones rejoining at once).
   // wf=later: the hello comes without waveforms (a few KB: decks on screen at once), then one message per deck.
   const have = Object.values(S.waves).map(w => w && w.key).filter(Boolean).slice(0, 8).map(encodeURIComponent).join(',');
-  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?wf=later' + (have ? '&have=' + have : ''));
+  const early = takeEarly(); // #217 FIRST SCREEN: the socket the page opened before this file arrived
+  const ws = early ? early.ws : new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?wf=later' + (have ? '&have=' + have : ''));
   sock = ws; sockAt = Date.now();
   LAG.base = null; LAG.late = 0; bigUntil = 0;
-  ws.onopen = () => {
+  const opened = () => {
     retry = 1000;
     setAlert(null);
     const tick = () => { if (sock === ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'clock', data: Date.now() })); else clearInterval(ws._clk); };
+    if (early) ws.send('{"type":"waves"}'); // #217: the early socket's waveforms waited (wf=ask) so app.js had the link to itself
     tick(); // the box may have no internet time
     ws._clk = setInterval(tick, 20000); // #211: never one reading: the box waits for a few that agree
   };
-  ws.onmessage = m => { sockAt = Date.now(); let j; try { j = JSON.parse(m.data); } catch (e) { return; } bigUntil = 0; handle(j); }; // #198: a torn message is skipped, not thrown // any message ends the wait for a long one ('big' sets it again)
+  const onMsg = m => { sockAt = Date.now(); let j; try { j = JSON.parse(m.data); } catch (e) { return; } bigUntil = 0; handle(j); }; // #198: a torn message is skipped, not thrown // any message ends the wait for a long one ('big' sets it again)
+  let queue = early ? early.msgs : null; // #217: what came before this file, played in order once this file has run
+  ws.onmessage = m => { if (queue) queue.push(m); else onMsg(m); };
   ws.onclose = e => { if (e && e.code === 4401) { location.replace('/private.html?next=' + encodeURIComponent(location.pathname + location.search) + location.hash); return; } lost(ws, true); }; // #213 PRIVATE: sign in, never retry into a wall
+  if (early && ws.readyState === 1) opened(); else ws.onopen = opened;
+  if (queue) setTimeout(() => { const q = queue; queue = null; q.forEach(m => { if (sock === ws) onMsg(m); }); }, 0);
+}
+/** #217: the page's early socket (index.html), taken once. A closed or stale one is let go: a fresh one hears the same (PRIVATE too). */
+function takeEarly() {
+  const e = window.GLEarly;
+  window.GLEarly = null;
+  if (!e || !e.ws) return null;
+  if (e.closed || e.ws.readyState > 1 || Date.now() - e.at > 30000) { try { e.ws.close(); } catch (x) { /* gone */ } return null; }
+  return e;
 }
 /** This socket is done (closed, silent, or let go while hidden). Only the current one counts. */
 function lost(ws, say) {
