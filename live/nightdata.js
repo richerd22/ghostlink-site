@@ -33,7 +33,14 @@ const NightData = (() => {
     const d = r.drops || {};
     if (d.checked) bits.push('drops heard ' + d.heard + ' of ' + d.checked);
     const noticed = (r.noticed || []).map(x => String(x.text || ''));
-    return { head: (r.whole ? '' : 'SO FAR: ') + (bits.join(', ') || 'Nothing to count yet.'), noticed };
+    // #221 HARD STOP REC: the phone's recordings, in the box's time, with how far the phone's clock was off
+    const hm = ms => typeof ms === 'number' ? new Date(ms).toTimeString().slice(0, 5) : '?';
+    const recs = (Array.isArray(r.recs) ? r.recs : []).map(x => {
+      const o = x.offsetMs != null ? x.offsetMs : x.stopOffsetMs;
+      return hm(x.startAt) + '-' + (x.stopAt == null ? 'still going' : hm(x.stopAt)) + ' ' + String(x.file || '')
+        + (x.from ? ' (' + x.from + ')' : '') + (typeof o === 'number' ? ', phone clock ' + (o >= 0 ? o + ' ms behind' : -o + ' ms ahead') : '');
+    });
+    return { head: (r.whole ? '' : 'SO FAR: ') + (bits.join(', ') || 'Nothing to count yet.'), noticed, recs };
   };
   const pure = { kb, line, reportView };
   if (!host) return pure;
@@ -151,6 +158,12 @@ const NightData = (() => {
         const ul = el('ul', 'nd-files');
         v.noticed.forEach(t => ul.append(el('li', null, t)));
         if (v.noticed.length) box.append(ul);
+        if (v.recs.length) { // #221
+          box.append(el('b', null, 'HARD STOP REC'));
+          const rl = el('ul', 'nd-files');
+          v.recs.forEach(t => rl.append(el('li', null, t)));
+          box.append(rl);
+        }
         box.append(row(link('AS TEXT', '/api/nightdata/report?format=txt&night=' + encodeURIComponent(x.night))));
         it.append(box);
       }
