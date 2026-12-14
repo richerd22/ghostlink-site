@@ -12,6 +12,8 @@
  *    day, or the time of day and ON NOW (?huge=tod|todnow|none on one screen's link).
  *  - AT HUGE, WEATHER (#219): a short weather line up top, on its own beside the above: OFF, AUTO (what the crew typed,
  *    else the forecast), FORECAST or TYPED BY CREW (?wx=auto|sky|crew|none). Nothing fresh: no line at all.
+ *    #220 what the forecast line shows (units, temperature, feels like, sky, rain chance, wind: only when it matters /
+ *    always / never; the box builds the words) and its size (SMALL / SAME AS THE TIME), plus °C / °F and km/h / mph.
  *  - NAME UP TOP: words instead of GHOST LINK in the top line (text only, never markup).
  *
  * Who decides, first that says anything wins: the screen's own link (?paint=warm&scale=big&clock=thin&hide=art,wave,
@@ -37,19 +39,39 @@ const ScreenLook = (() => {
   const HUGE_SHOWS = [['none', 'NOTHING MORE'], ['tod', 'TIME OF DAY'], ['todnow', 'TIME OF DAY + ON NOW']];
   // #219 Richard: "def as an option yes with diff sources, etc. and like .. ya easy hide if the data isnt avail"
   const HUGE_WX = [['none', 'OFF'], ['auto', 'AUTO'], ['sky', 'FORECAST'], ['crew', 'TYPED BY CREW']];
-  const DEFAULT = { paint: 'night', scale: 'normal', clock: 'standard', hide: [], name: '', huge: 'none', wx: 'none' };
+  // #220 Richard: "yes def F/C and customizations. def unit if poss and customizability if poss"
+  const WX_LINE = { units: true, temp: true, sky: true, wind: 'matters', feels: false, rain: false };
+  const WX_PARTS = [['units', 'SHOW UNITS'], ['temp', 'TEMPERATURE'], ['feels', 'FEELS LIKE'], ['sky', 'SKY'], ['rain', 'RAIN CHANCE']];
+  const WX_WINDS = [['matters', 'ONLY WHEN IT MATTERS'], ['always', 'ALWAYS'], ['never', 'NEVER']];
+  const WX_SIZES = [['small', 'SMALL'], ['same', 'SAME AS THE TIME']];
+  const WX_UNITS = [['auto', 'AUTO'], ['c', '°C + KM/H'], ['f', '°F + MPH']];
+  const DEFAULT = { paint: 'night', scale: 'normal', clock: 'standard', hide: [], name: '', huge: 'none', wx: 'none', wxLine: WX_LINE, wxSize: 'small' };
+  /** #220 the line's choices, cleaned: anything odd is the default. Pure. */
+  function cleanLine(j) {
+    const o = Object.assign({}, WX_LINE);
+    if (!j || typeof j !== 'object') return o;
+    for (const k of ['units', 'temp', 'sky', 'feels', 'rain']) if (typeof j[k] === 'boolean') o[k] = j[k];
+    if (WX_WINDS.some(w => w[0] === j.wind)) o.wind = j.wind;
+    return o;
+  }
+  /** #220 which units button is lit, from the WEATHER settings {temp, units}: auto / c / f, or '' when mixed by hand. Pure. */
+  const unitsPick = w => !w ? '' : w.temp === 'auto' && w.units === 'auto' ? 'auto' : w.temp === 'c' && w.units === 'kmh' ? 'c' : w.temp === 'f' && w.units === 'mph' ? 'f' : '';
+  /** #220 the WEATHER settings for a units button. Pure. */
+  const unitsFor = id => id === 'c' ? { temp: 'c', units: 'kmh' } : id === 'f' ? { temp: 'f', units: 'mph' } : { temp: 'auto', units: 'auto' };
   const NAME_MAX = 24;
   const PART_IDS = PARTS.map(p => p[0]);
 
   /** The box's answer (GET /api/look `screens`), cleaned: anything odd is the default. Pure. */
   function clean(j) {
-    const o = Object.assign({}, DEFAULT, { hide: [] });
+    const o = Object.assign({}, DEFAULT, { hide: [], wxLine: cleanLine(null) });
     if (!j || typeof j !== 'object') return o;
     if (typeof j.paint === 'string' && PAINTS[j.paint]) o.paint = j.paint;
     if (SCALES.some(s => s[0] === j.scale)) o.scale = j.scale;
     if (CLOCKS.some(s => s[0] === j.clock)) o.clock = j.clock;
     if (HUGE_SHOWS.some(s => s[0] === j.huge)) o.huge = j.huge;
     if (HUGE_WX.some(s => s[0] === j.wx)) o.wx = j.wx;
+    o.wxLine = cleanLine(j.wxLine);
+    if (WX_SIZES.some(s => s[0] === j.wxSize)) o.wxSize = j.wxSize;
     if (Array.isArray(j.hide)) o.hide = PART_IDS.filter(p => j.hide.includes(p));
     if (typeof j.name === 'string') o.name = j.name.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).toUpperCase();
     return o;
@@ -149,6 +171,9 @@ const ScreenLook = (() => {
     'html[data-sl-page="stage"][data-sl-scale="huge"] .top .hwx { font-size: min(6.5cqh, 5cqw); letter-spacing: .02em; flex: 0 1 auto; }',
     'html[data-sl-page="stage"][data-sl-scale="huge"]:not([data-sl-clock="thin"]) .top .hwx { -webkit-text-stroke: .015em currentColor; }',
     'html[data-sl-page="stage"][data-sl-clock="time"] .top .hwx { display: none !important; }',
+    // #220 SAME AS THE TIME: the weather line as big as the time of day (the fit still shrinks a long one)
+    'html[data-sl-page="stage"][data-sl-scale="huge"][data-sl-wx-size="same"] .top .hwx { font-size: min(10cqh, 9cqw); -webkit-text-stroke: .02em currentColor; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"][data-sl-wx-size="same"][data-sl-clock="thin"] .top .hwx { -webkit-text-stroke: 0; }',
     'html[data-sl-page="stage"][data-sl-scale="huge"] .wrap { padding: 2.5cqh 3cqw; gap: 1.6cqh; }',
     'html[data-sl-page="stage"][data-sl-scale="huge"] body:not(.normal) .wrap { box-shadow: inset 0 0 0 2cqmin var(--tone); }',
     'html[data-sl-page="stage"][data-sl-scale="huge"] .top .lost { font-size: min(6cqh, 5cqw); font-weight: 600; }',
@@ -185,6 +210,7 @@ const ScreenLook = (() => {
     ' html[data-sl-page="stage"][data-sl-scale="huge"] .top .hwx { flex: 1 0 100%; font-size: min(3.6cqh, 7cqw); text-align: center; white-space: normal; overflow-wrap: anywhere;'
       + ' display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.1; }',
     ' html[data-sl-page="stage"][data-sl-scale="huge"] .top .hwx[hidden] { display: none; }',
+    ' html[data-sl-page="stage"][data-sl-scale="huge"][data-sl-wx-size="same"] .top .hwx { font-size: min(6cqh, 12cqw); }',
     // #218 upright with ON NOW: one centred line each, ON NOW over NEXT
     ' html[data-sl-page="stage"][data-sl-scale="huge"][data-sl-huge~="now"] .foot { grid-template-columns: minmax(0, 1fr); gap: 1.4cqh; }',
     ' html[data-sl-page="stage"][data-sl-scale="huge"][data-sl-huge~="now"] :is(.foot > div:first-child, .foot .nx) { display: flex; justify-content: center; align-items: baseline; gap: 3cqw; text-align: center; }',
@@ -252,7 +278,18 @@ const ScreenLook = (() => {
     if (s.wx === 'crew') return 'The crew types the line in STATUS → NIGHT SAFETY → WEATHER. Nothing typed: no line.';
     return 'Shown up top' + huge + '. Nothing fresh: no line, and the time gets the room.';
   }
-  const pure = { wxHint, PAINTS, SCALES, CLOCKS, PARTS, HUGE_SHOWS, HUGE_WX, hugeAttr, stSz, DEFAULT, NAME_MAX, clean, resolve, boostFor, pageOf, CSS, TV_SZ, ST_SZ };
+  /** #220 what the line looks like with these choices (a made-up evening: 12°C, feels 9°C, clear, rain 20 %, wind 24 km/h). Pure. */
+  function example(o) {
+    o = cleanLine(o);
+    const u = o.units, p = [];
+    const t = o.temp ? '12' + (u ? '°C' : '°') : '', f = o.feels ? 'FEELS LIKE 9' + (u ? '°C' : '°') : '', k = o.sky ? 'CLEAR' : '';
+    const h = (t + ' ' + k).trim(); if (h) p.push(h);
+    if (o.wind !== 'never') p.push('WIND 24' + (u ? ' KM/H' : ''));
+    if (o.rain) p.push('RAIN 20%');
+    if (f) p.push(f);
+    return p.length ? p.join(' · ') : 'nothing (the line hides)';
+  }
+  const pure = { example, wxHint, cleanLine, unitsPick, unitsFor, WX_LINE, WX_PARTS, WX_WINDS, WX_SIZES, WX_UNITS, PAINTS, SCALES, CLOCKS, PARTS, HUGE_SHOWS, HUGE_WX, hugeAttr, stSz, DEFAULT, NAME_MAX, clean, resolve, boostFor, pageOf, CSS, TV_SZ, ST_SZ };
   if (typeof document === 'undefined') return pure;
 
   const root = document.documentElement, page = pageOf(location.pathname);
@@ -272,6 +309,7 @@ const ScreenLook = (() => {
     root.dataset.slHide = cur.hide.join(' ');
     root.dataset.slHuge = hugeAttr(cur.huge); // #218
     root.dataset.slWx = cur.wx === 'none' ? '' : cur.wx; // #219 stage.html reads it; the box only sends fresh lines
+    root.dataset.slWxSize = cur.wxSize; // #220 SMALL / SAME AS THE TIME
     // the name up top: text only; the words after it (· STAGE CLOCK) stay
     document.querySelectorAll('[data-sl-name]').forEach(e => {
       if (e.dataset.slOrig == null) e.dataset.slOrig = e.textContent;
@@ -340,7 +378,7 @@ const ScreenLook = (() => {
     // STAGE CLOCK
     const sk = [];
     const heavy = st.heavy ? { WebkitTextStroke: '.03em ' + c.fg } : null;
-    const wxm = l.scale === 'huge' && l.wx !== 'none' ? txt(l.wx === 'crew' ? 'RAIN AT 1AM' : '12° CLEAR', st.tod ? st.tod * 0.65 : 6.5, c.fg, heavy) : null; // #219
+    const wxm = l.scale === 'huge' && l.wx !== 'none' ? txt(l.wx === 'crew' ? 'RAIN AT 1AM' : (l.wxLine && l.wxLine.units === false ? '12° CLEAR' : '12°C CLEAR'), l.wxSize === 'same' ? (st.tod || 10) : st.tod ? st.tod * 0.65 : 6.5, c.fg, heavy) : null; // #219
     if (st.todMid) sk.push(at(3, [txt('06:04', st.tod, c.fg, heavy)].concat(wxm ? [wxm] : []), { justifyContent: 'center', gap: '3cqw' })); // #218 HUGE: centred
     else if (wxm) sk.push(at(3, [wxm], { justifyContent: 'center' }));
     else if (st.tod) sk.push(at(4, [st.name ? txt('GHOST LINK', 2.6, c.grey, { fontWeight: '400' }) : el('i'), txt('06:04', st.tod, c.fg, { marginLeft: 'auto' })]));
@@ -401,7 +439,7 @@ const ScreenLook = (() => {
       x.type = 'button';
       x.setAttribute('aria-pressed', String(id === s.scale));
       x.append(el('b', null, name));
-      try { x.append(mock({ paint: s.paint, scale: id, huge: s.huge, wx: s.wx })); } catch (e) {}
+      try { x.append(mock({ paint: s.paint, scale: id, huge: s.huge, wx: s.wx, wxLine: s.wxLine, wxSize: s.wxSize })); } catch (e) {}
       x.addEventListener('click', () => send({ scale: id }));
       g.append(x);
     }
@@ -409,14 +447,50 @@ const ScreenLook = (() => {
     return r;
   }
   // #219 what the owner needs to know about the weather source, in one line (GET /api/weather: open, never the place)
-  let wxState = null;
+  let wxState = null, wxSet = null;
   function askWx() {
+    // #220 the units are WEATHER's (owner): read them too (a locked phone just doesn't light a units button)
+    fetch('/api/weather/settings', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+      const was = unitsPick(wxSet) + (wxSet && wxSet.tempNow);
+      if (j) wxSet = j;
+      if (j && was !== unitsPick(wxSet) + wxSet.tempNow) render();
+    }).catch(() => {});
     return fetch('/api/weather', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
       if (!j) return;
       const was = wxState ? String(wxState.on) : '';
       wxState = j;
       if (was !== String(j.on)) render();
     }).catch(() => {});
+  }
+  async function sendUnits(id) {
+    let r, j = null;
+    try { r = await fetch('/api/weather/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(unitsFor(id)) }); j = await r.json().catch(() => null); }
+    catch (e) { return say('No answer from the box. Check this phone is on its Wi-Fi.', true); }
+    if (r.status === 401 || r.status === 403) { say('Owner password to change the units.', true); if (typeof needUnlock === 'function') needUnlock(); return; }
+    if (!r.ok) return say((j && j.error) || 'Not saved.', true);
+    wxSet = j;
+    say('Saved. The screens change within 20 seconds.');
+  }
+  /** #220 the forecast line's choices (only while weather is on for HUGE). */
+  function wxLineRows(s) {
+    const out = [];
+    if (s.wx === 'auto' || s.wx === 'sky') {
+      const lr = el('div', 'sl-row sl-wxline');
+      lr.append(el('span', null, 'THE WEATHER LINE SHOWS'));
+      for (const [id, name] of WX_PARTS) {
+        const on = !!s.wxLine[id], x = el('button', on ? 'on' : '', name);
+        x.type = 'button'; x.setAttribute('aria-pressed', String(on));
+        x.addEventListener('click', () => send({ wxLine: { [id]: !on } }));
+        lr.append(x);
+      }
+      out.push(lr);
+      out.push(pickRow('WEATHER LINE: WIND', WX_WINDS, s.wxLine.wind, v => send({ wxLine: { wind: v } })));
+      const ur = pickRow('WEATHER LINE: UNITS', WX_UNITS.map(([id, n]) => [id, id === 'auto' && wxSet && wxSet.tempNow ? 'AUTO (' + wxSet.tempNow + ', ' + String(wxSet.unitsNow || '').toUpperCase() + ')' : n]), unitsPick(wxSet), sendUnits);
+      ur.append(el('small', 'sl-hint', 'AUTO: °F and MPH in the US, °C and KM/H elsewhere. Example: ' + example(s.wxLine) + '.'));
+      out.push(ur);
+    }
+    out.push(pickRow('WEATHER LINE: SIZE', WX_SIZES, s.wxSize, v => send({ wxSize: v })));
+    return out;
   }
   function render() {
     if (!host) return;
@@ -444,6 +518,7 @@ const ScreenLook = (() => {
     wr.classList.add('sl-wx');
     wr.append(el('small', 'sl-hint', wxHint(s, wxState)));
     b.append(wr);
+    if (s.wx !== 'none') b.append(...wxLineRows(s)); // #220
     const tv = el('div', 'sl-row');
     tv.append(el('span', null, 'TV MODE SHOWS'));
     for (const [id, name] of PARTS) {

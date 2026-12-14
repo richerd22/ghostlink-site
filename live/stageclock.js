@@ -120,7 +120,7 @@ const StageClockView = (() => {
   function weatherLine(f) { return f && typeof f.weather === 'string' ? f.weather : ''; }
   /**
    * #219 WEATHER at HUGE: the short line up top for this source (the owner's, or the screen's ?wx=): 'sky' the forecast
-   * ("12° CLEAR · WIND 20"), 'crew' the line the crew typed, 'auto' the crew's line else the forecast, anything else
+   * ("12°C CLEAR · WIND 20 KM/H"), 'crew' the line the crew typed, 'auto' the crew's line else the forecast, anything else
    * none. The box only sends fresh data, so nothing fresh = '' and the line is simply not there (never "NO WEATHER").
    */
   function hugeWx(f, src) {
@@ -128,6 +128,38 @@ const StageClockView = (() => {
     if (!w) return '';
     const sky = typeof w.sky === 'string' ? w.sky.trim() : '', crew = typeof w.crew === 'string' ? w.crew.trim() : '';
     return src === 'sky' ? sky : src === 'crew' ? crew : src === 'auto' ? crew || sky : '';
+  }
+  /**
+   * #220 the weather line's smallest readable size (px, as seen): 55 % of its own size, and never under 14 px on a
+   * 480 x 300 window (scaled with the screen: 14 x the smaller of width / 480 and height / 300), never above its own size.
+   */
+  function wxFloor(normalPx, W, H) {
+    return Math.min(normalPx, Math.max(normalPx * 0.55, 14 * Math.min(W / 480, H / 300)));
+  }
+  /**
+   * #220 fit the weather line without going under the floor: smaller in steps down to floorPx; past that, drop whole
+   * parts from the end (the box sends them most important first: FEELS LIKE, then RAIN, then the wind), never the first
+   * part (temperature + sky) and never THUNDER. fits(text, px) says whether it fits. Returns {text, px, dropped, cut}
+   * (cut: even the parts that stay don't fit at the floor; the page then ends it in "…", the last resort). Pure.
+   */
+  function wxFit(line, normalPx, floorPx, fits) {
+    const parts = String(line || '').split(' · ').filter(Boolean);
+    const keep = (p, i) => i === 0 || /^THUNDER\b/.test(p);
+    let dropped = 0;
+    for (;;) {
+      const text = parts.join(' · ');
+      let px = normalPx;
+      for (let i = 0; i < 40; i++) {
+        if (fits(text, px)) return { text, px, dropped, cut: false };
+        if (px <= floorPx) break;
+        px = Math.max(floorPx, Math.floor(px * 0.92));
+      }
+      let at = -1;
+      parts.forEach((p, i) => { if (!keep(p, i)) at = i; });
+      if (at < 0) return { text, px: floorPx, dropped, cut: true };
+      parts.splice(at, 1);
+      dropped++;
+    }
   }
   /**
    * NEXT UP (stage.html?view=crowd): the crowd's screen from /api/stageclock?view=crowd. Who's on, who's next and
@@ -175,6 +207,6 @@ const StageClockView = (() => {
   function bigSize(text, vw, vh, boost) {
     return Math.floor(Math.min(vh * 0.36 * (boost || 1), (vw * 0.94) / (Math.max(4, text.length) * 0.61)));
   }
-  return { tone, fmt, clock, view, bigSize, calls, nextRotation, noteLine, weatherLine, hugeWx, crowd };
+  return { tone, fmt, clock, view, bigSize, calls, nextRotation, noteLine, weatherLine, hugeWx, wxFloor, wxFit, crowd };
 })();
 if (typeof module !== 'undefined') module.exports = StageClockView;

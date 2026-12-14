@@ -155,7 +155,7 @@ async function load() {
   } catch (e) { /* keep counting from the last reading */ }
 }
 load(); setInterval(load, 1000);
-let sizeKey = '', callsSig = '';
+let sizeKey = '', callsSig = '', hwFull = '';
 function draw() {
   const now = Date.now() - skew, v = StageClockView.view(feed, now);
   const cls = v.tone + ' s-' + v.state.toLowerCase();
@@ -192,12 +192,13 @@ function draw() {
   // #219 WEATHER at HUGE (the owner's source or this screen's ?wx=): no fresh data = no line, the time gets the room
   const ds = document.documentElement.dataset;
   const hw = ds.slScale === 'huge' && ds.slClock !== 'time' && ds.slWx ? StageClockView.hugeWx(feed, ds.slWx) : '';
-  set('hwx', hw); $('hwx').hidden = !hw;
+  if (hw !== hwFull) { hwFull = hw; set('hwx', hw); } // #220 fitAll may show fewer parts: only a new line resets it
+  $('hwx').hidden = !hw;
   $('lost').hidden = !feed || Date.now() - heardAt < 10000;
   const st = $('stage'), W = st.clientWidth, H = st.clientHeight; // the screen as it's mounted (#128 rotate)
   const mo = document.querySelector('.mo-stage:not([hidden])'); // #140: the MOMENTS line (#135) takes room too
   const boost = typeof ScreenLook !== 'undefined' && ScreenLook.boost ? ScreenLook.boost() : 1; // #204 TIME LEFT ONLY / HUGE: bigger, the fit below trims it
-  const k = v.big.length + 'x' + W + 'x' + H + (v.banner ? 'b' + (v.banner.text + v.banner.time).length : '') + (calls.length || '') + (nt ? 'n' : '') + (mo ? 'm' : '') + 'z' + boost + (v.next ? 'x' : '') + document.documentElement.dataset.slScale + document.documentElement.dataset.slClock + (document.documentElement.dataset.slHuge || '') + (v.onNow ? 'o' : '') + (hw ? 'w' + hw.length : ''); // #212 a size flip refits; #218 AT HUGE ALSO SHOW too; #219 the weather line
+  const k = v.big.length + 'x' + W + 'x' + H + (v.banner ? 'b' + (v.banner.text + v.banner.time).length : '') + (calls.length || '') + (nt ? 'n' : '') + (mo ? 'm' : '') + 'z' + boost + (v.next ? 'x' : '') + document.documentElement.dataset.slScale + document.documentElement.dataset.slClock + (document.documentElement.dataset.slHuge || '') + (v.onNow ? 'o' : '') + (hw ? 'w' + hw + (ds.slWxSize || '') : ''); // #212 a size flip refits; #218 AT HUGE ALSO SHOW too; #219 the weather line
   if (k !== sizeKey) { sizeKey = k; fitAll(v, W, H, boost, calls.length, nt); } // the digits as big as fit, a little less while a banner or calls are up
 }
 /**
@@ -218,13 +219,18 @@ function fitAll(v, W, H, boost, nCalls, nt) {
       let bs = parseFloat(getComputedStyle(bn).fontSize);
       for (let i = 0; i < 20 && bn.scrollWidth > bn.clientWidth + 1 && bs > 14; i++) bn.style.fontSize = (bs = Math.floor(bs * 0.92)) + 'px';
     }
-    // #219 a long weather line up top: a little smaller (to 60%) before it ends in "…" (upright: before a third line)
+    // #219 a long weather line up top: a little smaller, never under the readable floor (#220: 55 % of its size, 14 px
+    // at 480 x 300, as seen, the rows' zoom counted); past it whole parts go from the end (FEELS LIKE, RAIN, the wind),
+    // never the temperature + sky or THUNDER; "…" only if even those can't fit (upright: two lines)
     const hx = $('hwx');
     hx.style.fontSize = '';
-    if (!hx.hidden) {
-      let hs = parseFloat(getComputedStyle(hx).fontSize);
-      const floor = hs * 0.6;
-      for (let i = 0; i < 12 && (hx.scrollWidth > hx.clientWidth + 1 || hx.scrollHeight > hx.clientHeight + hs * 0.4) && hs > floor; i++) hx.style.fontSize = (hs = Math.floor(hs * 0.92)) + 'px';
+    if (!hx.hidden && hwFull) {
+      const normal = parseFloat(getComputedStyle(hx).fontSize);
+      const floor = Math.min(normal, StageClockView.wxFloor(normal, W, H) / z); // CSS px under the zoom
+      const fits = (t, px) => { hx.textContent = t; hx.style.fontSize = px + 'px'; return hx.scrollWidth <= hx.clientWidth + 1 && hx.scrollHeight <= hx.clientHeight + px * 0.4; };
+      const f = StageClockView.wxFit(hwFull, normal, floor, fits);
+      hx.textContent = f.text; hx.style.fontSize = f.px + 'px';
+      hx.title = f.dropped ? hwFull : '';
     }
     big.style.fontSize = (fs = Math.floor(StageClockView.bigSize(v.big, W, H, boost) * (v.banner ? 0.85 : 1) * (nCalls ? 1 - 0.06 * nCalls : 1) * (nt ? 0.85 : 1))) + 'px';
     // #140: with a wrap-up call, a moment and the next act's note all up, the time could spill over the label and
