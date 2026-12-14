@@ -10,6 +10,8 @@
  *  - TV MODE SHOWS: cover art, waveform, the numbers, the ON NOW / NEXT line (each can go).
  *  - AT HUGE ALSO SHOW (#218): the STAGE CLOCK at HUGE keeps the time left, ENDS and NEXT; the owner can add the time of
  *    day, or the time of day and ON NOW (?huge=tod|todnow|none on one screen's link).
+ *  - AT HUGE, WEATHER (#219): a short weather line up top, on its own beside the above: OFF, AUTO (what the crew typed,
+ *    else the forecast), FORECAST or TYPED BY CREW (?wx=auto|sky|crew|none). Nothing fresh: no line at all.
  *  - NAME UP TOP: words instead of GHOST LINK in the top line (text only, never markup).
  *
  * Who decides, first that says anything wins: the screen's own link (?paint=warm&scale=big&clock=thin&hide=art,wave,
@@ -33,7 +35,9 @@ const ScreenLook = (() => {
   const PARTS = [['art', 'COVER ART'], ['wave', 'WAVEFORM'], ['nums', 'BPM, KEY, TIME'], ['plan', 'ON NOW / NEXT']];
   // #218 Richard: "HUGE, ya fine but give an option to show". One row, three answers; NOTHING MORE = #212 as it was.
   const HUGE_SHOWS = [['none', 'NOTHING MORE'], ['tod', 'TIME OF DAY'], ['todnow', 'TIME OF DAY + ON NOW']];
-  const DEFAULT = { paint: 'night', scale: 'normal', clock: 'standard', hide: [], name: '', huge: 'none' };
+  // #219 Richard: "def as an option yes with diff sources, etc. and like .. ya easy hide if the data isnt avail"
+  const HUGE_WX = [['none', 'OFF'], ['auto', 'AUTO'], ['sky', 'FORECAST'], ['crew', 'TYPED BY CREW']];
+  const DEFAULT = { paint: 'night', scale: 'normal', clock: 'standard', hide: [], name: '', huge: 'none', wx: 'none' };
   const NAME_MAX = 24;
   const PART_IDS = PARTS.map(p => p[0]);
 
@@ -45,6 +49,7 @@ const ScreenLook = (() => {
     if (SCALES.some(s => s[0] === j.scale)) o.scale = j.scale;
     if (CLOCKS.some(s => s[0] === j.clock)) o.clock = j.clock;
     if (HUGE_SHOWS.some(s => s[0] === j.huge)) o.huge = j.huge;
+    if (HUGE_WX.some(s => s[0] === j.wx)) o.wx = j.wx;
     if (Array.isArray(j.hide)) o.hide = PART_IDS.filter(p => j.hide.includes(p));
     if (typeof j.name === 'string') o.name = j.name.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX).toUpperCase();
     return o;
@@ -54,11 +59,12 @@ const ScreenLook = (() => {
   function resolve(q, box) {
     const r = clean(box);
     const get = k => { try { const m = new RegExp('[?&]' + k + '=([A-Za-z,]{1,40})(?:&|#|$)').exec(q || ''); return m ? m[1].toLowerCase() : null; } catch (e) { return null; } };
-    const p = get('paint'), s = get('scale'), c = get('clock'), h = get('hide'), u = get('huge');
+    const p = get('paint'), s = get('scale'), c = get('clock'), h = get('hide'), u = get('huge'), w = get('wx');
     if (p && PAINTS[p]) r.paint = p;
     if (s && SCALES.some(x => x[0] === s)) r.scale = s;
     if (c && CLOCKS.some(x => x[0] === c)) r.clock = c;
     if (u && HUGE_SHOWS.some(x => x[0] === u)) r.huge = u;
+    if (w && HUGE_WX.some(x => x[0] === w)) r.wx = w;
     if (h) r.hide = h === 'none' ? [] : PART_IDS.filter(x => h.split(',').includes(x));
     return r;
   }
@@ -137,6 +143,12 @@ const ScreenLook = (() => {
     'html[data-sl-page="stage"][data-sl-scale="huge"] .top { justify-content: center; }',
     'html[data-sl-page="stage"][data-sl-scale="huge"] .top .tod { font-size: min(10cqh, 9cqw); -webkit-text-stroke: .02em currentColor; }',
     'html[data-sl-page="stage"][data-sl-scale="huge"][data-sl-clock="thin"] .top .tod { -webkit-text-stroke: 0; }',
+    // #219 WEATHER at HUGE: one short line up top, beside the time of day (or alone), smaller than it; cut with "…"
+    // rather than ever pushing the time off a wide screen; on an upright screen its own centred line (two at most)
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .top { gap: 3cqw; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .top .hwx { font-size: min(6.5cqh, 5cqw); letter-spacing: .02em; flex: 0 1 auto; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"]:not([data-sl-clock="thin"]) .top .hwx { -webkit-text-stroke: .015em currentColor; }',
+    'html[data-sl-page="stage"][data-sl-clock="time"] .top .hwx { display: none !important; }',
     'html[data-sl-page="stage"][data-sl-scale="huge"] .wrap { padding: 2.5cqh 3cqw; gap: 1.6cqh; }',
     'html[data-sl-page="stage"][data-sl-scale="huge"] body:not(.normal) .wrap { box-shadow: inset 0 0 0 2cqmin var(--tone); }',
     'html[data-sl-page="stage"][data-sl-scale="huge"] .top .lost { font-size: min(6cqh, 5cqw); font-weight: 600; }',
@@ -169,6 +181,10 @@ const ScreenLook = (() => {
     ' html[data-sl-page="stage"][data-sl-scale="huge"] .sub { font-size: min(6cqh, 9.5cqw); }',
     ' html[data-sl-page="stage"][data-sl-scale="huge"] .foot small { font-size: min(3cqh, 5cqw); }',
     ' html[data-sl-page="stage"][data-sl-scale="huge"] .top .tod { font-size: min(6cqh, 12cqw); }',
+    ' html[data-sl-page="stage"][data-sl-scale="huge"] .top { flex-wrap: wrap; row-gap: .6cqh; }',
+    ' html[data-sl-page="stage"][data-sl-scale="huge"] .top .hwx { flex: 1 0 100%; font-size: min(3.6cqh, 7cqw); text-align: center; white-space: normal; overflow-wrap: anywhere;'
+      + ' display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.1; }',
+    ' html[data-sl-page="stage"][data-sl-scale="huge"] .top .hwx[hidden] { display: none; }',
     // #218 upright with ON NOW: one centred line each, ON NOW over NEXT
     ' html[data-sl-page="stage"][data-sl-scale="huge"][data-sl-huge~="now"] .foot { grid-template-columns: minmax(0, 1fr); gap: 1.4cqh; }',
     ' html[data-sl-page="stage"][data-sl-scale="huge"][data-sl-huge~="now"] :is(.foot > div:first-child, .foot .nx) { display: flex; justify-content: center; align-items: baseline; gap: 3cqw; text-align: center; }',
@@ -226,7 +242,17 @@ const ScreenLook = (() => {
     hugetodnow: { name: false, tod: 10, lab: 5.5, digits: 40, small: 4, foot: 9, onNow: true, heavy: true, todMid: true },
   };
   const stSz = l => (l.scale === 'huge' && l.huge !== 'none' && ST_SZ['huge' + l.huge]) || ST_SZ[l.scale]; // #218
-  const pure = { PAINTS, SCALES, CLOCKS, PARTS, HUGE_SHOWS, hugeAttr, stSz, DEFAULT, NAME_MAX, clean, resolve, boostFor, pageOf, CSS, TV_SZ, ST_SZ };
+  /** #219 one plain line under the WEATHER row; w = GET /api/weather's answer (null: not known yet). Pure. */
+  function wxHint(s, w) {
+    const huge = s.scale === 'huge' ? '' : ' when SIZE is HUGE';
+    if (s.wx === 'none') return 'Off. Pick a source for a short weather line up top' + huge + '.';
+    const noSky = !!w && w.on === false;
+    if (s.wx === 'sky' && noSky) return 'No forecast yet: set a place and turn it on in STATUS → NIGHT SAFETY → WEATHER.';
+    if (s.wx === 'auto' && noSky) return 'The forecast needs a place (STATUS → NIGHT SAFETY → WEATHER). Until then only what the crew types shows.';
+    if (s.wx === 'crew') return 'The crew types the line in STATUS → NIGHT SAFETY → WEATHER. Nothing typed: no line.';
+    return 'Shown up top' + huge + '. Nothing fresh: no line, and the time gets the room.';
+  }
+  const pure = { wxHint, PAINTS, SCALES, CLOCKS, PARTS, HUGE_SHOWS, HUGE_WX, hugeAttr, stSz, DEFAULT, NAME_MAX, clean, resolve, boostFor, pageOf, CSS, TV_SZ, ST_SZ };
   if (typeof document === 'undefined') return pure;
 
   const root = document.documentElement, page = pageOf(location.pathname);
@@ -245,6 +271,7 @@ const ScreenLook = (() => {
     root.dataset.slClock = cur.clock;
     root.dataset.slHide = cur.hide.join(' ');
     root.dataset.slHuge = hugeAttr(cur.huge); // #218
+    root.dataset.slWx = cur.wx === 'none' ? '' : cur.wx; // #219 stage.html reads it; the box only sends fresh lines
     // the name up top: text only; the words after it (· STAGE CLOCK) stay
     document.querySelectorAll('[data-sl-name]').forEach(e => {
       if (e.dataset.slOrig == null) e.dataset.slOrig = e.textContent;
@@ -313,7 +340,9 @@ const ScreenLook = (() => {
     // STAGE CLOCK
     const sk = [];
     const heavy = st.heavy ? { WebkitTextStroke: '.03em ' + c.fg } : null;
-    if (st.todMid) sk.push(at(3, [txt('06:04', st.tod, c.fg, heavy)], { justifyContent: 'center' })); // #218 HUGE: centred
+    const wxm = l.scale === 'huge' && l.wx !== 'none' ? txt(l.wx === 'crew' ? 'RAIN AT 1AM' : '12° CLEAR', st.tod ? st.tod * 0.65 : 6.5, c.fg, heavy) : null; // #219
+    if (st.todMid) sk.push(at(3, [txt('06:04', st.tod, c.fg, heavy)].concat(wxm ? [wxm] : []), { justifyContent: 'center', gap: '3cqw' })); // #218 HUGE: centred
+    else if (wxm) sk.push(at(3, [wxm], { justifyContent: 'center' }));
     else if (st.tod) sk.push(at(4, [st.name ? txt('GHOST LINK', 2.6, c.grey, { fontWeight: '400' }) : el('i'), txt('06:04', st.tod, c.fg, { marginLeft: 'auto' })]));
     const mid = el('div');
     mid.style.cssText = 'position:absolute;left:0;right:0;display:grid;justify-items:center;gap:1cqh;';
@@ -372,12 +401,22 @@ const ScreenLook = (() => {
       x.type = 'button';
       x.setAttribute('aria-pressed', String(id === s.scale));
       x.append(el('b', null, name));
-      try { x.append(mock({ paint: s.paint, scale: id, huge: s.huge })); } catch (e) {}
+      try { x.append(mock({ paint: s.paint, scale: id, huge: s.huge, wx: s.wx })); } catch (e) {}
       x.addEventListener('click', () => send({ scale: id }));
       g.append(x);
     }
     r.append(g);
     return r;
+  }
+  // #219 what the owner needs to know about the weather source, in one line (GET /api/weather: open, never the place)
+  let wxState = null;
+  function askWx() {
+    return fetch('/api/weather', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(j => {
+      if (!j) return;
+      const was = wxState ? String(wxState.on) : '';
+      wxState = j;
+      if (was !== String(j.on)) render();
+    }).catch(() => {});
   }
   function render() {
     if (!host) return;
@@ -385,9 +424,9 @@ const ScreenLook = (() => {
     host.textContent = '';
     const d = el('details', 'sl');
     d.open = open;
-    d.addEventListener('toggle', () => { open = d.open; if (open) ask(true); });
+    d.addEventListener('toggle', () => { open = d.open; if (open) { ask(true); askWx(); } });
     const sm = el('summary', null, 'SCREENS LOOK');
-    sm.append(el('small', null, [PAINTS[s.paint].name, s.scale.toUpperCase() + (s.scale === 'huge' && s.huge !== 'none' ? ' + ' + (s.huge === 'tod' ? 'TIME OF DAY' : 'TIME OF DAY, ON NOW') : ''), s.name || null].filter(Boolean).join(' · ')));
+    sm.append(el('small', null, [PAINTS[s.paint].name, s.scale.toUpperCase() + (s.scale === 'huge' && s.huge !== 'none' ? ' + ' + (s.huge === 'tod' ? 'TIME OF DAY' : 'TIME OF DAY, ON NOW') : '') + (s.scale === 'huge' && s.wx !== 'none' ? ' + WEATHER' : ''), s.name || null].filter(Boolean).join(' · ')));
     d.append(sm);
     const b = el('div', 'sl-body');
     b.append(pickRow('COLOURS (RED AND AMBER STAY AS THEY ARE)', Object.keys(PAINTS).map(k => [k, PAINTS[k].name]), s.paint, v => send({ paint: v }), true));
@@ -399,6 +438,12 @@ const ScreenLook = (() => {
     hr.classList.add('sl-huge');
     hr.append(el('small', 'sl-hint', s.scale === 'huge' ? 'Shown on the STAGE CLOCK now.' : 'For when SIZE is HUGE. NORMAL and BIG always show both.'));
     b.append(hr);
+    // #219 WEATHER at HUGE: off, or where the line comes from. A source with nothing fresh shows nothing on the screen;
+    // the one plain line about how to set it up is here, never on the screen.
+    const wr = pickRow('STAGE CLOCK AT HUGE: WEATHER', HUGE_WX, s.wx, v => send({ wx: v }));
+    wr.classList.add('sl-wx');
+    wr.append(el('small', 'sl-hint', wxHint(s, wxState)));
+    b.append(wr);
     const tv = el('div', 'sl-row');
     tv.append(el('span', null, 'TV MODE SHOWS'));
     for (const [id, name] of PARTS) {
@@ -416,7 +461,7 @@ const ScreenLook = (() => {
     nr.append(inp, sv);
     nr.addEventListener('submit', e => { e.preventDefault(); send({ name: inp.value }); });
     b.append(nr);
-    b.append(el('div', 'note', 'For every house screen: TV MODE, STAGE CLOCK, NEXT UP, CREW SCREEN. One screen can differ: add ?paint=warm, ?scale=big or ?huge=tod to its link.'));
+    b.append(el('div', 'note', 'For every house screen: TV MODE, STAGE CLOCK, NEXT UP, CREW SCREEN. One screen can differ: add ?paint=warm, ?scale=big, ?huge=tod or ?wx=auto to its link.'));
     const sy = el('div', 'sl-say' + (sayWarn ? ' warn' : ''), sayText); sy.setAttribute('role', 'status');
     b.append(sy);
     d.append(b);

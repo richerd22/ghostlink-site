@@ -59,6 +59,7 @@ body.pulse .big { animation: pulse 2s ease-in-out infinite; } /* one slow dim ev
 .calls div b { flex: 0 0 auto; font-weight: 600; }
 .calls div.go b { color: var(--air); }
 /* #131 WEATHER's small line (top) and the next act's SET NOTE (last 15 min + changeover) */
+.top .hwx { color: var(--fg); font-weight: 600; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; } /* #219 HUGE only (screenlook.js sizes it) */
 .wrap { grid-template-columns: minmax(0, 1fr); }
 .top .wx { color: var(--fg); font-size: 3cqh; letter-spacing: .06em; white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .setnote { font-size: min(5cqh, 3.1cqw); font-weight: 600; line-height: 1.15; color: var(--fg); border-left: 1cqmin solid var(--warn); padding: .4cqh 0 .4cqh 2cqw;
@@ -103,7 +104,7 @@ body.pulse .big { animation: pulse 2s ease-in-out infinite; } /* one slow dim ev
  / oo \
 |      |
 |      |
- \/\/\/</pre><span class="name" data-sl-name=" · STAGE CLOCK">GHOST LINK · STAGE CLOCK</span><span class="sp"></span><span class="wx" id="wx" hidden></span><span class="lost" id="lost" hidden>NO BOX</span><b class="tod" id="tod"></b></div>
+ \/\/\/</pre><span class="name" data-sl-name=" · STAGE CLOCK">GHOST LINK · STAGE CLOCK</span><span class="sp"></span><span class="wx" id="wx" hidden></span><span class="lost" id="lost" hidden>NO BOX</span><b class="tod" id="tod"></b><span class="hwx" id="hwx" hidden></span></div>
   <div class="mid">
     <small><span id="label"></span><b id="word"></b></small>
     <b class="big" id="big"></b>
@@ -188,11 +189,15 @@ function draw() {
   const wx = StageClockView.weatherLine(feed), nt = StageClockView.noteLine(feed, now);
   set('wx', wx); $('wx').hidden = !wx;
   set('setNote', nt); $('setNote').hidden = !nt;
+  // #219 WEATHER at HUGE (the owner's source or this screen's ?wx=): no fresh data = no line, the time gets the room
+  const ds = document.documentElement.dataset;
+  const hw = ds.slScale === 'huge' && ds.slClock !== 'time' && ds.slWx ? StageClockView.hugeWx(feed, ds.slWx) : '';
+  set('hwx', hw); $('hwx').hidden = !hw;
   $('lost').hidden = !feed || Date.now() - heardAt < 10000;
   const st = $('stage'), W = st.clientWidth, H = st.clientHeight; // the screen as it's mounted (#128 rotate)
   const mo = document.querySelector('.mo-stage:not([hidden])'); // #140: the MOMENTS line (#135) takes room too
   const boost = typeof ScreenLook !== 'undefined' && ScreenLook.boost ? ScreenLook.boost() : 1; // #204 TIME LEFT ONLY / HUGE: bigger, the fit below trims it
-  const k = v.big.length + 'x' + W + 'x' + H + (v.banner ? 'b' + (v.banner.text + v.banner.time).length : '') + (calls.length || '') + (nt ? 'n' : '') + (mo ? 'm' : '') + 'z' + boost + (v.next ? 'x' : '') + document.documentElement.dataset.slScale + document.documentElement.dataset.slClock + (document.documentElement.dataset.slHuge || '') + (v.onNow ? 'o' : ''); // #212 a size flip refits; #218 AT HUGE ALSO SHOW too
+  const k = v.big.length + 'x' + W + 'x' + H + (v.banner ? 'b' + (v.banner.text + v.banner.time).length : '') + (calls.length || '') + (nt ? 'n' : '') + (mo ? 'm' : '') + 'z' + boost + (v.next ? 'x' : '') + document.documentElement.dataset.slScale + document.documentElement.dataset.slClock + (document.documentElement.dataset.slHuge || '') + (v.onNow ? 'o' : '') + (hw ? 'w' + hw.length : ''); // #212 a size flip refits; #218 AT HUGE ALSO SHOW too; #219 the weather line
   if (k !== sizeKey) { sizeKey = k; fitAll(v, W, H, boost, calls.length, nt); } // the digits as big as fit, a little less while a banner or calls are up
 }
 /**
@@ -212,6 +217,14 @@ function fitAll(v, W, H, boost, nCalls, nt) {
     if (v.banner) {
       let bs = parseFloat(getComputedStyle(bn).fontSize);
       for (let i = 0; i < 20 && bn.scrollWidth > bn.clientWidth + 1 && bs > 14; i++) bn.style.fontSize = (bs = Math.floor(bs * 0.92)) + 'px';
+    }
+    // #219 a long weather line up top: a little smaller (to 60%) before it ends in "…" (upright: before a third line)
+    const hx = $('hwx');
+    hx.style.fontSize = '';
+    if (!hx.hidden) {
+      let hs = parseFloat(getComputedStyle(hx).fontSize);
+      const floor = hs * 0.6;
+      for (let i = 0; i < 12 && (hx.scrollWidth > hx.clientWidth + 1 || hx.scrollHeight > hx.clientHeight + hs * 0.4) && hs > floor; i++) hx.style.fontSize = (hs = Math.floor(hs * 0.92)) + 'px';
     }
     big.style.fontSize = (fs = Math.floor(StageClockView.bigSize(v.big, W, H, boost) * (v.banner ? 0.85 : 1) * (nCalls ? 1 - 0.06 * nCalls : 1) * (nt ? 0.85 : 1))) + 'px';
     // #140: with a wrap-up call, a moment and the next act's note all up, the time could spill over the label and
@@ -235,7 +248,7 @@ function fitAll(v, W, H, boost, nCalls, nt) {
     const shown = [mid].concat(rows).filter(e => e && !e.hidden && e.getClientRects().length);
     const over = shown.some(e => e.scrollHeight > e.clientHeight + 1);
     // the names (NEXT; #218 ON NOW and the time of day when the owner shows them at HUGE): the biggest one counts
-    const footFs = Math.max(0, ...['next', 'onNow', 'tod'].map($).map(e => e && e.getClientRects().length ? parseFloat(getComputedStyle(e).fontSize) * z : 0));
+    const footFs = Math.max(0, ...['next', 'onNow', 'tod', 'hwx'].map($).map(e => e && e.getClientRects().length ? parseFloat(getComputedStyle(e).fontSize) * z : 0));
     if (!over && fs >= footFs * 2) break; // the time at least twice the names under it
     z *= 0.85;
   }

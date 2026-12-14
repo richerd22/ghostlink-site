@@ -7,6 +7,8 @@
 //  - TV ('tv') and the crew screen ('crew'): the small line "WIND 32 · GUSTS 61 km/h"; the crew screen shows the
 //    suggestion too, with HOLD opening the dashboard's NOW.
 // The stage clock gets the line from /api/stageclock itself. createElement + textContent only.
+//  - #219 TYPED BY CREW: on the WEATHER card (crew code or owner) one short line for tonight's HUGE stage clock
+//    ("RAIN AT 1AM"), until CLEAR or the night ends. The owner picks in SCREENS LOOK whether HUGE shows it.
 const WeatherView = (() => {
   /** The suggestion's words and what HOLD opens, or null. */
   function suggestion(w) {
@@ -124,7 +126,7 @@ const WeatherView = (() => {
     c.classList.add('wx-card');
     let S = null;
     const body = el('div'), msg = el('div', 'note');
-    c.append(el('h4', null, 'WEATHER'), body, msg);
+    c.append(el('h4', null, 'WEATHER'), crewLine(), body, msg);
     const say = (t, warn) => { msg.textContent = t || ''; msg.classList.toggle('warn', !!warn); };
     async function load() {
       try {
@@ -213,6 +215,31 @@ const WeatherView = (() => {
     setTimeout(load, 1600);
     const uf = document.getElementById('unlockForm');
     if (uf) uf.addEventListener('submit', () => setTimeout(load, 800));
+  }
+
+  /** #219 TYPED BY CREW: the crew's short line for the HUGE stage clock (crew code or owner; tonight only). */
+  function crewLine() {
+    const row = el('form', 'wx-row wx-crewline');
+    const lab = el('small', null, 'STAGE CLOCK LINE (TYPED BY CREW): ');
+    const inp = el('input'); inp.type = 'text'; inp.maxLength = 32; inp.placeholder = 'RAIN AT 1AM'; inp.autocomplete = 'off'; inp.autocapitalize = 'characters';
+    inp.setAttribute('aria-label', 'A short weather line for the stage clock at HUGE');
+    const now = el('b', 'wx-now');
+    const say = el('small', 'note');
+    const go = async text => {
+      const r = await post('/api/weather/note', { text });
+      const j = r ? await r.clone().json().catch(() => ({})) : {};
+      if (!r || r.status === 401 || r.status === 403) { say.textContent = 'The crew code or the owner\'s password, first.'; if (typeof needUnlock === 'function') needUnlock(); return; }
+      if (!r.ok) { say.textContent = j.error || 'Not saved.'; return; }
+      inp.value = ''; say.textContent = j.note ? 'On the HUGE stage clock when SCREENS LOOK shows WEATHER from the crew (or AUTO).' : 'Cleared.';
+      poll();
+    };
+    const show = btn('SHOW', null); show.type = 'submit';
+    const clear = btn('CLEAR', 'mini', () => go(''));
+    row.addEventListener('submit', e => { e.preventDefault(); if (inp.value.trim()) go(inp.value); });
+    row.append(lab, now, inp, show, clear, say);
+    listeners.push(w => { const n = w && typeof w.note === 'string' ? w.note : ''; if (now.textContent !== n) now.textContent = n; clear.hidden = !n; });
+    clear.hidden = true;
+    return row;
   }
 
   function start(mode) {

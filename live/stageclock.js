@@ -119,6 +119,17 @@ const StageClockView = (() => {
   /** WEATHER's small line ("WIND 32 · GUSTS 61 km/h", "NO WEATHER (OFFLINE)") or ''. */
   function weatherLine(f) { return f && typeof f.weather === 'string' ? f.weather : ''; }
   /**
+   * #219 WEATHER at HUGE: the short line up top for this source (the owner's, or the screen's ?wx=): 'sky' the forecast
+   * ("12° CLEAR · WIND 20"), 'crew' the line the crew typed, 'auto' the crew's line else the forecast, anything else
+   * none. The box only sends fresh data, so nothing fresh = '' and the line is simply not there (never "NO WEATHER").
+   */
+  function hugeWx(f, src) {
+    const w = f && f.wxHuge && typeof f.wxHuge === 'object' ? f.wxHuge : null;
+    if (!w) return '';
+    const sky = typeof w.sky === 'string' ? w.sky.trim() : '', crew = typeof w.crew === 'string' ? w.crew.trim() : '';
+    return src === 'sky' ? sky : src === 'crew' ? crew : src === 'auto' ? crew || sky : '';
+  }
+  /**
    * NEXT UP (stage.html?view=crowd): the crowd's screen from /api/stageclock?view=crowd. Who's on, who's next and
    * when, and the changeover's countdown. No overtime, no crew lines, no end times: a friendly screen.
    * @return {state, label, name, sub, nextLabel, next, nextAt, pause}
@@ -164,6 +175,6 @@ const StageClockView = (() => {
   function bigSize(text, vw, vh, boost) {
     return Math.floor(Math.min(vh * 0.36 * (boost || 1), (vw * 0.94) / (Math.max(4, text.length) * 0.61)));
   }
-  return { tone, fmt, clock, view, bigSize, calls, nextRotation, noteLine, weatherLine, crowd };
+  return { tone, fmt, clock, view, bigSize, calls, nextRotation, noteLine, weatherLine, hugeWx, crowd };
 })();
 if (typeof module !== 'undefined') module.exports = StageClockView;
