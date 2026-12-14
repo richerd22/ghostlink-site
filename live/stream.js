@@ -47,6 +47,7 @@
   seg('bar', [['', 'OFF'], ['line', 'LINE'], ['wave', 'WAVEFORM']], () => P.bar, v => { P.bar = v; });
   seg('scale', [[0.8, 'SMALL'], [1, 'MEDIUM'], [1.3, 'LARGE']], () => P.scale, v => { P.scale = v; });
   seg('show', [['dj', 'DJ NAME'], ['art', 'COVER']], () => [P.dj && 'dj', P.art && 'art'].filter(Boolean), v => { P[v] = !P[v]; });
+  seg('paint', [['', 'SCREENS LOOK'], ['night', 'BLACK + WHITE'], ['warm', 'WARM'], ['cold', 'COLD'], ['dim', 'DIM'], ['oxblood', 'OXBLOOD']], () => P.paint || '', v => { P.paint = v; }); // #209
   seg('bg', [['none', 'SEE-THROUGH'], ['green', 'GREEN SCREEN'], ['black', 'BLACK']], () => P.bg, v => { P.bg = v; });
   seg('size', [['1920', '1920 x 1080'], ['1280', '1280 x 720']], () => size, v => { size = v; });
   seg('pvMode', [['auto', 'PREVIEW: LIVE WHEN ON AIR'], ['sample', 'PREVIEW: SAMPLE TRACKS']], () => pvMode, v => { pvMode = v; });

@@ -18,8 +18,8 @@ if (/[?&]view=crowd\b/.test(location.search)) location.replace('crowd.html' + lo
    (landscape and portrait). Colour carries the state and the words say it too. No track titles.
    #128: everything is sized from the .stage box (container units), so ?rotate=90 / 270 just turns that box and the
    layout follows the screen as it's mounted; other crew calls show small, wrap-up calls stay big. */
-@font-face { font-family: "JetBrains Mono"; src: url(../JetBrainsMono_400Regular.ttf); font-weight: 400; }
-@font-face { font-family: "JetBrains Mono"; src: url(../JetBrainsMono_600SemiBold.ttf); font-weight: 600; }
+@font-face { font-family: "JetBrains Mono"; src: url(../JetBrainsMono_400Regular.woff2) format("woff2"), url(../JetBrainsMono_400Regular.ttf) format("truetype"); font-weight: 400; }
+@font-face { font-family: "JetBrains Mono"; src: url(../JetBrainsMono_600SemiBold.woff2) format("woff2"), url(../JetBrainsMono_600SemiBold.ttf) format("truetype"); font-weight: 600; }
 :root { --bg: #000; --fg: #fff; --grey: #9a9a9a; --line: #2a2a2a; --air: #ff2a2a; --warn: #ffb000; --tone: var(--fg); }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); overflow: hidden; cursor: none; }
@@ -190,14 +190,14 @@ function draw() {
   const k = v.big.length + 'x' + W + 'x' + H + (v.banner ? 'b' : '') + (calls.length || '') + (nt ? 'n' : '') + (mo ? 'm' : '') + 'z' + boost;
   if (k !== sizeKey) { // the digits as big as fit, a little less while a banner or calls are up
     sizeKey = k;
-    $('big').style.fontSize = Math.floor(StageClockView.bigSize(v.big, W, H) * boost * (v.banner ? 0.85 : 1) * (calls.length ? 1 - 0.06 * calls.length : 1) * (nt ? 0.85 : 1)) + 'px';
+    $('big').style.fontSize = Math.floor(StageClockView.bigSize(v.big, W, H, boost) * (v.banner ? 0.85 : 1) * (calls.length ? 1 - 0.06 * calls.length : 1) * (nt ? 0.85 : 1)) + 'px';
     // #140: with a wrap-up call, a moment and the next act's note all up, the time could spill over the label and
     // the banner (seen on the demo): shrink it and the end time under it, the time staying the biggest, until the
     // middle holds them.
     const mid = document.querySelector('.mid'), big = $('big'), sub = $('sub');
     sub.style.fontSize = '';
     let fs = parseFloat(big.style.fontSize), ss = parseFloat(getComputedStyle(sub).fontSize);
-    for (let i = 0; i < 30 && mid.scrollHeight > mid.clientHeight + 1 && fs > 24; i++) {
+    for (let i = 0; i < 30 && (mid.scrollHeight > mid.clientHeight + 1 || big.scrollWidth > W * 0.97) && fs > 24; i++) { // and never wider than the screen
       big.style.fontSize = (fs = Math.floor(fs * 0.92)) + 'px';
       if (ss > fs * 0.4) sub.style.fontSize = (ss = Math.floor(Math.max(fs * 0.4, ss * 0.88))) + 'px';
     }

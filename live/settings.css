@@ -57,3 +57,11 @@
 .st-cards .st-card small { font-size: 11px; line-height: 1.3; color: var(--grey); text-transform: none; letter-spacing: .02em; font-weight: 400; }
 .st-cards .st-card.st-same { border-style: dashed; }
 @media (max-height: 420px) { .st-cards .st-card { padding: 6px 8px; min-height: 0; } .st-cards .st-card small { font-size: 10px; } }
+
+/* #210 FESTIVAL STAGE: BIG or HUGE, one tap each, with a picture of the screens (screenlook.js draws it) */
+.st-cards .st-card small.st-opt { color: var(--fg); letter-spacing: .08em; }
+.st-option { display: grid; gap: 4px; margin: 6px 0 8px; }
+.st-option-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.st-option-picks .st-pick { display: grid; gap: 4px; padding: 6px; margin: 0; text-align: left; min-height: 44px; }
+.st-option-picks .st-pick > b { font-size: 12px; letter-spacing: .08em; }
+.st-box > .slm { margin: 4px 0 8px; max-width: 360px; }

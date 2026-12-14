@@ -63,7 +63,7 @@ const ScreenLook = (() => {
   /** Which page this is. Pure. */
   function pageOf(path) {
     const f = String(path || '').split('/').pop();
-    return f === 'tv.html' ? 'tv' : f === 'stage.html' ? 'stage' : f === 'crowd.html' ? 'crowd' : f === 'crewtv.html' ? 'crew' : f === '' || f === 'index.html' ? 'dash' : null;
+    return f === 'tv.html' ? 'tv' : f === 'stage.html' ? 'stage' : f === 'crowd.html' ? 'crowd' : f === 'crewtv.html' ? 'crew' : f === 'overlay.html' ? 'overlay' : f === '' || f === 'index.html' ? 'dash' : null;
   }
 
   // The screens' rules: only sizes, hiding and weights. Colours come from the four custom properties above.
@@ -136,13 +136,37 @@ const ScreenLook = (() => {
     '.sl-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }',
     '.sl-row > span { flex: 0 0 100%; font-size: 11px; letter-spacing: .1em; color: var(--grey); }',
     '.sl-row button { padding: 6px 10px; font-size: 12px; }',
-    '.sl-row button i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 1px solid var(--dim); vertical-align: -1px; }',
+    '.sl-row button > i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border: 1px solid var(--dim); vertical-align: -1px; }',
     '.sl-row input { flex: 1 1 140px; max-width: 260px; text-transform: uppercase; }',
     '.sl-say { font-size: 12px; color: var(--grey); min-height: 1.2em; }',
     '.sl-say.warn { color: var(--warn); }',
+    // #210 the little pictures of the screens (sizes in cqh: the same numbers as the screens' own vh / cqh)
+    '.slm { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }',
+    '.slm figure { margin: 0; min-width: 0; }',
+    '.slm figcaption { font-size: 9px; letter-spacing: .08em; color: var(--grey); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+    '.slm-s { position: relative; aspect-ratio: 16 / 9; container-type: size; overflow: hidden; border: 1px solid #444; font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 600; line-height: 1.05; text-align: left; letter-spacing: 0; text-transform: none; }',
+    '.slm-s > div { position: absolute; left: 4cqw; right: 4cqw; display: flex; align-items: center; gap: 2cqw; white-space: nowrap; }',
+    '.slm-s i { font-style: normal; display: block; overflow: hidden; text-overflow: clip; width: auto; height: auto; border: 0; margin: 0; vertical-align: baseline; }',
+    '.slm-wave { height: 16cqh; }',
+    '.sl-sizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; width: 100%; }',
+    '.sl-sizes button { display: grid; gap: 4px; padding: 6px; text-align: left; margin: 0; }',
+    '.sl-sizes button > b { font-size: 12px; letter-spacing: .08em; }',
+    '@media (max-width: 560px) { .sl-sizes figcaption { display: none; } .sl-sizes { gap: 4px; } .sl-sizes button { padding: 4px; } }',
+    '@media (max-width: 420px) { .sl-sizes { grid-template-columns: 1fr; } .sl-sizes .slm { max-width: 300px; } }',
   ].join('\n');
 
-  const pure = { PAINTS, SCALES, CLOCKS, PARTS, DEFAULT, NAME_MAX, clean, resolve, boostFor, pageOf, CSS };
+  // the screens' own sizes (tv.html vh, stage.html cqh, and the BIG / HUGE rules above), so the picture is true to scale
+  const TV_SZ = {
+    normal: { top: 2.2, art: 42, title: 9, artist: 4.5, lab: 1.8, nums: 8, plan: 2.6, beats: true },
+    big: { top: 3.2, art: 34, title: 11, artist: 5.5, lab: 2.4, nums: 10, plan: 3.4, beats: true },
+    huge: { top: 3.6, art: 0, title: 14, artist: 7, lab: 3, nums: 13, plan: 4.4, beats: false },
+  };
+  const ST_SZ = {
+    normal: { name: true, tod: 7, lab: 4, digits: 30, small: 3, foot: 8 },
+    big: { name: false, tod: 7, lab: 4, digits: 30, small: 3.6, foot: 10 },
+    huge: { name: false, tod: 7, lab: 4, digits: 33, small: 4, foot: 10 },
+  };
+  const pure = { PAINTS, SCALES, CLOCKS, PARTS, DEFAULT, NAME_MAX, clean, resolve, boostFor, pageOf, CSS, TV_SZ, ST_SZ };
   if (typeof document === 'undefined') return pure;
 
   const root = document.documentElement, page = pageOf(location.pathname);
@@ -180,12 +204,75 @@ const ScreenLook = (() => {
       return box;
     }).catch(() => box);
   }
-  if (page && page !== 'dash') { ask(true); setInterval(ask, 60000); }
+  if (page && page !== 'dash') { ask(true); setInterval(() => ask(true), 20000); } // #210: a size flip shows within 20 s
+
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  // ---------- #210 a little picture of the house screens (made-up words; decoration, read out as one line) ----------
+  const NIGHT_COLORS = { bg: '#000000', fg: '#ffffff', grey: '#8a8a8a', line: '#1e1e1e' };
+  /** look = {paint, scale}: a TV MODE and a STAGE CLOCK as they'd look. Never reads the night: words are made up. */
+  function mock(look) {
+    const l = clean(look), c = PAINTS[l.paint].colors || NIGHT_COLORS;
+    const t = TV_SZ[l.scale], st = ST_SZ[l.scale];
+    const wrap = el('div', 'slm');
+    wrap.setAttribute('role', 'img');
+    wrap.setAttribute('aria-label', 'TV MODE and STAGE CLOCK at ' + l.scale.toUpperCase() + ', ' + PAINTS[l.paint].name);
+    const txt = (s, size, color, extra) => { const i = el('i', null, s); i.style.fontSize = size + 'cqh'; i.style.color = color; if (extra) Object.assign(i.style, extra); return i; };
+    const at = (y, kids, extra) => { const d = el('div'); d.style.top = y + 'cqh'; d.append(...kids); if (extra) Object.assign(d.style, extra); return d; };
+    const screen = (name, kids) => {
+      const f = el('figure'), s = el('div', 'slm-s');
+      s.style.background = c.bg; s.style.color = c.fg;
+      s.append(...kids);
+      f.append(s, el('figcaption', null, name));
+      return f;
+    };
+    // TV MODE
+    const tv = [];
+    tv.push(at(5, [txt('GHOST LINK  DECK 2', t.top, c.grey), txt('ON AIR', t.top, '#000', { background: '#ff2a2a', padding: '0 1cqw' })]));
+    const mainY = 13;
+    if (t.art) { const a = el('div'); a.style.cssText = 'position:absolute;left:4cqw;top:' + mainY + 'cqh;width:' + t.art + 'cqh;height:' + t.art + 'cqh;'; a.style.background = c.line; tv.push(a); }
+    const x0 = t.art ? 'calc(6cqw + ' + t.art + 'cqh)' : '4cqw';
+    const col = el('div');
+    col.style.cssText = 'position:absolute;right:4cqw;top:' + mainY + 'cqh;display:grid;gap:1.5cqh;align-items:start;';
+    col.style.left = x0;
+    col.append(txt('Low Ceiling', t.title, c.fg), txt('Mirelle', t.artist, c.grey, { fontWeight: '400' }));
+    const nums = el('div');
+    nums.style.cssText = 'display:flex;gap:4cqw;margin-top:1cqh;';
+    for (const [k, v] of [['BPM', '126.1'], ['KEY', 'F#m'], ['LEFT', '-2:40']]) { const n = el('div'); n.append(txt(k, t.lab, c.grey, { fontWeight: '400' }), txt(v, t.nums, c.fg)); nums.append(n); }
+    col.append(nums);
+    tv.push(col);
+    const wave = el('div', 'slm-wave');
+    wave.style.cssText = 'position:absolute;left:4cqw;right:4cqw;bottom:' + (t.plan * 2 + 6) + 'cqh;height:14cqh;';
+    wave.style.background = 'repeating-linear-gradient(90deg, ' + c.grey + ' 0 1px, transparent 1px 3px)';
+    wave.style.opacity = '.7';
+    tv.push(wave);
+    const plan = at(0, [txt('ON NOW ', t.plan, c.grey, { fontWeight: '400' }), txt('DJ TICK', t.plan, c.fg), txt('  NEXT ', t.plan, c.grey, { fontWeight: '400' }), txt('LIL TICK', t.plan, c.fg)]);
+    plan.style.top = ''; plan.style.bottom = '4cqh'; plan.style.gap = '0';
+    tv.push(plan);
+    // STAGE CLOCK
+    const sk = [];
+    const top = at(4, [st.name ? txt('GHOST LINK', 2.6, c.grey, { fontWeight: '400' }) : el('i'), txt('06:04', st.tod, c.fg, { marginLeft: 'auto' })]);
+    sk.push(top);
+    const mid = el('div');
+    mid.style.cssText = 'position:absolute;left:0;right:0;top:15cqh;display:grid;justify-items:center;gap:1cqh;';
+    mid.append(txt('SET ENDS IN', st.lab, c.grey, { fontWeight: '400', letterSpacing: '.14em' }), txt('24:21', st.digits, c.fg, { lineHeight: '.95' }));
+    sk.push(mid);
+    const line = el('div'); line.style.cssText = 'position:absolute;left:4cqw;right:4cqw;height:1px;'; line.style.bottom = (st.foot + st.small + 8) + 'cqh'; line.style.background = c.line; sk.push(line);
+    const foot = el('div');
+    foot.style.cssText = 'position:absolute;left:4cqw;right:4cqw;bottom:4cqh;display:flex;justify-content:space-between;gap:2cqw;';
+    for (const [k, v, r] of [['ON NOW', 'DJ TICK', false], ['NEXT', 'LIL TICK', true]]) {
+      const d = el('div'); d.style.display = 'grid'; if (r) d.style.justifyItems = 'end';
+      d.append(txt(k, st.small, c.grey, { fontWeight: '400', letterSpacing: '.14em' }), txt(v, st.foot, c.fg));
+      foot.append(d);
+    }
+    sk.push(foot);
+    wrap.append(screen('TV MODE', tv), screen('STAGE CLOCK', sk));
+    return wrap;
+  }
 
   // ---------- the owner's panel (STATUS → SCREENS) ----------
   const host = page === 'dash' ? document.getElementById('screenLook') : null;
   let open = false, sayText = '', sayWarn = false;
-  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   function say(t, warn) { sayText = t || ''; sayWarn = !!warn; render(); }
   async function send(patch) {
     let r, j = null;
@@ -194,7 +281,7 @@ const ScreenLook = (() => {
     if (r.status === 401 || r.status === 403) { say('Owner password to change the screens.', true); if (typeof needUnlock === 'function') needUnlock(); return; }
     if (!r.ok) return say((j && j.error) || 'Not saved.', true);
     box = clean(j && j.screens); ls('glScreens', JSON.stringify(box));
-    say('Saved. Screens change within a minute.');
+    say('Saved. The screens change within 20 seconds.');
   }
   function pickRow(label, list, now, fn, swatch) {
     const r = el('div', 'sl-row');
@@ -210,6 +297,22 @@ const ScreenLook = (() => {
     }
     return r;
   }
+  function sizeRow(s) {
+    const r = el('div', 'sl-row');
+    r.append(el('span', null, 'SIZE (BIG AND HUGE: READ FROM FAR AWAY)'));
+    const g = el('div', 'sl-sizes');
+    for (const [id, name] of SCALES) {
+      const x = el('button', id === s.scale ? 'on' : '');
+      x.type = 'button';
+      x.setAttribute('aria-pressed', String(id === s.scale));
+      x.append(el('b', null, name));
+      try { x.append(mock({ paint: s.paint, scale: id })); } catch (e) {}
+      x.addEventListener('click', () => send({ scale: id }));
+      g.append(x);
+    }
+    r.append(g);
+    return r;
+  }
   function render() {
     if (!host) return;
     const s = box || clean(null);
@@ -222,7 +325,8 @@ const ScreenLook = (() => {
     d.append(sm);
     const b = el('div', 'sl-body');
     b.append(pickRow('COLOURS (RED AND AMBER STAY AS THEY ARE)', Object.keys(PAINTS).map(k => [k, PAINTS[k].name]), s.paint, v => send({ paint: v }), true));
-    b.append(pickRow('SIZE (BIG AND HUGE: READ FROM FAR AWAY)', SCALES, s.scale, v => send({ scale: v })));
+    b.append(sizeRow(s)); // #210: each size with a picture of the screens at it
+
     b.append(pickRow('STAGE CLOCK', CLOCKS, s.clock, v => send({ clock: v })));
     const tv = el('div', 'sl-row');
     tv.append(el('span', null, 'TV MODE SHOWS'));
@@ -249,6 +353,6 @@ const ScreenLook = (() => {
   }
   if (host) { try { render(); ask(true); } catch (e) { /* the SCREENS buttons stay as they were */ } }
 
-  return Object.assign({}, pure, { boost: () => boostFor(cur), current: () => cur, ask });
+  return Object.assign({}, pure, { boost: () => boostFor(cur), current: () => cur, ask, mock });
 })();
 if (typeof module !== 'undefined') module.exports = ScreenLook;

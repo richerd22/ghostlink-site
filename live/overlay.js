@@ -8,6 +8,7 @@
  */
 const Overlay = (() => {
   const STYLES = ['lower', 'ticker', 'card', 'none'];
+  const PAINTS = ['night', 'dim', 'warm', 'cold', 'oxblood']; // SCREENS LOOK's COLOURS (#204)
   const CORNERS = ['bl', 'br', 'tl', 'tr'];
   const num = (v, lo, hi, dflt) => { const n = parseFloat(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : dflt; };
 
@@ -31,8 +32,10 @@ const Overlay = (() => {
     const bar = barV === 'wave' || barV === 'line' ? barV : ['1', 'yes', 'on', 'true'].includes(barV) ? 'wave' : '';
     const bg = ['green', 'black'].includes(get('bg')) ? get('bg') : 'none';
     const keyAs = ['camelot', 'musical'].includes(get('key')) ? get('key') : '';
+    // #209: the colours: '' = SCREENS LOOK's (screenlook.js reads ?paint= itself), or one of its paints for this link only
+    const paint = PAINTS.includes(get('paint')) ? get('paint') : '';
     return {
-      style, pos, chip, prev, bar, bg, keyAs,
+      style, pos, chip, prev, bar, bg, keyAs, paint,
       hold: Math.round(num(q.get('hold'), 0, 600, 0)),
       n: Math.round(num(q.get('n'), 1, 5, 3)),
       dj: get('dj') !== '0', art: get('art') !== '0', bpm: get('bpm') !== '0',
@@ -61,6 +64,7 @@ const Overlay = (() => {
     if (p.bg !== 'none') add('bg', p.bg);
     if (p.safe !== d.safe) add('safe', p.safe);
     if (p.keyAs) add('key', p.keyAs);
+    if (p.paint) add('paint', p.paint);
     if (p.demo) add('demo', p.demoEar ? 'ear' : 1);
     return out.length ? '?' + out.join('&') : '';
   }

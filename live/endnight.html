@@ -10,8 +10,8 @@
 <script src="shim.js"></script>
 <script src="copytext.js"></script><!-- #162 COPY over plain http -->
 <style>
-@font-face { font-family: "JetBrains Mono"; src: url(../JetBrainsMono_400Regular.ttf); font-weight: 400; }
-@font-face { font-family: "JetBrains Mono"; src: url(../JetBrainsMono_600SemiBold.ttf); font-weight: 600; }
+@font-face { font-family: "JetBrains Mono"; src: url(../JetBrainsMono_400Regular.woff2) format("woff2"), url(../JetBrainsMono_400Regular.ttf) format("truetype"); font-weight: 400; }
+@font-face { font-family: "JetBrains Mono"; src: url(../JetBrainsMono_600SemiBold.woff2) format("woff2"), url(../JetBrainsMono_600SemiBold.ttf) format("truetype"); font-weight: 600; }
 :root { --bg: #000; --fg: #fff; --grey: #9a9a9a; --dim: #555; --line: #222; --air: #ff2a2a; --warn: #ffb000; --ok: #fff; color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--fg); }
@@ -80,6 +80,7 @@ li span { color: var(--grey); }
 <script src="djnames.js"></script><!-- #184 WHO IS A PERSON -->
 <script src="endnight.js"></script>
 <script>EndNight.page();</script>
+<script src="boxtonight.js" data-optional></script><!-- #211 THE BOX TONIGHT: a folded part under the card (venue Wi-Fi only; not on the image) -->
 <script src="piece.js"></script><script src="piecethumb.js"></script><script>try { PieceThumb.page('card'); } catch (e) {}</script><!-- #183 THE PIECE: a quiet strip under the card -->
 <script src="whoplayed.js"></script>
 <script src="morning.js"></script>

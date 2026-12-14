@@ -66,6 +66,8 @@ const NightSettings = (() => {
         const b = btn('', 'st-card' + (p.count === 0 ? ' st-same' : ''), () => preview({ preset: p.id }, p));
         b.append(el('b', null, p.name + (p.count === 0 ? ' ✓' : '')));
         if (p.what) b.append(el('small', null, p.what));
+        const on = optNow(p.option); // #210 FESTIVAL STAGE: the size it will use
+        if (on) b.append(el('small', 'st-opt', p.option.label + ': ' + on));
         b.disabled = !own;
         b.setAttribute('aria-label', p.name + (p.count === 0 ? ', already set' : '') + (p.what ? '. ' + p.what : ''));
         ps.append(b);
@@ -269,6 +271,25 @@ const NightSettings = (() => {
   function closeSheet() { if (sheet) { sheet.el.remove(); sheet = null; } }
   addEventListener('keydown', e => { if (e.key === 'Escape' && sheet) closeSheet(); });
 
+  /** #210: a built-in's one-tap choice, as words ("BIG"), or null. */
+  const optNow = o => { if (!o || !Array.isArray(o.choices)) return null; const c = o.choices.find(x => x.id === o.now); return c ? c.name : null; };
+  const pics = () => (typeof ScreenLook !== 'undefined' && ScreenLook.mock ? ScreenLook.mock : null); // screenlook.js is optional and loads later: ask each time
+  /** #210: FESTIVAL STAGE's BIG / HUGE, one tap each, each with a picture of the screens at that size. */
+  function optionRow(o, look, body, p) {
+    const r = el('div', 'st-option');
+    r.append(el('small', null, o.label + ': TAP ONE (KEPT FOR NEXT TIME)'));
+    const g = el('div', 'st-option-picks');
+    o.choices.forEach(c => {
+      const on = c.id === o.now, b = btn('', 'st-pick' + (on ? ' on' : ''), () => { if (!on) preview(Object.assign({}, body, { pick: c.id }), p); });
+      b.setAttribute('aria-pressed', String(on));
+      b.append(el('b', null, c.name + (on ? ' ✓' : '')));
+      try { const pic = pics(); if (pic && look) b.append(pic(Object.assign({}, look, { [o.key.replace('screens.', '')]: c.id }))); } catch (e) {}
+      g.append(b);
+    });
+    r.append(g);
+    return r;
+  }
+
   async function preview(body, p) {
     if (!unlocked) return needUnlock();
     const box = openSheet('preview');
@@ -281,6 +302,7 @@ const NightSettings = (() => {
     box.append(head(j.label || p.name));
     if (p.what) box.append(el('div', 'note', p.what));
     if (!r || !r.ok) { box.append(el('div', 'note warn', j.error || 'Didn\'t work.'), row(btn('CLOSE', null, closeSheet))); return; }
+    if (j.option && Array.isArray(j.option.choices)) box.append(optionRow(j.option, j.screens, body, p)); // #210: first, above the list
     const go = j.lines.filter(l => !l.blocked), stay = j.lines.filter(l => l.blocked);
     const v = j.venue, mx = j.mixer && v && phoneMixer(v) !== j.mixer ? j.mixer : null;
     const any = go.length || (j.extras || []).length || mx;
@@ -289,6 +311,9 @@ const NightSettings = (() => {
     if ((j.extras || []).length) { const ul = el('ul', 'st-lines'); j.extras.forEach(t => ul.append(el('li', null, t))); box.append(ul); }
     if (mx) { const ul = el('ul', 'st-lines'); ul.append(el('li', null, 'THIS PHONE · WHICH MIXER? at ' + v.name + ': ' + mixerName(mx))); box.append(ul); }
     if (!any) box.append(el('div', 'note', 'Already set like that: nothing to change.'));
+    if (!(j.option && Array.isArray(j.option.choices)) && j.screens && pics() && go.some(l => /^screens\./.test(l.key))) {
+      try { box.append(el('small', null, 'THE HOUSE SCREENS WILL LOOK LIKE THIS'), pics()(j.screens)); } catch (e) {}
+    }
     if (stay.length) { box.append(el('small', null, 'STAYS AS IT IS')); box.append(linesList(stay)); }
     if ((j.skipped || []).length) {
       const d = el('details', 'st-skip');
@@ -360,6 +385,20 @@ const NightSettings = (() => {
       get: () => ls('rips') === '1' ? 'on' : 'off', set: v => clickTill('[data-rips]', () => (ls('rips') === '1' ? 'on' : 'off') === v) },
     { key: 'buzzDrop', name: 'BUZZ BEFORE THE DROP', what: 'This phone buzzes 3 s before THE DROP (NOW).', def: 'off', choices: [['off', 'OFF'], ['on', 'ON']],
       get: () => ls('buzzDrop') === '1' ? 'on' : 'off', set: v => { if ((ls('buzzDrop') === '1' ? 'on' : 'off') !== v && typeof toggleBuzz === 'function') toggleBuzz(); } },
+    // #209 THIS PHONE: the clock, deck colours, the waveform choices from DECKS → LAYOUT, MIX VIEW
+    { key: 'clock', name: 'CLOCK', what: 'Times on this phone as 23:14 (24 H) or 11:14 PM (12 H).', def: '24', choices: [['24', '24 H'], ['12', '12 H']],
+      get: () => typeof glClock12 === 'function' && glClock12() ? '12' : '24', set: v => { if (typeof PhoneLook !== 'undefined') PhoneLook.setClock(v === '12'); else if (typeof glClock12 === 'function') glClock12(v === '12'); } },
+    { key: 'deckColours', name: 'DECK COLOURS', what: 'Each deck number in its own colour (DECKS, MIX VIEW). Tap a deck for its colour.', def: 'off', choices: [['off', 'OFF'], ['on', 'ON']],
+      get: () => typeof PhoneLook !== 'undefined' && PhoneLook.get().on ? 'on' : 'off', set: v => { if (typeof PhoneLook !== 'undefined') PhoneLook.setOn(v === 'on'); },
+      extra: c => { if (typeof PhoneLook !== 'undefined' && PhoneLook.get().on) PhoneLook.swatches(c); } },
+    { key: 'zoom', name: 'WAVEFORM ZOOM', what: 'Bars across the scrolling waveform (DECKS → LAYOUT; tap a waveform to step it).', def: '8', choices: [['4', '4 BARS'], ['8', '8 BARS'], ['16', '16 BARS'], ['32', '32 BARS']],
+      get: () => typeof DV !== 'undefined' ? DV.zoom : '8', set: v => layoutTap('zoom', v) },
+    { key: 'waveColour', name: 'WAVEFORM COLOUR', what: 'The players\' own colours, rekordbox-style blue, or white.', def: 'rgb', choices: [['rgb', 'FULL COLOUR'], ['blue', 'BLUE'], ['mono', 'WHITE']],
+      get: () => typeof DV !== 'undefined' ? DV.color : 'rgb', set: v => layoutTap('color', v) },
+    { key: 'sections', name: 'SECTIONS', what: 'Intro, chorus, outro and the rest on the waveforms: in greys, or each in its own colour.', def: 'grey', choices: [['grey', 'GREY'], ['colour', 'COLOURS']],
+      get: () => typeof DV !== 'undefined' && DV.sec ? DV.sec : 'grey', set: v => layoutTap('sec', v) },
+    { key: 'mixView', name: 'MIX VIEW', what: 'DECKS → MIX: the deck on air and the next one lined up, with a phase meter. AUTO: by itself while two decks play.', def: 'off', choices: [['off', 'OFF'], ['on', 'ON'], ['auto', 'AUTO']],
+      get: () => typeof MixView !== 'undefined' && MixView.mode ? MixView.mode() : 'off', set: v => { if (typeof MixView !== 'undefined' && MixView.set) MixView.set(v); } },
     { key: 'layout', name: 'NOW LAYOUT', what: 'The blocks on NOW, per role (NOW → LAYOUT).', def: 'std', choices: [['std', 'STANDARD'], ['own', 'YOUR OWN']], resetOnly: true,
       get: () => layoutKeys().length ? 'own' : 'std', set: () => { layoutKeys().forEach(k => ls(k, null)); try { Object.keys(layoutCache).forEach(k => delete layoutCache[k]); } catch (e) {} } },
   ];
@@ -377,6 +416,8 @@ const NightSettings = (() => {
     return out;
   }
   function layoutKeys() { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('layout:')) out.push(k); } } catch (e) {} return out; }
+  /** #209: a DECKS → LAYOUT choice from here, by its own button (it saves and redraws the way LAYOUT does). */
+  function layoutTap(key, v) { const b = document.querySelector('#layoutPanel [data-dv="' + key + '"] button[data-v="' + v + '"]'); if (b) b.click(); }
   function clickTill(sel, done) { const b = document.querySelector(sel); for (let i = 0; i < 5 && b && !done(); i++) b.click(); }
 
   let q = '', moreOpen = false;
@@ -525,6 +566,7 @@ const NightSettings = (() => {
       c.append(sel);
     }
     if (changed) c.append(btn('BACK TO DEFAULT', 'mini', () => { p.set(p.def); renderAll(); }));
+    if (p.extra) { try { p.extra(c); } catch (e) { /* the select is enough */ } }
     return r;
   }
 

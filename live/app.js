@@ -47,7 +47,9 @@ function connect() {
   ws.onopen = () => {
     retry = 1000;
     setAlert(null);
-    ws.send(JSON.stringify({ type: 'clock', data: Date.now() })); // the box may have no internet time
+    const tick = () => { if (sock === ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'clock', data: Date.now() })); else clearInterval(ws._clk); };
+    tick(); // the box may have no internet time
+    ws._clk = setInterval(tick, 20000); // #211: never one reading: the box waits for a few that agree
   };
   ws.onmessage = m => { sockAt = Date.now(); let j; try { j = JSON.parse(m.data); } catch (e) { return; } bigUntil = 0; handle(j); }; // #198: a torn message is skipped, not thrown // any message ends the wait for a long one ('big' sets it again)
   ws.onclose = () => lost(ws, true);
@@ -257,8 +259,21 @@ function position(d) {
   return Math.max(0, d.durationMs ? Math.min(p, d.durationMs) : p);
 }
 const mmss = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-const clock = at => new Date(at + S.skew).toTimeString().slice(0, 5);
-const clockSec = at => new Date(at + S.skew).toTimeString().slice(0, 8);
+/** #209 THIS PHONE → CLOCK: 24 H (as always) or 12 H (11:14 PM). Kept in memory; glClock12(v) changes it. */
+let CLOCK12 = null;
+function glClock12(v) {
+  if (v !== undefined) { CLOCK12 = !!v; try { localStorage.setItem('clock', v ? '12' : '24'); } catch (e) {} }
+  if (CLOCK12 === null) { try { CLOCK12 = localStorage.getItem('clock') === '12'; } catch (e) { CLOCK12 = false; } }
+  return CLOCK12;
+}
+function hhmm(t, sec) {
+  const s = t.toTimeString().slice(0, sec ? 8 : 5);
+  if (!glClock12()) return s;
+  const h = t.getHours();
+  return (h % 12 || 12) + s.slice(2) + (h < 12 ? ' AM' : ' PM');
+}
+const clock = at => hhmm(new Date(at + S.skew), false);
+const clockSec = at => hhmm(new Date(at + S.skew), true);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /** innerHTML only when it changed: no churn, no lost focus, no re-layout on the 1-a-second status. */
 const setText = (e, t) => { if (e && e.textContent !== t) { e._h = undefined; e.textContent = t; } };
@@ -632,11 +647,14 @@ function moving() {
   for (const p in S.decks) { const d = S.decks[p]; if (d && d.playing) return true; }
   return !!(S.status && S.status.ear);
 }
+// #206: the ghost's float rests too (html.still pauses it in app.css); back the moment a deck plays.
+let frameFast = true;
 function frame() {
   try { frameTiles(); } catch (e) { oops(e); }
   try { if (!$('now').hidden) frameNow(); } catch (e) { oops(e); }
   let fast = true;
   try { fast = moving(); } catch (e) { /* draw at full speed */ }
+  if (fast !== frameFast) { frameFast = fast; document.documentElement.classList.toggle('still', !fast); }
   if (fast) requestAnimationFrame(frame); else setTimeout(() => requestAnimationFrame(frame), 250);
 }
 // A drawing bug must never freeze the screen: note it once and keep animating.
@@ -651,6 +669,7 @@ function oops(e) {
 
 function frameTiles() {
   if (decksHidden) return; // nothing to see; showView redraws every tile when DECKS comes back
+  try { if (typeof MixView !== 'undefined' && MixView.showing()) return; } catch (e) { /* the decks as always */ } // #209 MIX VIEW draws its own
   if (FIT.on) fitRoles();
   for (const p in tiles) {
     const t = tiles[p], d = S.decks[p];
@@ -719,7 +738,7 @@ function audible(d) { return !!(d && d.load === 'LOADED' && d.onAir && d.playing
 // choices (zoom, colour) and the deck's grid / phrases.
 const WAVE_OPT = { fit, windowS: 8, color: 'rgb', grid: null, struct: null };
 function waveOpt(d) {
-  WAVE_OPT.windowS = Views.windowS(d, DV.zoom); WAVE_OPT.color = DV.color || 'rgb';
+  WAVE_OPT.windowS = Views.windowS(d, DV.zoom); WAVE_OPT.color = DV.color || 'rgb'; WAVE_OPT.sections = DV.sec || 'grey'; // #209
   WAVE_OPT.grid = (S.grids || {})[d.player] || null; WAVE_OPT.struct = S.structs[d.player] || null;
   WAVE_OPT.marks = typeof Cues !== 'undefined' && Cues.marks ? Cues.marks(d.player, d.trackKey) : null; // #163 CUES: a picked / called drop
   return WAVE_OPT;
@@ -734,7 +753,7 @@ function drawPhraseBand(g, W, H, r, d, frac) {
   const bh = Math.max(3 * r, H * frac);
   for (const p of st.phrases) {
     const x0 = Math.round(p.startMs / d.durationMs * W), x1 = Math.round(p.endMs / d.durationMs * W);
-    g.fillStyle = PHRASE_SHADE(p.kind);
+    g.fillStyle = DV.sec === 'colour' && Waves.phraseColour ? Waves.phraseColour(p.kind) : PHRASE_SHADE(p.kind); // #209
     g.fillRect(x0 + r, 0, Math.max(1, x1 - x0 - r), bh);
   }
 }
@@ -2483,7 +2502,7 @@ applyDisplay();
 // Everything about how DECKS looks is a choice on this phone: tiles or stacked waveforms (all decks' scrolling
 // waveforms in one block, playheads lined up), how many across, waveform height and zoom, text size, and which
 // parts show. Saved in this browser only.
-const DV_EXTRA = { color: 'rgb', time: 'remain', dim: '0', hide: [], fit: 'auto' };
+const DV_EXTRA = { color: 'rgb', sec: 'grey', time: 'remain', dim: '0', hide: [], fit: 'auto' }; // #209 sec: SECTIONS GREY / COLOURS
 // #90 (Nov 21): VIEW presets first (CORNER beside Resolume, SIDE in a tall window beside a console, BOOTH, TV);
 // the older ones stay for bookmarks. show.artist: the artist beside the title on STACKED rows.
 const SHOW_ALL = { art: 1, meta: 1, nums: 1, overview: 1, phrase: 1, artist: 1 };
@@ -2533,7 +2552,7 @@ function cleanDV(v) {
     mode: ok('mode', ['tiles', 'stack', 'waves']), cols: ok('cols', ['auto', '1', '2', '3', '4']),
     wave: ok('wave', ['s', 'm', 'l', 'xl', 'giant']), zoom: ok('zoom', ['4', '8', '16', '32']), text: ok('text', ['s', 'm', 'l', 'xl']),
     show: Object.fromEntries(Object.keys(base.show).map(k => [k, v.show && k in v.show ? (v.show[k] ? 1 : 0) : 1])),
-    color: ok('color', ['rgb', 'blue', 'mono']), time: ok('time', ['remain', 'elapsed']), dim: ok('dim', ['0', '1']),
+    color: ok('color', ['rgb', 'blue', 'mono']), sec: ok('sec', ['grey', 'colour']), time: ok('time', ['remain', 'elapsed']), dim: ok('dim', ['0', '1']),
     hide: Array.isArray(v.hide) ? [...new Set(v.hide.map(Number).filter(n => n >= 1 && n <= 6))].sort() : [],
     fit: ok('fit', ['auto', 'off', 'always']),
   };
@@ -3043,6 +3062,8 @@ const GOTO = [
   ['SOUND IN · record a set', 'network/sound', 'record recording sound card audio meter uca202 flac silence'],
   ['MIXER (USB MIDI) · FX left on', 'network/mixer', 'mixer midi fx djm'],
   ['EVENTS · what happened', 'network/events', 'events log history problems'],
+  ['MIX VIEW · two decks lined up, phase meter', 'decks/mix', 'mix view mixing phase meter beatmatch beat match two decks transition lined up next deck rekordbox 2 deck'], // #209
+  ['CLOCK 12 H / 24 H · DECK COLOURS (this phone)', 'help/display', 'clock 12 24 hour am pm deck colours colors number this phone'], // #209
   ['LAYOUT · decks, waveforms', 'decks/layout', 'layout waveform zoom stacked tiles colour size view corner side booth tv auto artist bars whole track ghost'],
   ['ROLES · DJ, photo, VJ, lights...', 'now', 'role now photo vj lights sound tech manager host fx mine'],
   ['MY DASH · MINE, pins, build my dash', 'now/mine', 'my dash mine pin pins custom dashboard build own favourites favorites shortcut'], // #170
@@ -3252,7 +3273,7 @@ function renderBoothCheck(s) {
   const stuck = decks.some(d => d.load === 'LOADING' && tiles[d.player] && tiles[d.player].loadingAt && Date.now() - tiles[d.player].loadingAt > 20000);
   const power = (s.problems || []).find(p => /^Power/.test(p.title));
   const rows = [
-    ['CLOCK', s.clockOk ? ['ok', 'CONFIRMED'] : ['look', 'NOT CONFIRMED · open this page on a phone']],
+    ['CLOCK', s.clockOk ? ['ok', 'CONFIRMED' + (({ internet: ' · INTERNET TIME', battery: ' · CLOCK BATTERY', phones: ' · THE PHONES', owner: " · THE BOX'S OWN TIME" })[s.clockBy] || '')] : ['look', 'NOT CONFIRMED · open this page on a phone']], // #211 who confirmed it
     ...(s.clockBattery ? [['CLOCK BATTERY', clockBattery(s.clockBattery)]] : []),
     ['VENUE', !v.name ? ['none', 'NONE SET'] : s.venueOk ? ['ok', v.name.toUpperCase()] : ['look', v.name.toUpperCase() + '? · not checked tonight · change it under VENUE if wrong']],
     ['WI-FI', s.wifiQuiet ? ['look', s.wifiQuiet.words + (s.wifiQuiet.until ? ' UNTIL ' + clock(s.wifiQuiet.until) : ' UNTIL YOU END IT')] // #104

@@ -30,7 +30,7 @@ html, body { background: #000; color: #fff; }
 /* GLBoot: says what the page is waiting for, and asks again by itself for a file that failed or stalled. */
 window.GLBoot = (function () {
   var t0 = Date.now(), progressAt = t0, scriptsDone = false, live = false, failed = [], asking = false, cssTries = {};
-  var KEY = 'glBootTries', MAX = 8, STALL = 20000;
+  var KEY = 'glBootTries', MAX = 8, STALL = 30000; /* #206: 30 s (was 20): the scripts come as a dozen bigger files now, so on a slow link one takes longer to finish */
   function tries() { try { return +sessionStorage.getItem(KEY) || 0; } catch (e) { return 0; } }
   function setTries(n) { try { n ? sessionStorage.setItem(KEY, String(n)) : sessionStorage.removeItem(KEY); } catch (e) {} }
   function say(text, small) {
@@ -174,7 +174,7 @@ window.GLBoot = (function () {
   </section>
 
   <section id="decks" class="view">
-    <div class="deckbar"><span id="deckPreset"></span><button id="layoutBtn" aria-expanded="false">LAYOUT</button></div>
+    <div class="deckbar"><span id="deckPreset"></span><span id="go-mix" hidden></span><!-- #209 #decks/mix: mixview.js turns MIX VIEW on --><button id="layoutBtn" aria-expanded="false">LAYOUT</button></div>
     <div class="layout-panel" id="layoutPanel" hidden>
       <div class="lp-row"><small>VIEW</small><div class="buttons" data-dv="view">
         <button data-v="auto">AUTO</button><button data-v="corner">CORNER</button><button data-v="side">SIDE</button><button data-v="booth">BOOTH</button><button data-v="tv">TV</button></div></div>
@@ -207,6 +207,8 @@ window.GLBoot = (function () {
         <button data-v="art">ART</button><button data-v="artist">ARTIST</button><button data-v="meta">KEY + TAGS</button><button data-v="nums">BPM / PITCH / TIME</button><button data-v="overview">WHOLE TRACK</button><button data-v="phrase">BEATS + SECTIONS</button></div></div>
       <div class="lp-row"><small>WAVEFORM COLOUR</small><div class="buttons" data-dv="color">
         <button data-v="rgb">FULL COLOUR</button><button data-v="blue">BLUE</button><button data-v="mono">WHITE</button></div></div>
+      <div class="lp-row"><small>SECTIONS (INTRO, CHORUS, OUTRO ...)</small><div class="buttons" data-dv="sec">
+        <button data-v="grey">GREY</button><button data-v="colour">COLOURS</button></div></div>
       <div class="lp-row"><small>TIME</small><div class="buttons" data-dv="time">
         <button data-v="remain">REMAINING</button><button data-v="elapsed">ELAPSED</button></div></div>
       <div class="lp-row"><small>DECKS NOT ON AIR</small><div class="buttons" data-dv="dim">
@@ -753,6 +755,7 @@ window.GLBoot = (function () {
       <button data-size-set="s">TEXT S</button><button data-size-set="m">M</button><button data-size-set="l">L</button><button data-size-set="xl">XL</button>
     </div>
     <label class="check"><input type="checkbox" id="awake"> Keep this screen awake</label>
+    <div id="phoneLook"></div><!-- #209 CLOCK 12 H / 24 H, DECK COLOURS (phonelook.js) -->
     <h2 id="go-venuelook">VENUE LOOK (THE BOX)</h2>
     <div id="venueLook" class="vl"><div class="note">A logo and a colour for each venue, set by the owner. Unlock STATUS with the owner's password first.</div></div><!-- #181 VENUE LOOK (venuelook.js) -->
   </section>
@@ -819,7 +822,7 @@ window.GLBoot = (function () {
 <script src="wifiquiet.js"></script>
 <script src="easy.js"></script>
 <script src="nightshape.js"></script><script>NightShape.dashboard();</script><!-- #107 THE NIGHT'S SHAPE + GOODNIGHT -->
-<script src="nightend.js" data-optional></script><!-- #194 THE NIGHT LOOKS OVER: GOODNIGHT / NOT YET when the decks leave, own file -->
+<script src="clockset.js" data-optional></script><!-- #211 THE BOX'S CLOCK under BOOTH CHECK: set from the phones, USE THE BOX'S OWN TIME --><script src="nightend.js" data-optional></script><!-- #194 THE NIGHT LOOKS OVER: GOODNIGHT / NOT YET when the decks leave, own file -->
 <script src="wantlist.js"></script>
 <script src="here.js"></script>
 <script src="requests.js"></script><!-- #122 ASK THE DJ: the badge, REQUESTS, STATUS → ASK THE DJ -->
@@ -848,6 +851,7 @@ window.GLBoot = (function () {
 <script src="cast.js" data-optional></script><!-- #189 THE CAST'S WORLD: THE GREEN ROOM, drop-bys, tells (after asides.js; without it nothing changes) -->
 <script src="mydash.js"></script><!-- #170 MY DASH: pins, MINE's action blocks, own file -->
 <script src="livegradient.js" data-optional></script><script src="themeedit.js" data-optional></script><script src="venuelook.js" data-optional></script><script src="screenlook.js" data-optional></script><!-- #181 LIVE GRADIENT, the THEMES picker + MAKE YOUR OWN, VENUE LOOK: own files -->
+<script src="mixview.js" data-optional></script><script src="phonelook.js" data-optional></script><!-- #209 MIX VIEW (DECKS → MIX) + THIS PHONE: CLOCK, DECK COLOURS; own files, without them the decks as before -->
 <script src="calm.js"></script><!-- #145 CALM: STATUS order + MORE, ALL SETTINGS sections, NOW hides empty blocks; last, own file -->
 <div id="offScreen" class="off-screen" hidden><pre class="ghost asleep">  .--.
  / -- \

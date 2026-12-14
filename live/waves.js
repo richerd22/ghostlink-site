@@ -146,7 +146,7 @@ const Waves = (() => {
     let sig = off + '|' + W + '|' + H + '|' + r + '|' + perPx.toFixed(5) + '|' + (opt.color || 'rgb') + '|' + w.key + '|' + w.detail.length + '|' + d.trackKey + '|' + d.trackBpm
       + '|' + (lp ? lp[0] + '-' + lp[1] : '') + '|' + (ending(d, pos) ? 'e' : '')
       + '|' + (gr && gr.trackKey === d.trackKey && gr.beatMs ? 'g' + gr.beatMs.length + '.' + (gr.firstDownbeat || 0) : st && st.trackKey === d.trackKey ? 's' + st.phrases.length : an && an.key === d.trackKey ? 'a' + an.ms + '.' + an.inBar : '')
-      + '|' + (st && st.trackKey === d.trackKey ? st.phrases.length : 0);
+      + '|' + (st && st.trackKey === d.trackKey ? st.phrases.length : 0) + '|' + (opt.sections || '');
     if (d.cuesMs && d.cuesMs.length) sig += '|c' + d.cuesMs.join();
     if (opt.marks && opt.marks.length) for (const m of opt.marks) sig += '|m' + m.ms + (m.called ? 'c' : '') + m.label;
     return c._dt === sig ? null : sig;
@@ -216,6 +216,17 @@ const Waves = (() => {
       const big = Math.round(tick * 1.4); // whole pixels: a part-pixel end reads as a grey smudge
       for (const x of bars.concat(secs)) { g.fillRect(x, 0, lw * 2, big); g.fillRect(x, H - big, lw * 2, big); }
     }
+    // #209 SECTIONS: COLOURS: a thin band along the bottom, each section in its colour, its start a gap.
+    if (opt.sections === 'colour' && opt.struct && opt.struct.trackKey === d.trackKey && opt.struct.phrases) {
+      const bh = Math.max(3 * r, Math.round(H * .07));
+      for (const p of opt.struct.phrases) {
+        if (p.endMs < a || p.startMs > b) continue;
+        const x0 = Math.max(0, Math.round(X(p.startMs))), x1 = Math.min(W, Math.round(X(p.endMs)));
+        if (x1 - x0 < 2) continue;
+        g.fillStyle = phraseColour(p.kind);
+        g.fillRect(x0 + Math.round(r), H - bh, x1 - x0 - Math.round(r), bh);
+      }
+    }
     // Loop edges on top of the wave.
     if (lp) {
       g.fillStyle = 'rgba(255,176,0,.95)';
@@ -254,6 +265,15 @@ const Waves = (() => {
   }
 
   const PHRASE_SHADE = k => /CHORUS|UP/.test(k) ? '#ffffff' : /DOWN|BRIDGE/.test(k) ? '#555555' : '#9a9a9a';
+  /**
+   * #209 SECTIONS: COLOURS (LAYOUT, this phone): each section in its own colour, like rekordbox's phrase colours.
+   * Never red or amber (ON AIR and warnings keep those). Checked in mixview.test.js against both.
+   */
+  const PHRASE_COLOURS = { intro: '#4f8fe0', up: '#2fb8a0', down: '#8a6ad8', chorus: '#d957c4', outro: '#3f6fb8', other: '#9a9a9a' };
+  const phraseFamily = k => /INTRO/.test(k) ? 'intro' : /OUTRO/.test(k) ? 'outro' : /CHORUS/.test(k) ? 'chorus'
+    : /UP|VERSE/.test(k) ? 'up' : /DOWN|BRIDGE/.test(k) ? 'down' : 'other';
+  const phraseColour = k => PHRASE_COLOURS[phraseFamily(String(k || ''))];
+  const sectionPaint = (opt, k) => opt && opt.sections === 'colour' ? phraseColour(k) : PHRASE_SHADE(k);
 
   /** The whole track, drawn once per track / size / colour; the playhead and played shade on top when they move. */
   function overview(c, w, pos, d, opt) {
@@ -263,7 +283,7 @@ const Waves = (() => {
     const n = w.overview.length / 4;
     const st = opt.struct && opt.struct.trackKey === d.trackKey && d.durationMs ? opt.struct : null;
     const bh = st ? Math.round(Math.max(3 * r, H * .18)) : 0; // whole pixels: the band's edge stays sharp
-    const sig = [w.key, W, H, opt.color, st ? st.phrases.length : 0, (d.cuesMs || []).join(), d.durationMs].join('|');
+    const sig = [w.key, W, H, opt.color, opt.sections, st ? st.phrases.length : 0, (d.cuesMs || []).join(), d.durationMs].join('|');
     if (!c._ov || c._ov.sig !== sig) {
       const b = document.createElement('canvas');
       b.width = W; b.height = H;
@@ -282,7 +302,7 @@ const Waves = (() => {
       }
       if (st) for (const p of st.phrases) {
         const x0 = Math.round(p.startMs / d.durationMs * W), x1 = Math.round(p.endMs / d.durationMs * W);
-        bg.fillStyle = PHRASE_SHADE(p.kind);
+        bg.fillStyle = sectionPaint(opt, p.kind);
         bg.fillRect(x0 + r, 0, Math.max(1, x1 - x0 - r), bh);
       }
       if (d.durationMs) {
@@ -339,5 +359,6 @@ const Waves = (() => {
     return [c.getContext('2d'), W, H, r];
   }
 
-  return { detail, overview, wait, beat, beatsIn, CH, box, fit };
+  return { detail, overview, wait, beat, beatsIn, CH, box, fit, PHRASE_COLOURS, phraseColour };
 })();
+if (typeof module !== 'undefined') module.exports = Waves;

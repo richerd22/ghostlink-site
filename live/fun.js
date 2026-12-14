@@ -404,6 +404,7 @@ const Fun = (() => {
   g.addEventListener('pointercancel', letGo);
   setInterval(() => {
     if (!on || still || drag || document.hidden || Math.random() < 0.4) return;
+    if (document.documentElement.classList.contains('still')) return; // #206: nothing playing, nothing heard: he rests (no wandering)
     const home = Math.random() < 0.35;
     g.style.transition = 'translate 2.4s ease-in-out';
     g.style.translate = home ? '' : Math.round(Math.random() * 10 - 3) + 'px ' + Math.round(Math.random() * 4 - 2) + 'px';

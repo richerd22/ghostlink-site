@@ -1,5 +1,5 @@
-@font-face { font-family: "JetBrains Mono"; src: url(../JetBrainsMono_400Regular.ttf); font-weight: 400; }
-@font-face { font-family: "JetBrains Mono"; src: url(../JetBrainsMono_600SemiBold.ttf); font-weight: 600; }
+@font-face { font-family: "JetBrains Mono"; src: url(../JetBrainsMono_400Regular.woff2) format("woff2"), url(../JetBrainsMono_400Regular.ttf) format("truetype"); font-weight: 400; }
+@font-face { font-family: "JetBrains Mono"; src: url(../JetBrainsMono_600SemiBold.woff2) format("woff2"), url(../JetBrainsMono_600SemiBold.ttf) format("truetype"); font-weight: 600; }
 
 :root {
   --bg: #000;
@@ -40,6 +40,7 @@ header {
 .ghost.backed-off { color: var(--warn); animation: none; transform: translateX(3px); }
 .ghost.asleep { color: var(--grey); }
 @keyframes float { 50% { transform: translateY(-3px); } }
+html.still .ghost { animation-play-state: paused; } /* #206: nothing playing, nothing heard: the ghost rests (a quiet phone stops restyling 60 times a second) */
 .mark { grid-area: mark; font: inherit; font-weight: 600; letter-spacing: .12em; color: inherit; background: none;
   border: 0; padding: 0; text-align: left; cursor: pointer; }
 .share { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: grid; place-items: center; z-index: 10; padding: 16px; }

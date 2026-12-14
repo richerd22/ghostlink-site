@@ -159,7 +159,11 @@ const StageClockView = (() => {
   /** #128 the R key: 0 → 90 → 180 → 270 → 0. */
   function nextRotation(r) { const n = Number(r) || 0; return n >= 270 ? 0 : n + 90; }
   /** Font size for the big digits: as big as the screen allows for this many characters (mono: ~0.6 em each). */
-  function bigSize(text, vw, vh) { return Math.floor(Math.min(vh * 0.36, (vw * 0.94) / (Math.max(4, text.length) * 0.61))); }
+  // boost (#204 TIME LEFT ONLY / HUGE) makes the time taller, never wider than the screen: on an upright screen the
+  // width is what limits it, and boosting after the fit cut the digits off at both edges (Richard, Dec 13).
+  function bigSize(text, vw, vh, boost) {
+    return Math.floor(Math.min(vh * 0.36 * (boost || 1), (vw * 0.94) / (Math.max(4, text.length) * 0.61)));
+  }
   return { tone, fmt, clock, view, bigSize, calls, nextRotation, noteLine, weatherLine, crowd };
 })();
 if (typeof module !== 'undefined') module.exports = StageClockView;
