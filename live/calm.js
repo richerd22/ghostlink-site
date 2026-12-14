@@ -28,7 +28,7 @@ const Calm = (() => {
   const GROUPS = [
     ['g-tonight', 'TONIGHT', ['nights', 'night-safety', 'record']], // #174: RECORD = one row that jumps to the recorder
     ['g-venue', 'THIS VENUE', ['venue', 'wifi']],
-    ['g-screens', 'WHO SEES WHAT', ['screens', 'share', 'watch']], // #174: who sees it first
+    ['g-screens', 'WHO SEES WHAT', ['screens', 'share', 'watch', 'which-network']], // #174: who sees it first; #213 WHICH NETWORK (PRIVATE, HIDE THE NAME)
     ['g-crowd', 'FOR THE CROWD', ['ask-dj', 'song-id', 'wantlist']], // #191: the crowd's three under their own heading
     ['g-box', 'THE BOX', ['controls', 'box', 'updates', 'backup', 'tools', 'setup']], // #174: the everyday ones first
   ];

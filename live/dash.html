@@ -206,7 +206,7 @@ window.GLBoot = (function () {
       <div class="lp-row"><small>SHOW</small><div class="buttons" data-dv="show">
         <button data-v="art">ART</button><button data-v="artist">ARTIST</button><button data-v="meta">KEY + TAGS</button><button data-v="nums">BPM / PITCH / TIME</button><button data-v="overview">WHOLE TRACK</button><button data-v="phrase">BEATS + SECTIONS</button></div></div>
       <div class="lp-row"><small>WAVEFORM COLOUR</small><div class="buttons" data-dv="color">
-        <button data-v="rgb">FULL COLOUR</button><button data-v="blue">BLUE</button><button data-v="mono">WHITE</button></div></div>
+        <button data-v="rgb">FULL COLOUR</button><button data-v="blue">BLUE</button><button data-v="mono">WHITE</button><button data-v="3band" title="rekordbox's low / mid / high (CDJ-3000s); FULL COLOUR until it arrives">3-BAND</button></div></div>
       <div class="lp-row"><small>SECTIONS (INTRO, CHORUS, OUTRO ...)</small><div class="buttons" data-dv="sec">
         <button data-v="grey">GREY</button><button data-v="colour">COLOURS</button></div></div>
       <div class="lp-row"><small>TIME</small><div class="buttons" data-dv="time">
@@ -356,6 +356,8 @@ window.GLBoot = (function () {
       </form>
       <div class="note" id="lockNote"></div>
     </div>
+    <h2 class="local-only" data-k="which-network">WHICH NETWORK</h2><!-- #213 PRIVATE, HIDE THE NAME, SCREENS (privacy.js) -->
+    <div class="local-only" id="netBox"></div>
 
     <h2 class="local-only" data-k="presets">SETTINGS · NIGHT PRESETS</h2><!-- #114, settings.js -->
     <div class="local-only" id="presetsBox"></div>
@@ -822,7 +824,7 @@ window.GLBoot = (function () {
 <script src="wifiquiet.js"></script>
 <script src="easy.js"></script>
 <script src="nightshape.js"></script><script>NightShape.dashboard();</script><!-- #107 THE NIGHT'S SHAPE + GOODNIGHT -->
-<script src="clockset.js" data-optional></script><!-- #211 THE BOX'S CLOCK under BOOTH CHECK: set from the phones, USE THE BOX'S OWN TIME --><script src="nightend.js" data-optional></script><!-- #194 THE NIGHT LOOKS OVER: GOODNIGHT / NOT YET when the decks leave, own file -->
+<script src="clockset.js" data-optional></script><script src="privacy.js" data-optional></script><!-- #213 WHICH NETWORK: the guest Wi-Fi line under READY, PRIVATE, HIDE THE NAME, SCREENS --><!-- #211 THE BOX'S CLOCK under BOOTH CHECK: set from the phones, USE THE BOX'S OWN TIME --><script src="nightend.js" data-optional></script><!-- #194 THE NIGHT LOOKS OVER: GOODNIGHT / NOT YET when the decks leave, own file -->
 <script src="wantlist.js"></script>
 <script src="here.js"></script>
 <script src="requests.js"></script><!-- #122 ASK THE DJ: the badge, REQUESTS, STATUS → ASK THE DJ -->
@@ -851,7 +853,7 @@ window.GLBoot = (function () {
 <script src="cast.js" data-optional></script><!-- #189 THE CAST'S WORLD: THE GREEN ROOM, drop-bys, tells (after asides.js; without it nothing changes) -->
 <script src="mydash.js"></script><!-- #170 MY DASH: pins, MINE's action blocks, own file -->
 <script src="livegradient.js" data-optional></script><script src="themeedit.js" data-optional></script><script src="venuelook.js" data-optional></script><script src="screenlook.js" data-optional></script><!-- #181 LIVE GRADIENT, the THEMES picker + MAKE YOUR OWN, VENUE LOOK: own files -->
-<script src="mixview.js" data-optional></script><script src="phonelook.js" data-optional></script><!-- #209 MIX VIEW (DECKS → MIX) + THIS PHONE: CLOCK, DECK COLOURS; own files, without them the decks as before -->
+<script src="trackdata.js" data-optional></script><!-- #214 3-BAND + hot cue colours, own file --><script src="mixview.js" data-optional></script><script src="phonelook.js" data-optional></script><!-- #209 MIX VIEW (DECKS → MIX) + THIS PHONE: CLOCK, DECK COLOURS; own files, without them the decks as before -->
 <script src="calm.js"></script><!-- #145 CALM: STATUS order + MORE, ALL SETTINGS sections, NOW hides empty blocks; last, own file -->
 <div id="offScreen" class="off-screen" hidden><pre class="ghost asleep">  .--.
  / -- \

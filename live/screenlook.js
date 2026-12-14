@@ -58,7 +58,8 @@ const ScreenLook = (() => {
   }
 
   /** How much bigger the stage clock's time may be (its own fit then trims it). Pure. */
-  const boostFor = r => (r.clock === 'time' ? 1.4 : 1) * (r.scale === 'huge' ? 1.1 : 1);
+  // #212: HUGE 1.5 (was 1.1): on a wide screen the time now goes to the width; the fit keeps it on the screen.
+  const boostFor = r => (r.clock === 'time' ? 1.4 : 1) * (r.scale === 'huge' ? 1.5 : 1);
 
   /** Which page this is. Pure. */
   function pageOf(path) {
@@ -112,13 +113,39 @@ const ScreenLook = (() => {
     'html[data-sl-page="stage"][data-sl-clock="thin"] :is(.big, .top .tod, .foot b) { font-weight: 400; }',
     'html[data-sl-page="stage"][data-sl-clock="time"] :is(.top pre, .top .name, .top .wx, .foot) { display: none !important; }',
     'html[data-sl-page="stage"][data-sl-scale="big"] .top .name { display: none; }',
-    'html[data-sl-page="stage"][data-sl-scale="big"] .foot small { font-size: 3.6cqh; }',
-    'html[data-sl-page="stage"][data-sl-scale="big"] .foot b { font-size: 10cqh; }',
-    'html[data-sl-page="stage"][data-sl-scale="big"] .calls div { font-size: 4cqh; }',
-    'html[data-sl-page="stage"][data-sl-scale="huge"] :is(.top pre, .top .name, .top .wx, .foot span) { display: none; }',
-    'html[data-sl-page="stage"][data-sl-scale="huge"] .foot small { font-size: 4cqh; }',
-    'html[data-sl-page="stage"][data-sl-scale="huge"] .foot b { font-size: 10cqh; }',
-    'html[data-sl-page="stage"][data-sl-scale="huge"] .calls div { font-size: 4.6cqh; }',
+    // #212: min(of the height, of the width): on an upright screen BIG's NEXT and ON NOW squeezed the time to nothing
+    'html[data-sl-page="stage"][data-sl-scale="big"] .foot small { font-size: min(3.6cqh, 3.6cqw); }',
+    'html[data-sl-page="stage"][data-sl-scale="big"] .foot b { font-size: min(10cqh, 11cqw); }',
+    'html[data-sl-page="stage"][data-sl-scale="big"] .calls div { font-size: min(4cqh, 4.4cqw); }',
+    // #212 HUGE = read from across the room: the time as big as the screen allows (boostFor + stage.html's fit), heavier,
+    // and only two lines with it: ENDS 23:30 under the time and NEXT  LIL TICK at the foot. Gone: the ghost, the name,
+    // the time of day, the weather, ON NOW, the "AT 23:30" line. Every size is min(of the height, of the width), so an
+    // upright or turned screen never crops; NO BOX, wrap-up calls, crew calls, set notes and cues all stay.
+    'html[data-sl-page="stage"][data-sl-scale="huge"] :is(.top pre, .top .name, .top .wx, .top .tod, .foot span, .foot > div:first-child) { display: none; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .wrap { padding: 2.5cqh 3cqw; gap: 1.6cqh; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] body:not(.normal) .wrap { box-shadow: inset 0 0 0 2cqmin var(--tone); }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .top .lost { font-size: min(6cqh, 5cqw); font-weight: 600; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .mid small { font-size: min(5.5cqh, 3.3cqw); flex-wrap: wrap; justify-content: center; row-gap: 0; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"]:not([data-sl-clock="thin"]) .big { -webkit-text-stroke: .03em currentColor; line-height: .9; letter-spacing: -.03em; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .sub { font-size: min(11cqh, 8cqw); }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"]:not([data-sl-clock="thin"]) .sub { -webkit-text-stroke: .02em currentColor; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .foot { grid-template-columns: minmax(0, 1fr); border-top-width: 3px; padding-top: 1.6cqh; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .foot .nx { display: flex; justify-content: center; align-items: baseline; gap: 3cqw; text-align: center; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .foot small { font-size: min(5cqh, 4cqw); flex: none; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .foot b { font-size: min(13cqh, 13cqw); min-width: 0; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"]:not([data-sl-clock="thin"]) .foot b { -webkit-text-stroke: .02em currentColor; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] :is(.foot.no-next, .setnote:not([hidden]) ~ .foot) { display: none; }', // the set note already says NEXT: LIL TICK
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .banner { font-size: min(11cqh, 6.5cqw); border-width: 1.2cqmin; }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .calls div { font-size: min(5cqh, 4.4cqw); }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .calls div small { font-size: min(3cqh, 3cqw); }',
+    'html[data-sl-page="stage"][data-sl-scale="huge"] .setnote { font-size: min(6.5cqh, 5cqw); }',
+    '@container stage (orientation: portrait) {',
+    ' html[data-sl-page="stage"][data-sl-scale="huge"] .banner { font-size: min(7cqh, 11cqw); }',
+    ' html[data-sl-page="stage"][data-sl-scale="huge"] .wrap { padding: 3cqh 5cqw; }',
+    ' html[data-sl-page="stage"][data-sl-scale="huge"] .mid small { font-size: min(3cqh, 5cqw); }', // upright: the width caps the time, so the lines around it grow
+    ' html[data-sl-page="stage"][data-sl-scale="huge"] .sub { font-size: min(6cqh, 9.5cqw); }',
+    ' html[data-sl-page="stage"][data-sl-scale="huge"] .foot small { font-size: min(3cqh, 5cqw); }',
+    '}',
     // NEXT UP
     'html[data-sl-page="crowd"][data-sl-scale="big"] .mid small { font-size: 6cqh; }',
     'html[data-sl-page="crowd"][data-sl-scale="big"] .foot b { font-size: 10cqh; }',
@@ -164,7 +191,7 @@ const ScreenLook = (() => {
   const ST_SZ = {
     normal: { name: true, tod: 7, lab: 4, digits: 30, small: 3, foot: 8 },
     big: { name: false, tod: 7, lab: 4, digits: 30, small: 3.6, foot: 10 },
-    huge: { name: false, tod: 7, lab: 4, digits: 33, small: 4, foot: 10 },
+    huge: { name: false, tod: 0, lab: 5.5, digits: 50, small: 5, foot: 13, onNow: false, heavy: true }, // #212
   };
   const pure = { PAINTS, SCALES, CLOCKS, PARTS, DEFAULT, NAME_MAX, clean, resolve, boostFor, pageOf, CSS, TV_SZ, ST_SZ };
   if (typeof document === 'undefined') return pure;
@@ -251,16 +278,20 @@ const ScreenLook = (() => {
     tv.push(plan);
     // STAGE CLOCK
     const sk = [];
-    const top = at(4, [st.name ? txt('GHOST LINK', 2.6, c.grey, { fontWeight: '400' }) : el('i'), txt('06:04', st.tod, c.fg, { marginLeft: 'auto' })]);
-    sk.push(top);
+    if (st.tod) sk.push(at(4, [st.name ? txt('GHOST LINK', 2.6, c.grey, { fontWeight: '400' }) : el('i'), txt('06:04', st.tod, c.fg, { marginLeft: 'auto' })]));
+    const heavy = st.heavy ? { WebkitTextStroke: '.03em ' + c.fg } : null;
     const mid = el('div');
-    mid.style.cssText = 'position:absolute;left:0;right:0;top:15cqh;display:grid;justify-items:center;gap:1cqh;';
-    mid.append(txt('SET ENDS IN', st.lab, c.grey, { fontWeight: '400', letterSpacing: '.14em' }), txt('24:21', st.digits, c.fg, { lineHeight: '.95' }));
+    mid.style.cssText = 'position:absolute;left:0;right:0;display:grid;justify-items:center;gap:1cqh;';
+    mid.style.top = st.tod ? '15cqh' : '4cqh';
+    mid.append(txt('SET ENDS IN', st.lab, c.grey, { fontWeight: '400', letterSpacing: '.14em' }), txt('24:21', st.digits, c.fg, Object.assign({ lineHeight: '.9' }, heavy)));
     sk.push(mid);
-    const line = el('div'); line.style.cssText = 'position:absolute;left:4cqw;right:4cqw;height:1px;'; line.style.bottom = (st.foot + st.small + 8) + 'cqh'; line.style.background = c.line; sk.push(line);
+    const line = el('div'); line.style.cssText = 'position:absolute;left:4cqw;right:4cqw;height:1px;'; line.style.bottom = (st.foot + (st.onNow === false ? 0 : st.small) + 8) + 'cqh'; line.style.background = c.line; sk.push(line);
     const foot = el('div');
     foot.style.cssText = 'position:absolute;left:4cqw;right:4cqw;bottom:4cqh;display:flex;justify-content:space-between;gap:2cqw;';
-    for (const [k, v, r] of [['ON NOW', 'DJ TICK', false], ['NEXT', 'LIL TICK', true]]) {
+    if (st.onNow === false) { // #212 HUGE: NEXT only, on one line
+      foot.style.justifyContent = 'center'; foot.style.alignItems = 'baseline'; foot.style.gap = '3cqw';
+      foot.append(txt('NEXT', st.small, c.grey, { fontWeight: '400', letterSpacing: '.14em' }), txt('LIL TICK', st.foot, c.fg, heavy));
+    } else for (const [k, v, r] of [['ON NOW', 'DJ TICK', false], ['NEXT', 'LIL TICK', true]]) {
       const d = el('div'); d.style.display = 'grid'; if (r) d.style.justifyItems = 'end';
       d.append(txt(k, st.small, c.grey, { fontWeight: '400', letterSpacing: '.14em' }), txt(v, st.foot, c.fg));
       foot.append(d);

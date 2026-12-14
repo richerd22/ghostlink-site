@@ -71,7 +71,7 @@ const ShareLinks = (() => {
       <button type="button" data-off="all">ALL LINKS OFF</button></div>
     <div class="note" id="slNote"></div>`;
 
-  const WORDS = { watch: 'WATCH', crew: 'CREW CALLS', decks: 'STOP / START DECKS', settings: 'SETTINGS', announce: 'PLAY ON THE PA', outside: 'ALSO FROM OUTSIDE', recording: 'ONE RECORDING (HAND IT TO THE DJ)', requests: 'ASK THE DJ (ASK + VOTE ONLY)', updates: 'UPDATE AFTER TONIGHT' };
+  const WORDS = { screen: 'SCREEN (A YEAR, THIS WI-FI ONLY)', watch: 'WATCH', crew: 'CREW CALLS', decks: 'STOP / START DECKS', settings: 'SETTINGS', announce: 'PLAY ON THE PA', outside: 'ALSO FROM OUTSIDE', recording: 'ONE RECORDING (HAND IT TO THE DJ)', requests: 'ASK THE DJ (ASK + VOTE ONLY)', updates: 'UPDATE AFTER TONIGHT' };
   const PRESETS = {
     watch: { scopes: ['watch'], label: 'Watch' },
     crew: { scopes: ['watch', 'crew'], label: 'Crew' },

@@ -1,6 +1,7 @@
 'use strict';
 /*
- * THE BOX'S CLOCK (DECISIONS #211), one line under BOOTH CHECK on STATUS, only when the phones set the box's clock
+ * THE BOX'S CLOCK (DECISIONS #211), one line right under BOOTH CHECK's CLOCK row on STATUS (#212: it sat under the
+ * whole list, below the fold in the 480 x 300 corner window), only when the phones set the box's clock
  * tonight (or offered a time the box didn't take by itself):
  *   Set from HARD STOP's phone at 21:04 (the box was 3 min 10 s behind).   [USE THE BOX'S OWN TIME]
  * The box keeps its own time and the difference, so the owner can switch back with one tap, and back again. Nothing
@@ -50,11 +51,22 @@ const ClockSet = (() => {
     .clock-set[hidden] { display: none; }
     .clock-set span { flex: 1 1 18em; min-width: 0; color: var(--grey, #9a9a9a); }
     .clock-set button { font: inherit; font-size: 12px; letter-spacing: .06em; min-height: 40px; padding: 4px 12px; background: transparent; color: var(--fg, #fff); border: 1px solid var(--fg, #fff); cursor: pointer; }
-    .clock-set small { flex-basis: 100%; color: var(--warn, #ffb000); }`;
+    .clock-set small { flex-basis: 100%; color: var(--warn, #ffb000); }
+    .booth-check dl > .clock-set { grid-column: 1 / -1; margin: 0 0 4px; font-size: 12px; }
+    .booth-check dl > .clock-set button { min-height: 32px; }`;
   document.head.appendChild(css);
   const line = el('div', 'clock-set'); line.id = 'clockSet'; line.hidden = true;
   const at = document.getElementById('boothCheck');
-  if (at) at.after(line);
+  /** #212: right under the CLOCK row (BOOTH CHECK redraws its list now and then: put it back at once). */
+  function place() {
+    if (!at) return;
+    const dts = at.querySelectorAll('dl > dt');
+    const dt = [...dts].find(d => d.textContent === 'CLOCK');
+    const dd = dt && dt.nextElementSibling;
+    if (dd) { if (line.previousElementSibling !== dd) dd.after(line); }
+    else if (line.parentNode !== at.parentNode || line.previousElementSibling !== at) at.after(line); // no list yet: under the box, as before
+  }
+  if (at) { place(); try { new MutationObserver(place).observe(at, { childList: true }); } catch (e) { /* placed every 2 s below */ } }
   let sig = '', msg = '';
   async function act(use) {
     if (typeof unlocked !== 'undefined' && !unlocked) { if (typeof needUnlock === 'function') needUnlock(); return; }
@@ -68,6 +80,7 @@ const ClockSet = (() => {
     render();
   }
   function render() {
+    place();
     const w = typeof S !== 'undefined' && S.status && !S.demo ? words(S.status.clockSet) : null;
     line.hidden = !w;
     if (!w) { sig = ''; return; }

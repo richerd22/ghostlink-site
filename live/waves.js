@@ -90,6 +90,66 @@ const Waves = (() => {
     return cv;
   }
 
+  /**
+   * #214 3-BAND (rekordbox's low / mid / high, CDJ-3000s, rekordbox 6+ analysis): b.detail is 3 bytes a slice, low,
+   * mid, high, each 0-127. Each column shows every band's peak, centred like the others: the low end in blue, the
+   * mids amber (brown where they sit inside the low end), the highs white on top. The colours are beat-link's /
+   * rekordbox's own 3-band colours.
+   */
+  const B3 = { low: [32, 83, 217], both: [169, 107, 39], mid: [242, 170, 60], high: [255, 255, 255] };
+  const B3_SCALE = [1, 0.9, 0.75]; // the mids and highs a little inside the low end, as rekordbox draws them
+  const px32 = c => (255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0];
+  const B3PX = { low: px32(B3.low), both: px32(B3.both), mid: px32(B3.mid), high: px32(B3.high) };
+
+  /** Peak of each band over segments [s0, s1) (or eased between two neighbours when zoomed in past the data). */
+  function bandsAt(a, n, c, perPx) {
+    const out = [0, 0, 0];
+    if (perPx < 1) {
+      const f = c * perPx;
+      if (f < 0 || f > n - 1) return null;
+      const i0 = Math.floor(f), i1 = Math.min(n - 1, i0 + 1), t = f - i0;
+      for (let k = 0; k < 3; k++) out[k] = a[i0 * 3 + k] * (1 - t) + a[i1 * 3 + k] * t;
+      return out;
+    }
+    const s0 = Math.floor(c * perPx), s1 = Math.max(s0 + 1, Math.floor((c + 1) * perPx));
+    if (s1 <= 0 || s0 >= n) return null;
+    for (let i = Math.max(0, s0); i < s1 && i < n; i++) for (let k = 0; k < 3; k++) if (a[i * 3 + k] > out[k]) out[k] = a[i * 3 + k];
+    return out;
+  }
+
+  /** Which band colour a pixel |dy| from the middle gets, given the column's three half-heights (null = empty). */
+  function bandPixel(dy, hl, hm, hh) {
+    if (dy < hh) return 'high';
+    if (dy < hm) return dy < hl ? 'both' : 'mid';
+    if (dy < hl) return 'low';
+    return null;
+  }
+
+  function strip3(b, k, perPx, H) {
+    const cv = document.createElement('canvas');
+    cv.width = CH; cv.height = H;
+    const g = cv.getContext('2d'), img = g.createImageData(CH, H), px = new Uint32Array(img.data.buffer);
+    const a = b.detail, n = a.length / 3, mid = H / 2;
+    for (let x = 0; x < CH; x++) {
+      const v = bandsAt(a, n, k * CH + x, perPx);
+      if (!v) continue;
+      const hl = Math.max(1, v[0] / 127 * mid * B3_SCALE[0]), hm = v[1] / 127 * mid * B3_SCALE[1], hh = v[2] / 127 * mid * B3_SCALE[2];
+      const top = Math.max(0, Math.floor(mid - Math.max(hl, hm, hh))), bot = Math.min(H, Math.ceil(mid + Math.max(hl, hm, hh)));
+      for (let y = top; y < bot; y++) {
+        const w = bandPixel(Math.abs(y + 0.5 - mid), hl, hm, hh);
+        if (w) px[y * CH + x] = B3PX[w];
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return cv;
+  }
+
+  /** The 3-band data to draw for this deck, or null (not chosen, not here yet, another track's): then FULL COLOUR. */
+  function bandsFor(opt, d) {
+    const b = opt && opt.color === '3band' ? opt.bands : null;
+    return b && d && b.key === d.trackKey && b.detail && b.detail.length >= 3 ? b : null;
+  }
+
   function strips(w, perPx, H, mode) {
     const key = perPx.toFixed(5) + '|' + H + '|' + mode;
     if (!w._st || w._st.key !== key) w._st = { key, m: new Map() };
@@ -143,11 +203,14 @@ const Waves = (() => {
   /** What a frame of the scrolling waveform is made of, as one string; null when the canvas already shows exactly that. */
   function same(c, w, d, opt, off, W, H, r, perPx, pos) {
     const i = d && d.info, lp = i && i.looping && d.loop, gr = opt.grid, st = opt.struct, an = anchors[d.player];
-    let sig = off + '|' + W + '|' + H + '|' + r + '|' + perPx.toFixed(5) + '|' + (opt.color || 'rgb') + '|' + w.key + '|' + w.detail.length + '|' + d.trackKey + '|' + d.trackBpm
+    const b3 = bandsFor(opt, d);
+    let sig = off + '|' + W + '|' + H + '|' + r + '|' + perPx.toFixed(5) + '|' + (opt.color || 'rgb') + (b3 ? '3' + b3.detail.length : '') + '|' + w.key + '|' + w.detail.length + '|' + d.trackKey + '|' + d.trackBpm
       + '|' + (lp ? lp[0] + '-' + lp[1] : '') + '|' + (ending(d, pos) ? 'e' : '')
       + '|' + (gr && gr.trackKey === d.trackKey && gr.beatMs ? 'g' + gr.beatMs.length + '.' + (gr.firstDownbeat || 0) : st && st.trackKey === d.trackKey ? 's' + st.phrases.length : an && an.key === d.trackKey ? 'a' + an.ms + '.' + an.inBar : '')
       + '|' + (st && st.trackKey === d.trackKey ? st.phrases.length : 0) + '|' + (opt.sections || '');
     if (d.cuesMs && d.cuesMs.length) sig += '|c' + d.cuesMs.join();
+    const cp = cuePointsFor(opt, d);
+    if (cp) sig += '|h' + cp.length;
     if (opt.marks && opt.marks.length) for (const m of opt.marks) sig += '|m' + m.ms + (m.called ? 'c' : '') + m.label;
     return c._dt === sig ? null : sig;
   }
@@ -162,7 +225,9 @@ const Waves = (() => {
   function detail(c, w, pos, d, opt) {
     const [g, W, H, r] = opt.fit(c);
     c._wait = null;
-    const perSec = w.perSec || 150, n = w.detail.length / 4;
+    const b3 = bandsFor(opt, d);                         // #214 3-BAND when chosen and here; else the colour waveform
+    const src = b3 || w, mode = b3 ? '3band' : (opt.color === '3band' ? 'rgb' : opt.color || 'rgb');
+    const perSec = src.perSec || 150, n = src.detail.length / (b3 ? 3 : 4);
     if (!n || !W || !H) { g.clearRect(0, 0, W, H); c._dt = null; return; }
     const perPx = opt.windowS * perSec / W;             // segments per device pixel
     const colAt = pos / 1000 * perSec / perPx;           // the playhead's absolute column
@@ -173,7 +238,7 @@ const Waves = (() => {
     if (sig === null) return;
     c._dt = sig;
     g.clearRect(0, 0, W, H);
-    const m = strips(w, perPx, H, opt.color || 'rgb');
+    const m = strips(src, perPx, H, mode);
     const k0 = Math.floor(-off / CH), k1 = Math.floor((W - off) / CH);
     const msPx = 1000 * perPx / perSec;                  // track ms per device pixel
     const X = ms => off + ms / msPx;
@@ -187,7 +252,7 @@ const Waves = (() => {
       if ((k + 1) * CH * perPx <= 0 || k * CH * perPx >= n) continue; // #187: <= (a strip wholly before the track was made for nothing)
       let s = m.get(k);
       if (!s) {
-        s = strip(w, k, perPx, H, opt.color || 'rgb');
+        s = b3 ? strip3(b3, k, perPx, H) : strip(w, k, perPx, H, mode);
         m.set(k, s);
         if (m.size > KEEP) { // drop the strip furthest from here
           let far = null, fd = -1;
@@ -234,8 +299,11 @@ const Waves = (() => {
       if (X(lp[0]) >= 0 && X(lp[0]) <= W) g.fillRect(Math.round(X(lp[0])), 0, e, H);
       if (X(lp[1]) >= 0 && X(lp[1]) <= W) g.fillRect(Math.round(X(lp[1]) - e), 0, e, H);
     }
+    // #214: hot cues in their own colour with their letter (A-H), memory cues as before, saved loops as a bar.
+    const cps = cuePointsFor(opt, d);
+    if (cps) drawCuePoints(g, cps, a, b, X, W, H, r);
     // Cue points (hot cues and memory cues): a small marker on top and a faint line.
-    if (d && d.cuesMs && d.cuesMs.length) {
+    else if (d && d.cuesMs && d.cuesMs.length) {
       const sz = Math.max(4 * r, Math.min(8 * r, H * .12));
       for (const cue of d.cuesMs) {
         if (cue < a || cue > b) continue;
@@ -264,6 +332,39 @@ const Waves = (() => {
     g.fillRect(Math.round(W / 2 - r), 0, Math.max(2, Math.round(2 * r)), H);
   }
 
+  /** #214: the deck's cue points (kind, letter, colour), when the box sent them for this track; else null. */
+  function cuePointsFor(opt, d) {
+    const c = opt && opt.cuePoints;
+    return c && d && c.trackKey === d.trackKey && Array.isArray(c.cues) && c.cues.length ? c.cues : null;
+  }
+  const HOT_DEFAULT = '#30d26e'; // a hot cue with no colour set shows green, as on the players
+  const cueLetter = h => h >= 1 && h <= 26 ? String.fromCharCode(64 + h) : '';
+
+  /** Hot cues: a coloured line and a tag with the letter; memory cues: the white marker; saved loops: a bar on top. */
+  function drawCuePoints(g, cps, a, b, X, W, H, r) {
+    const sz = Math.max(4 * r, Math.min(8 * r, H * .12)), fs = Math.round(Math.max(8 * r, Math.min(11 * r, H * .16)));
+    g.font = '700 ' + fs + 'px "JetBrains Mono", ui-monospace, monospace';
+    for (const c of cps) {
+      const end = c.loop && c.endMs > c.ms ? c.endMs : c.ms;
+      if (end < a || c.ms > b) continue;
+      const x = Math.round(X(c.ms));
+      if (c.loop && c.endMs > c.ms) { // a saved loop: a bar along the top in its colour
+        g.fillStyle = c.color || '#ffb000';
+        g.globalAlpha = .55; g.fillRect(Math.max(0, x), 0, Math.min(W, Math.round(X(c.endMs))) - Math.max(0, x), Math.max(2, Math.round(3 * r))); g.globalAlpha = 1;
+      }
+      if (c.ms < a) continue;
+      if (c.hot >= 1) {
+        const col = c.color || HOT_DEFAULT, tw = fs + 4 * r;
+        g.fillStyle = col; g.globalAlpha = .45; g.fillRect(x, 0, Math.max(1, r), H); g.globalAlpha = 1;
+        g.fillRect(x, 0, tw, fs + 3 * r);
+        g.fillStyle = '#000'; g.fillText(cueLetter(c.hot), x + 2 * r, fs + r);
+      } else {
+        g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(x, 0, Math.max(1, r), H);
+        g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x - sz, 0); g.lineTo(x + sz, 0); g.lineTo(x, sz * 1.2); g.closePath(); g.fill();
+      }
+    }
+  }
+
   const PHRASE_SHADE = k => /CHORUS|UP/.test(k) ? '#ffffff' : /DOWN|BRIDGE/.test(k) ? '#555555' : '#9a9a9a';
   /**
    * #209 SECTIONS: COLOURS (LAYOUT, this phone): each section in its own colour, like rekordbox's phrase colours.
@@ -280,10 +381,12 @@ const Waves = (() => {
     const [g, W, H, r] = opt.fit(c);
     c._wait = null;
     if (!W || !H) return; // not laid out yet (a canvas of 0 px can't be drawn from)
-    const n = w.overview.length / 4;
+    const b3 = bandsFor(opt, d), ob = b3 && b3.overview && b3.overview.length >= 3 ? b3.overview : null; // #214
+    const n = ob ? ob.length / 3 : w.overview.length / 4;
     const st = opt.struct && opt.struct.trackKey === d.trackKey && d.durationMs ? opt.struct : null;
     const bh = st ? Math.round(Math.max(3 * r, H * .18)) : 0; // whole pixels: the band's edge stays sharp
-    const sig = [w.key, W, H, opt.color, opt.sections, st ? st.phrases.length : 0, (d.cuesMs || []).join(), d.durationMs].join('|');
+    const cps = cuePointsFor(opt, d);
+    const sig = [w.key, W, H, opt.color, ob ? ob.length : 0, opt.sections, st ? st.phrases.length : 0, (d.cuesMs || []).join(), cps ? cps.length : 0, d.durationMs].join('|');
     if (!c._ov || c._ov.sig !== sig) {
       const b = document.createElement('canvas');
       b.width = W; b.height = H;
@@ -291,7 +394,18 @@ const Waves = (() => {
       // #187: a strip narrower than the data (a small window) shows each column's loudest moment and the colour of
       // everything under it. It used to show one segment in three or four and skip the rest, peaks included.
       const o = w.overview;
-      for (let x = 0; n && x < W; x++) {
+      if (ob) for (let x = 0; n && x < W; x++) { // #214 3-BAND: each band's peak in the column, from the bottom
+        const i0 = Math.floor(x / W * n), i1 = Math.min(n, Math.max(i0 + 1, Math.floor((x + 1) / W * n)));
+        const v = [0, 0, 0];
+        for (let i = i0; i < i1; i++) for (let k = 0; k < 3; k++) if (ob[i * 3 + k] > v[k]) v[k] = ob[i * 3 + k];
+        const hs = v.map((q, k) => q / 127 * (H - bh) * B3_SCALE[k]);
+        for (const [k, key] of [[0, 'low'], [1, 'mid'], [2, 'high']]) {
+          if (hs[k] < .5) continue;
+          bg.fillStyle = 'rgb(' + (k === 1 && hs[1] <= hs[0] ? B3.both : B3[key]).join(',') + ')';
+          bg.fillRect(x, H - hs[k], 1, hs[k]);
+        }
+      }
+      else for (let x = 0; n && x < W; x++) {
         const i0 = Math.floor(x / W * n), i1 = Math.min(n, Math.max(i0 + 1, Math.floor((x + 1) / W * n)));
         let mx = 0, wr = 0, wg = 0, wb = 0, ws = 0;
         for (let i = i0; i < i1; i++) { const hh = o[i * 4], wt = hh * hh + 1; if (hh > mx) mx = hh; wr += o[i * 4 + 1] * wt; wg += o[i * 4 + 2] * wt; wb += o[i * 4 + 3] * wt; ws += wt; }
@@ -307,7 +421,8 @@ const Waves = (() => {
       }
       if (d.durationMs) {
         bg.fillStyle = '#9a9a9a';
-        for (const cue of d.cuesMs || []) bg.fillRect(Math.round(cue / d.durationMs * W), 0, Math.max(1, Math.round(r)), Math.round(H * .3));
+        if (cps) for (const c of cps) { bg.fillStyle = c.hot >= 1 ? c.color || HOT_DEFAULT : '#9a9a9a'; bg.fillRect(Math.round(c.ms / d.durationMs * W), 0, Math.max(1, Math.round(r)), Math.round(H * (c.hot >= 1 ? .4 : .3))); }
+        else for (const cue of d.cuesMs || []) bg.fillRect(Math.round(cue / d.durationMs * W), 0, Math.max(1, Math.round(r)), Math.round(H * .3));
       }
       c._ov = { sig, b, drawn: '' };
     }
@@ -359,6 +474,6 @@ const Waves = (() => {
     return [c.getContext('2d'), W, H, r];
   }
 
-  return { detail, overview, wait, beat, beatsIn, CH, box, fit, PHRASE_COLOURS, phraseColour };
+  return { detail, overview, wait, beat, beatsIn, CH, box, fit, PHRASE_COLOURS, phraseColour, B3, bandsAt, bandPixel, bandsFor, cuePointsFor };
 })();
 if (typeof module !== 'undefined') module.exports = Waves;

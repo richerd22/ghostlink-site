@@ -52,7 +52,7 @@ function connect() {
     ws._clk = setInterval(tick, 20000); // #211: never one reading: the box waits for a few that agree
   };
   ws.onmessage = m => { sockAt = Date.now(); let j; try { j = JSON.parse(m.data); } catch (e) { return; } bigUntil = 0; handle(j); }; // #198: a torn message is skipped, not thrown // any message ends the wait for a long one ('big' sets it again)
-  ws.onclose = () => lost(ws, true);
+  ws.onclose = e => { if (e && e.code === 4401) { location.replace('/private.html?next=' + encodeURIComponent(location.pathname + location.search) + location.hash); return; } lost(ws, true); }; // #213 PRIVATE: sign in, never retry into a wall
 }
 /** This socket is done (closed, silent, or let go while hidden). Only the current one counts. */
 function lost(ws, say) {
@@ -117,6 +117,7 @@ function handle({ type, data }) {
       S.grids = data.grids || {}; // #84 beat grids
       Object.entries(data.structures || {}).forEach(([p, st]) => { S.structs[p] = st; });
       S.drops = data.drops || {}; // #192: the box's drops per deck, SURE (hi) / MAYBE (mid)
+      if (typeof TrackData !== 'undefined') try { TrackData.hello(data); } catch (e) { /* #214 extras only */ }
       S.played = data.played;
       S.events = data.events;
       renderAll();
@@ -132,6 +133,7 @@ function handle({ type, data }) {
     case 'structure': S.structs[data.player] = data.structure; nowShape = null; break;
     case 'grid': S.grids[data.player] = data.grid; break; // #84: beat lines on the waveforms
     case 'drops': (S.drops = S.drops || {})[data.player] = data; break; // #192
+    case 'bands': case 'cuepoints': if (typeof TrackData !== 'undefined') TrackData.msg(type, data); break; // #214 3-BAND, hot cue colours
     case 'artwork': renderDeck(data.player); break;
     case 'played': S.played.push(data); renderPlayed(); break;
     case 'night': S.played = data.played; renderPlayed(); break;
@@ -741,6 +743,8 @@ function waveOpt(d) {
   WAVE_OPT.windowS = Views.windowS(d, DV.zoom); WAVE_OPT.color = DV.color || 'rgb'; WAVE_OPT.sections = DV.sec || 'grey'; // #209
   WAVE_OPT.grid = (S.grids || {})[d.player] || null; WAVE_OPT.struct = S.structs[d.player] || null;
   WAVE_OPT.marks = typeof Cues !== 'undefined' && Cues.marks ? Cues.marks(d.player, d.trackKey) : null; // #163 CUES: a picked / called drop
+  const td = typeof TrackData !== 'undefined'; // #214: 3-BAND data and the cues' letters / colours (trackdata.js; without it as before)
+  WAVE_OPT.bands = td ? TrackData.forDeck(d) : null; WAVE_OPT.cuePoints = td ? TrackData.cuesFor(d) : null;
   return WAVE_OPT;
 }
 function drawDetail(c, w, pos, d) { Waves.detail(c, w, pos, d, waveOpt(d)); }
@@ -2552,7 +2556,7 @@ function cleanDV(v) {
     mode: ok('mode', ['tiles', 'stack', 'waves']), cols: ok('cols', ['auto', '1', '2', '3', '4']),
     wave: ok('wave', ['s', 'm', 'l', 'xl', 'giant']), zoom: ok('zoom', ['4', '8', '16', '32']), text: ok('text', ['s', 'm', 'l', 'xl']),
     show: Object.fromEntries(Object.keys(base.show).map(k => [k, v.show && k in v.show ? (v.show[k] ? 1 : 0) : 1])),
-    color: ok('color', ['rgb', 'blue', 'mono']), sec: ok('sec', ['grey', 'colour']), time: ok('time', ['remain', 'elapsed']), dim: ok('dim', ['0', '1']),
+    color: ok('color', ['rgb', 'blue', 'mono', '3band']), sec: ok('sec', ['grey', 'colour']), time: ok('time', ['remain', 'elapsed']), dim: ok('dim', ['0', '1']),
     hide: Array.isArray(v.hide) ? [...new Set(v.hide.map(Number).filter(n => n >= 1 && n <= 6))].sort() : [],
     fit: ok('fit', ['auto', 'off', 'always']),
   };
@@ -3039,6 +3043,7 @@ const GOTO = [
   ['VENUE · address, gear, contacts', 'status/venue', 'venue address gear contacts booth notes'],
   ['MUSIC AT THIS VENUE · BPM, not here', 'status/venue', 'bpm not here repeat usual start notes music'],
   ['VENUE WI-FI · saved passwords', 'status/venue', 'wifi password ssid venue'],
+  ['WHICH NETWORK · PRIVATE, HIDE THE NAME, SCREENS', 'status/which-network', 'private guest public wifi staff production network hide name ghostlink.local beacon screen tv link let in secure lock'],
   ['WI-FI MODE · hotspot', 'status/wifi', 'wifi hotspot network internet auto'],
   ['STAND BY · Wi-Fi quiet: stay off their Wi-Fi, all Wi-Fi off', 'status/wifi', 'wifi quiet stand by standby off venue network trouble interference radio airplane manager'],
   ['ROOMS · more than one box', 'status/rooms', 'rooms boxes room'],

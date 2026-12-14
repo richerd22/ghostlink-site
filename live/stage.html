@@ -71,7 +71,8 @@ body.pulse .big { animation: pulse 2s ease-in-out infinite; } /* one slow dim ev
   .wrap { padding: 3cqh 5cqw; }
   .top .tod { font-size: 4.5cqh; }
   .top .name { display: none; }
-  .mid small { font-size: 2.6cqh; }
+  .mid small { font-size: 2.6cqh; flex-wrap: wrap; justify-content: center; row-gap: 0; }
+  .mid small > * { white-space: nowrap; } /* #212: SET ENDS IN / · 5 MIN WARNING wrap as two whole lines */
   .sub { font-size: min(5.6cqh, 8.6cqw); }
   .mid a { font-size: 2.2cqh; }
   .banner { font-size: 5cqh; flex-wrap: wrap; }
@@ -161,6 +162,7 @@ function draw() {
   $('setLink').hidden = !v.link;
   set('onNow', v.onNow || '--'); set('next', v.next || '--'); set('nextSub', v.nextSub);
   $('foot').hidden = v.state === 'DONE' || (v.state === 'NONE' && !v.onNow);
+  $('foot').classList.toggle('no-next', !v.next); // #212 HUGE shows only NEXT at the foot: no next act, no foot
   $('banner').hidden = !v.banner;
   if (v.banner) { set('bText', v.banner.text); set('bTime', v.banner.time); $('banner').classList.toggle('go', v.banner.go); }
   // #128 other crew calls, small
@@ -187,20 +189,52 @@ function draw() {
   const st = $('stage'), W = st.clientWidth, H = st.clientHeight; // the screen as it's mounted (#128 rotate)
   const mo = document.querySelector('.mo-stage:not([hidden])'); // #140: the MOMENTS line (#135) takes room too
   const boost = typeof ScreenLook !== 'undefined' && ScreenLook.boost ? ScreenLook.boost() : 1; // #204 TIME LEFT ONLY / HUGE: bigger, the fit below trims it
-  const k = v.big.length + 'x' + W + 'x' + H + (v.banner ? 'b' : '') + (calls.length || '') + (nt ? 'n' : '') + (mo ? 'm' : '') + 'z' + boost;
-  if (k !== sizeKey) { // the digits as big as fit, a little less while a banner or calls are up
-    sizeKey = k;
-    $('big').style.fontSize = Math.floor(StageClockView.bigSize(v.big, W, H, boost) * (v.banner ? 0.85 : 1) * (calls.length ? 1 - 0.06 * calls.length : 1) * (nt ? 0.85 : 1)) + 'px';
+  const k = v.big.length + 'x' + W + 'x' + H + (v.banner ? 'b' + (v.banner.text + v.banner.time).length : '') + (calls.length || '') + (nt ? 'n' : '') + (mo ? 'm' : '') + 'z' + boost + (v.next ? 'x' : '') + document.documentElement.dataset.slScale + document.documentElement.dataset.slClock; // #212 a size flip refits
+  if (k !== sizeKey) { sizeKey = k; fitAll(v, W, H, boost, calls.length, nt); } // the digits as big as fit, a little less while a banner or calls are up
+}
+/**
+ * The time as big as the screen allows, everything on the screen, nothing cut (Dec 13: TIME LEFT ONLY was cut on an
+ * upright screen; #212 HUGE and a busy upright screen). 1) a wrap-up call one line wide at most; 2) the digits from
+ * bigSize, then smaller until the middle holds them (#140); 3) #212: if a row still doesn't fit, or the time isn't
+ * at least twice the size of the names, the other rows (calls, note, NEXT, the top) get smaller together and it tries again.
+ */
+function fitAll(v, W, H, boost, nCalls, nt) {
+  const rows = ['banner', 'calls', 'setNote', 'foot'].map($).concat(document.querySelector('.top'));
+  const mid = document.querySelector('.mid'), big = $('big'), sub = $('sub'), bn = $('banner');
+  let z = 1, fs = 0;
+  for (let round = 0; round < 8; round++) {
+    rows.forEach(r => { r.style.zoom = z === 1 ? '' : String(z); });
+    // #212: a wrap-up call is never cut at the edges (one line on a wide screen): smaller until it fits
+    bn.style.fontSize = '';
+    if (v.banner) {
+      let bs = parseFloat(getComputedStyle(bn).fontSize);
+      for (let i = 0; i < 20 && bn.scrollWidth > bn.clientWidth + 1 && bs > 14; i++) bn.style.fontSize = (bs = Math.floor(bs * 0.92)) + 'px';
+    }
+    big.style.fontSize = (fs = Math.floor(StageClockView.bigSize(v.big, W, H, boost) * (v.banner ? 0.85 : 1) * (nCalls ? 1 - 0.06 * nCalls : 1) * (nt ? 0.85 : 1))) + 'px';
     // #140: with a wrap-up call, a moment and the next act's note all up, the time could spill over the label and
     // the banner (seen on the demo): shrink it and the end time under it, the time staying the biggest, until the
     // middle holds them.
-    const mid = document.querySelector('.mid'), big = $('big'), sub = $('sub');
     sub.style.fontSize = '';
-    let fs = parseFloat(big.style.fontSize), ss = parseFloat(getComputedStyle(sub).fontSize);
+    let ss = parseFloat(getComputedStyle(sub).fontSize);
     for (let i = 0; i < 30 && (mid.scrollHeight > mid.clientHeight + 1 || big.scrollWidth > W * 0.97) && fs > 24; i++) { // and never wider than the screen
       big.style.fontSize = (fs = Math.floor(fs * 0.92)) + 'px';
       if (ss > fs * 0.4) sub.style.fontSize = (ss = Math.floor(Math.max(fs * 0.4, ss * 0.88))) + 'px';
     }
+    // #212: and back up while there is room (the guesses above are careful: an upright screen with a wrap-up call
+    // left half its height empty), never taller than bigSize lets it, never wider than the screen (measured)
+    const cap = Math.floor(H * 0.36 * (boost || 1));
+    for (let i = 0; i < 20 && fs < cap; i++) {
+      const n = Math.min(cap, Math.floor(fs * 1.05) + 1);
+      big.style.fontSize = n + 'px';
+      if (mid.scrollHeight > mid.clientHeight + 1 || big.scrollWidth > W * 0.94) { big.style.fontSize = fs + 'px'; break; }
+      fs = n;
+    }
+    const shown = [mid].concat(rows).filter(e => e && !e.hidden && e.getClientRects().length);
+    const over = shown.some(e => e.scrollHeight > e.clientHeight + 1);
+    const foot = $('foot'), nb = $('next');
+    const footFs = foot.hidden || !nb.getClientRects().length ? 0 : parseFloat(getComputedStyle(nb).fontSize) * z;
+    if (!over && fs >= footFs * 2) break; // the time at least twice the names under it
+    z *= 0.85;
   }
 }
 draw(); setInterval(draw, 250);

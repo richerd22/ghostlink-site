@@ -13,11 +13,18 @@
  *
  * DECKS → MIX (the button beside LAYOUT) shows it; LAYOUT → MIX VIEW: OFF / ON / AUTO (AUTO = by itself while two
  * decks play). A link can ask for it: ?mix=1 or ?mix=auto (this window only), #decks/mix. Saved per phone.
+ * #212 (Richard Dec 13: "sure ya but also have an option to turn that off. make sure it looks good"): AUTO is the
+ * default in the corner window (STACKED, wider than tall, under 900 x 600: defaultFor); phones held upright and big
+ * screens stay OFF until chosen. AUTO shows 1 s after two decks play and stays 4 s after (no flicker). Tapping MIX
+ * while AUTO shows it hides it until the next mix; tapping while hidden shows it until the end of the next mix. AUTO
+ * never squeezes it under an alert, DEAD AIR or a crew call: with too little room left the stacked decks stay.
  * Own file, loaded after app.js: if it is missing or throws, DECKS is exactly as before.
  */
 const MixView = (() => {
   const CLEAN = 0.04, FLAM = 0.12;  // share of a beat, as TRANSITIONS rates a blend (#74)
   const MODES = ['off', 'on', 'auto'];
+  const ENTER_MS = 1000, HOLD_MS = 4000; // #212 AUTO: two decks playing for 1 s brings it in, it stays 4 s after
+  const ROOM_IN = 120, ROOM_OUT = 100;   // #212 px it needs under the alerts (in / to stay)
 
   // ---------- pure (tested in src/test/js/mixview.test.js) ----------
 
@@ -133,7 +140,71 @@ const MixView = (() => {
     return [wa, b ? real * Math.max(0.2, rate(b)) : wa];
   }
 
-  const pure = { CLEAN, FLAM, MODES, isLoud, note, pair, phaseFrom, compare, say, match, matchText, windows };
+  /**
+   * #214 PHRASES: where the deck is in rekordbox's phrases and how far the next one is, from the beat grid (whole
+   * beats; the phrase starts are beat numbers) or, without a grid, from the BPM. → { kind (now), next, beats, bars,
+   * chorus (bars to the next CHORUS / DROP, or null) } or null (no phrase analysis for this track).
+   */
+  function phraseAhead(d, st, grid, pos) {
+    if (!d || !st || st.trackKey !== d.trackKey || !Array.isArray(st.phrases) || !st.phrases.length) return null;
+    const ph = st.phrases;
+    let i = -1;
+    for (let k = 0; k < ph.length; k++) { if (ph[k].startMs <= pos) i = k; else break; }
+    const nx = ph[i + 1];
+    if (!nx) return { kind: i >= 0 ? ph[i].kind : null, next: null, beats: null, bars: null, chorus: null };
+    const g = grid && grid.trackKey === d.trackKey && grid.beatMs && grid.beatMs.length ? grid.beatMs : null;
+    const beatNow = g ? (() => { let lo = 0, hi = g.length; while (lo < hi) { const m = (lo + hi) >> 1; if (g[m] <= pos) lo = m + 1; else hi = m; } return lo; })() : 0;
+    const beatMs = d.trackBpm > 0 ? 60000 / d.trackBpm : 500;
+    const beatsTo = p => g ? Math.max(0, p.startBeat - beatNow) : Math.max(0, Math.ceil((p.startMs - pos) / beatMs)); // beatNow: 1-based beat at pos
+    const beats = beatsTo(nx);
+    let chorus = null;
+    for (let k = i + 1; k < ph.length; k++) if (/CHORUS/.test(ph[k].kind || '')) { chorus = Math.ceil(beatsTo(ph[k]) / 4); break; }
+    return { kind: i >= 0 ? ph[i].kind : null, next: nx.kind, beats, bars: Math.ceil(beats / 4), chorus };
+  }
+
+  /** The words: "A → CHORUS IN 8 BARS · B → UP IN 4 BARS · PHRASES LINE UP". both = both decks playing. */
+  function phraseText(pa, pb, both) {
+    const bars = n => n + (n === 1 ? ' BAR' : ' BARS');
+    const one = (n, p) => !p || !p.next ? '' : n + ' → ' + p.next + (p.bars ? ' IN ' + bars(p.bars) : ' NOW')
+      + (p.chorus && !/CHORUS/.test(p.next) ? ' (CHORUS IN ' + p.chorus + ')' : '');
+    const out = [one('A', pa), one('B', pb)].filter(Boolean);
+    if (both && pa && pb && pa.beats != null && pb.beats != null) {
+      const off = pb.beats - pa.beats;
+      out.push(off === 0 ? 'PHRASES LINE UP' : 'B\'S PHRASE ' + Math.abs(off) + (Math.abs(off) === 1 ? ' BEAT ' : ' BEATS ') + (off > 0 ? 'LATER' : 'SOONER'));
+    }
+    return out.join(' · ');
+  }
+
+  /**
+   * #212 the mode nobody chose: AUTO in the corner window (STACKED, wider than tall, smaller than 900 x 600), else OFF.
+   * Why phones held upright stay OFF: there every deck is one short row and the phone is in a hand, not watched mid-mix;
+   * the two big waveforms would push the other decks off a screen that is scrolled anyway. A phone can pick AUTO.
+   */
+  function defaultFor(w, h, dvMode) { return dvMode === 'stack' && w >= h && (w < 900 || h < 600) ? 'auto' : 'off'; }
+
+  /** #212 AUTO's own state: a mix starts after ENTER_MS of two decks playing and ends HOLD_MS after. */
+  const autoState = () => ({ bothAt: 0, lastBoth: 0, active: false, id: 0, snooze: -1, pin: false, pinSaw: false });
+  /** One step (4 a second). both = two decks playing now. → show it? */
+  function autoStep(st, now, both) {
+    if (both) { if (!st.bothAt) st.bothAt = now; st.lastBoth = now; } else st.bothAt = 0;
+    if (!st.active && both && now - st.bothAt >= ENTER_MS) { st.active = true; st.id++; }
+    else if (st.active && !both && now - st.lastBoth >= HOLD_MS) { st.active = false; if (st.pinSaw) st.pin = false; }
+    if (st.active && st.pin) st.pinSaw = true;
+    return st.pin || (st.active && st.snooze !== st.id);
+  }
+  /** A tap on MIX in AUTO: showing → hidden until the next mix; hidden → shown until the end of the next mix. */
+  function autoTap(st, showing) {
+    if (showing) { st.pin = false; st.pinSaw = false; if (st.active) st.snooze = st.id; }
+    else { st.pin = true; st.pinSaw = st.active; st.snooze = -1; }
+    return st;
+  }
+  /** #212 the words for what a tap on MIX does now (the button's title and the line under LAYOUT). */
+  function tapWords(mode, showing) {
+    if (mode !== 'auto') return showing ? 'Tap: MIX VIEW off (back to every deck).' : 'Tap: MIX VIEW on.';
+    return showing ? 'Tap: hide MIX VIEW until the next mix. AUTO stays on.' : 'Tap: show MIX VIEW now, until the end of the next mix. AUTO stays on.';
+  }
+
+  const pure = { CLEAN, FLAM, MODES, ENTER_MS, HOLD_MS, ROOM_IN, ROOM_OUT, isLoud, note, pair, phaseFrom, compare, say, match, matchText, windows, phraseAhead, phraseText, defaultFor, autoState, autoStep, autoTap, tapWords };
   if (typeof document === 'undefined') return pure;
 
   // ---------- the page ----------
@@ -145,9 +216,12 @@ const MixView = (() => {
 
   const q = new URLSearchParams(location.search).get('mix');
   const linkMode = q == null ? null : q === 'auto' ? 'auto' : ['0', 'off', 'no'].includes(q) ? 'off' : 'on';
-  let mode = linkMode || (MODES.includes(ls('mixView')) ? ls('mixView') : 'off');
+  const dvMode = () => (typeof DV !== 'undefined' && DV && DV.mode) || 'tiles';
+  const saved = () => (MODES.includes(ls('mixView')) ? ls('mixView') : null);
+  let mode = linkMode || saved() || defaultFor(innerWidth, innerHeight, dvMode());
+  const chosen = () => !!(linkMode || saved()); // nobody chose: the mode follows the window (defaultFor)
   const since = {};
-  let shown = false, autoUntil = 0, cur = { a: null, b: null, mixing: false, both: false }, raf = 0;
+  let shown = false, auto = autoState(), cur = { a: null, b: null, mixing: false, both: false }, raf = 0, roomy = true;
 
   // ---------- DOM ----------
   const CSS = [
@@ -169,6 +243,10 @@ const MixView = (() => {
     '.mv-say { font-weight: 700; letter-spacing: .06em; white-space: nowrap; }',
     '.mv-say[data-tone="warn"] { color: var(--warn); } .mv-say[data-tone="grey"] { color: var(--grey); }',
     '.mv-match { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1 1 auto; }',
+    // #212 in and out without a jump: the view (or the decks coming back) fades in over a quarter second
+    '@keyframes mvFade { from { opacity: 0; } }',
+    '.mixv.mv-in, #decks #stack.mv-in, #decks #deckgrid.mv-in { animation: mvFade .25s ease-out; }',
+    '@media (prefers-reduced-motion: reduce) { .mixv.mv-in, #decks #stack.mv-in, #decks #deckgrid.mv-in { animation: none; } }',
     '.mv-none { flex: 1 1 0; display: flex; align-items: center; justify-content: center; color: var(--grey); font-size: 12px; border: 1px dashed var(--line); min-height: 28px; }',
     '@media (min-width: 700px) { .mv-head { font-size: 15px; line-height: 21px; } .mv-n { font-size: 20px; } .mv-mid { font-size: 14px; } .mv-ph { width: 220px; height: 26px; } }',
   ].join('\n');
@@ -187,10 +265,11 @@ const MixView = (() => {
   const A = deckBox('mv-a'), B = deckBox('mv-b');
   B.box.append(B.head); // B: waveform first, its line under it (the two waveforms touch)
   const mid = el('div', 'mv-mid');
-  const meter = el('canvas', 'mv-ph'), sayEl = el('span', 'mv-say'), matchEl = el('span', 'mv-match');
+  const meter = el('canvas', 'mv-ph'), sayEl = el('span', 'mv-say'), matchEl = el('span', 'mv-match'), phEl = el('span', 'mv-match mv-phr');
   meter.setAttribute('aria-hidden', 'true');
   sayEl.setAttribute('aria-live', 'polite');
-  mid.append(meter, sayEl, matchEl);
+  phEl.title = 'rekordbox phrases: what comes next on each deck, in bars';
+  mid.append(meter, sayEl, matchEl, phEl);
   const none = el('div', 'mv-none', 'NO NEXT DECK: load a track on another player.');
   root.append(A.box, B.box, none, mid);
   const bar = sec.querySelector('.deckbar');
@@ -201,14 +280,17 @@ const MixView = (() => {
   const btn = el('button', null, 'MIX'); btn.type = 'button'; btn.id = 'mixBtn';
   btn.title = 'MIX VIEW: the deck on air and the next one lined up, with a phase meter';
   if (bar) bar.insertBefore(btn, $('layoutBtn') || null);
-  btn.addEventListener('click', () => set(shown ? 'off' : 'on'));
+  btn.addEventListener('click', () => {
+    if (mode === 'auto') { autoTap(auto, shown); tick(); return; } // #212: AUTO stays; this mix only
+    set(shown ? 'off' : 'on');
+  });
 
   // LAYOUT → MIX VIEW: OFF / ON / AUTO
   const panel = $('layoutPanel');
   let row = null;
   if (panel) {
     row = el('div', 'lp-row');
-    row.append(el('small', null, 'MIX VIEW (AUTO: BY ITSELF WHILE TWO DECKS PLAY)'));
+    row.append(el('small', null, 'MIX VIEW (AUTO: BY ITSELF WHILE TWO DECKS PLAY · A SMALL WINDOW STARTS ON AUTO)'));
     const bs = el('div', 'buttons');
     for (const [v, name] of [['off', 'OFF'], ['on', 'ON'], ['auto', 'AUTO']]) {
       const b = el('button', null, name); b.type = 'button'; b.dataset.mixMode = v;
@@ -216,6 +298,7 @@ const MixView = (() => {
       bs.append(b);
     }
     row.append(bs);
+    row.append(el('div', 'note', 'AUTO: the MIX button hides it until the next mix, or shows it until the end of the next one. Alerts and crew calls always stay in view.'));
     const after = panel.querySelector('.lp-quick');
     panel.insertBefore(row, after ? after.nextSibling : null);
   }
@@ -224,13 +307,14 @@ const MixView = (() => {
   function set(v) {
     if (!MODES.includes(v)) return;
     mode = v; ls('mixView', v);
-    autoUntil = 0;
+    auto = autoState();
     tick();
   }
   function paintButtons() {
     btn.classList.toggle('on', shown);
     btn.setAttribute('aria-pressed', String(shown));
     btn.textContent = mode === 'auto' ? 'MIX · AUTO' : 'MIX';
+    btn.title = 'MIX VIEW: the deck on air and the next one lined up, with a phase meter. ' + tapWords(mode, shown);
     if (row) row.querySelectorAll('[data-mix-mode]').forEach(b => b.classList.toggle('on', b.dataset.mixMode === mode));
   }
 
@@ -239,13 +323,20 @@ const MixView = (() => {
     const hide = typeof DV !== 'undefined' && DV && Array.isArray(DV.hide) ? DV.hide : [];
     return Object.values(S.decks || {}).filter(d => d && d.player <= 6 && !hide.includes(d.player));
   }
+  /** #212: the room under DECKS' bar, alerts and crew calls (they sit above it and always stay in view). */
+  function room() {
+    const at = [shown ? root : null, stackEl, $('deckgrid')].find(e => e && e.getClientRects().length);
+    return at ? innerHeight - at.getBoundingClientRect().top : innerHeight;
+  }
   function want() {
+    if (!chosen()) mode = defaultFor(innerWidth, innerHeight, dvMode()); // follows the window until someone picks
+    const a = autoStep(auto, Date.now(), !!(cur.a && cur.both));
     if (mode === 'off' || !cur.a) return false;
     if (mode === 'on') return true;
-    const now = Date.now();
-    if (cur.both) autoUntil = now + 4000; // AUTO: stays 4 s after the second deck stops, no flicker
-    return now < autoUntil;
+    roomy = room() >= (shown ? ROOM_OUT : ROOM_IN); // too little room under an alert: the stacked decks (they fit any height)
+    return a && roomy;
   }
+  function fadeIn(e) { if (!e) return; e.classList.remove('mv-in'); void e.offsetWidth; e.classList.add('mv-in'); }
   function tick() {
     try {
       const list = decksList();
@@ -256,14 +347,18 @@ const MixView = (() => {
         shown = on;
         root.hidden = !on;
         sec.classList.toggle('mix-on', on);
-        if (on) { size(); if (!raf) raf = requestAnimationFrame(draw); }
-        else if (typeof FIT !== 'undefined') FIT.sig = ''; // the decks refit at once
+        if (on) { size(); if (raf) { cancelAnimationFrame(raf); raf = 0; } draw(); fadeIn(root); } // drawn before the first paint: no empty frame
+        else { if (typeof FIT !== 'undefined') FIT.sig = ''; fadeIn(stackEl); fadeIn($('deckgrid')); } // the decks refit at once
       }
       paintButtons();
     } catch (e) { shown = false; root.hidden = true; sec.classList.remove('mix-on'); }
   }
   setInterval(tick, 250);
   addEventListener('resize', () => { if (shown) size(); });
+  if ('ResizeObserver' in window) { // #212 an alert or a crew call above: the view makes room at once
+    const ro = new ResizeObserver(() => { if (shown) size(); });
+    ['crewCalls', 'alert', 'away', 'curfewBar', 'demoBar', 'showAlerts', 'setTimeDecks'].forEach(id => { if ($(id)) ro.observe($(id)); });
+  }
   addEventListener('hashchange', hash);
   function hash() { if (location.hash === '#decks/mix') { set('on'); } }
 
@@ -272,7 +367,7 @@ const MixView = (() => {
   function size() {
     const top = Math.round(root.getBoundingClientRect().top + (window.scrollY || 0));
     sizedTop = top;
-    const h = Math.max(170, Math.min(innerHeight - top - 6, Math.max(300, innerWidth * 0.75)));
+    const h = Math.max(ROOM_OUT - 6, Math.min(innerHeight - top - 6, Math.max(300, innerWidth * 0.75))); // #212 under alerts too (was at least 170: pushed past the bottom)
     root.style.height = h + 'px';
   }
 
@@ -285,6 +380,8 @@ const MixView = (() => {
     opt.grid = (S.grids || {})[d.player] || null;
     opt.struct = (S.structs || {})[d.player] || null;
     opt.marks = typeof Cues !== 'undefined' && Cues.marks ? Cues.marks(d.player, d.trackKey) : null;
+    const td = typeof TrackData !== 'undefined'; // #214 3-BAND, hot cue colours (trackdata.js)
+    opt.bands = td ? TrackData.forDeck(d) : null; opt.cuePoints = td ? TrackData.cuesFor(d) : null;
     return opt;
   }
   const posOf = d => (typeof position === 'function' ? position(d) : d.positionMs || 0);
@@ -383,6 +480,9 @@ const MixView = (() => {
         if (sayEl.dataset.tone !== s.tone) sayEl.dataset.tone = s.tone;
         const mt = matchText(match(a, b, typeof camelot === 'function' ? camelot : null, typeof keysMix === 'function' ? keysMix : null));
         if (matchEl.textContent !== mt) matchEl.textContent = mt;
+        const sts = S.structs || {}, grs = S.grids || {}; // #214 PHRASES
+        const pt = phraseText(phraseAhead(a, sts[a.player], grs[a.player], pa), b ? phraseAhead(b, sts[b.player], grs[b.player], pb) : null, cur.both);
+        if (phEl.textContent !== pt) { phEl.textContent = pt; phEl.hidden = !pt; }
       }
     } catch (e) { if (typeof oops === 'function') oops(e); }
     const playing = cur.a && (cur.a.playing || (cur.b && cur.b.playing));
@@ -400,6 +500,6 @@ const MixView = (() => {
 
   hash();
   tick();
-  return Object.assign({}, pure, { showing: () => shown, mode: () => mode, set, pairNow: () => cur });
+  return Object.assign({}, pure, { showing: () => shown, mode: () => mode, set, pairNow: () => cur, chosen, defaultMode: () => defaultFor(innerWidth, innerHeight, dvMode()), autoNow: () => auto, roomy: () => roomy });
 })();
 if (typeof module !== 'undefined') module.exports = MixView;
