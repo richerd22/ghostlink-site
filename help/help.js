@@ -53,6 +53,7 @@
     ["how-to/weather.html", "WEATHER: WIND, GUSTS, THUNDER, HOLD?", "HOW TO"],
     ["how-to/what-kind-of-night.html", "WHAT KIND OF NIGHT? EVERY USE CASE", "HOW TO"],
     ["how-to/end-of-night.html", "THE END OF NIGHT CARD", "HOW TO"],
+    ["how-to/spare.html", "A SPARE BOX", "HOW TO"],
     ["how-to/after-the-night.html", "AFTER THE NIGHT", "HOW TO"],
     ["new-venue.html", "FIRST NIGHT AT A NEW VENUE", "START"],
     ["troubleshooting.html", "SOMETHING'S WRONG", "FIXES"],

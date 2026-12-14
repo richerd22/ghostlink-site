@@ -37,6 +37,7 @@ const Lines = (() => {
     ['venue', '#venueHintLine', "VENUE FROM WI-FI: YOU'RE AT X - SWITCH TONIGHT? (#160, nodecks.js)"],
     ['mixcloud', '#mixcloudNow', 'MIXCLOUD CHECK while recording'],
     ['recnow', '#recNow', '● RECORDING on NOW: who started it, how long (#159; the header pill shows it on every tab)'],
+    ['spare', '#spareLine', 'SPARE TOOK OVER AT 01:12 - MAIN WENT QUIET (#223; calm, never a warning colour)'],
     ['eon', '#eonReady', 'END OF NIGHT card ready'],
     ['tonight', '#tonightCard', "TONIGHT ISN'T SET UP (NOW; never while music plays; once a night; #162)"],
     ['sound', '#soundSetupLine, #soundChip:not(.warn)', 'SOUND CARD FOUND / IN · SET UP (goes by itself after 60 s)'],

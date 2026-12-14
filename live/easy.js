@@ -94,7 +94,8 @@ const Easy = (() => {
     else if (s.cable === false) add('DJ CABLE', 'fix', "Plug the DJ cable: GHOST LINK's network port to the DJ switch, or the mixer's LINK port.");
     else if (s.cable && !s.djAddress) add('DJ CABLE', 'look', 'In, no address yet. It usually sorts itself out within a minute.');
     else if (s.cable) add('DJ CABLE', 'ok', 'IN');
-    if (s.link === 'LISTEN_ONLY') add('LISTEN ONLY', 'fix', 'GHOST LINK is quiet on the DJ network: decks show BPM only. Tap REJOIN when you want titles back.', 'controls', 'REJOIN');
+    if (s.link === 'LISTEN_ONLY' && s.spare && s.spare.role === 'spare') add('SPARE', 'ok', 'This box is the SPARE: it listens only and takes over by itself if the main goes quiet.');
+    else if (s.link === 'LISTEN_ONLY') add('LISTEN ONLY', 'fix', 'GHOST LINK is quiet on the DJ network: decks show BPM only. Tap REJOIN when you want titles back.', 'controls', 'REJOIN');
     else if (s.link === 'BACKED_OFF') add('BACKED OFF', 'look', 'Another device used our number. GHOST LINK comes back on a free one by itself in about 30 s.');
     if (s.cable !== false && s.link !== 'LISTEN_ONLY' && !dc) {
       if (byEar && !n) { /* nothing to turn on */ }
