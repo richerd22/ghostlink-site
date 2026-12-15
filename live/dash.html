@@ -143,6 +143,7 @@ window.GLEarly = (function () {
 <link rel="stylesheet" href="calm.css"><!-- #145 CALM -->
 <link rel="stylesheet" href="lights.css"><!-- #119 LIGHTS -->
 <link rel="stylesheet" href="lightslisten.css"><!-- #169 LIGHTS LISTEN -->
+<link rel="stylesheet" href="luma.css"><!-- #226 FOR LUMA -->
 <link rel="stylesheet" href="characters.css"><!-- #182 CHARACTERS picker -->
 <link rel="stylesheet" href="requests.css"><!-- #122 ASK THE DJ -->
 <link rel="stylesheet" href="roles.css"><!-- #197 ROLES PASS TWO: the corner window's NOW, the night at a glance, WHO ARE YOU TONIGHT? -->
@@ -587,6 +588,8 @@ window.GLEarly = (function () {
       <div class="note tip" hidden>/ghostlink/beat (i beat, f bpm, i deck), /ghostlink/downbeat, /ghostlink/bpm, /ghostlink/phrase (s section), /ghostlink/onair (s title, s artist), /ghostlink/deck/N/beat, /ghostlink/next, /ghostlink/drop, and DECK CONTROLS presses as /ghostlink/control (s stopall/stop/play/load, i deck). For Resolume, TouchDesigner, MadMapper, QLC+, lighting desks.</div>
       <div class="note" id="oscNote"></div>
     </form>
+    <h2 class="local-only" data-k="luma">FOR LUMA</h2><!-- #226, luma.js: OSC OUT's 0-1 profile for the Luma lighting app -->
+    <div class="local-only showctl lu" id="luma"></div>
     <h2 class="local-only" data-k="lights">LIGHTS</h2><!-- #119, lights.js -->
     <div class="local-only showctl lights" id="lights"></div>
     <h2 class="local-only" data-k="lights-listen">LIGHTS LISTEN</h2><!-- #169, lightslisten.js: reads the desk, never sends -->
@@ -630,6 +633,8 @@ window.GLEarly = (function () {
     <div class="local-only" id="shareLinks"></div>
     <h2 class="local-only" data-k="api-keys">API KEYS</h2><!-- #126, apikeys.js -->
     <div class="local-only" id="apiKeys"></div>
+    <h2 class="local-only" data-k="events-out">EVENTS OUT</h2><!-- #227 EVENTS OUT, eventsout.js: webhooks + OBS (owner) -->
+    <div class="local-only" id="eventsOutBox"></div>
 
     <h3 class="group" id="g-box">THE BOX</h3>
     <h2 data-k="controls">CONTROLS</h2>
@@ -826,6 +831,7 @@ window.GLEarly = (function () {
 <script src="visuals.js"></script>
 <script src="lights.js"></script><!-- #119 LIGHTS, own file -->
 <script src="lightslisten.js"></script><!-- #169 LIGHTS LISTEN, own file -->
+<script src="luma.js"></script><!-- #226 FOR LUMA, own file -->
 <script src="demo.js"></script>
 <script src="tour.js"></script>
 <script src="insights.js"></script>
@@ -886,6 +892,7 @@ window.GLEarly = (function () {
 <script src="cast.js" data-optional></script><!-- #189 THE CAST'S WORLD: THE GREEN ROOM, drop-bys, tells (after asides.js; without it nothing changes) -->
 <script src="mydash.js"></script><!-- #170 MY DASH: pins, MINE's action blocks, own file -->
 <script src="livegradient.js" data-optional></script><script src="themeedit.js" data-optional></script><script src="venuelook.js" data-optional></script><script src="screenlook.js" data-optional></script><!-- #181 LIVE GRADIENT, the THEMES picker + MAKE YOUR OWN, VENUE LOOK: own files -->
+<script src="eventsout.js" data-optional></script><!-- #227 EVENTS OUT card (owner) -->
 <script src="spare.js" data-optional></script><!-- #223 SPARE card + the calm SPARE TOOK OVER line -->
 <script src="practice.js" data-optional></script><!-- #224 PRACTICE DECKS / REPLAY A NIGHT (owner) -->
 <script src="practicebar.js" data-optional></script><!-- #224 the PRACTICE / REPLAY strip on every screen -->

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>USING GHOST LINK WITH LUMA - GHOST LINK HELP</title>
+<meta name="description" content="GHOST LINK help: the drop, sections, the changeover and HOLD as controls the Luma lighting app can learn.">
+<meta name="theme-color" content="#000000">
+<link rel="canonical" href="https://ghostlink.cold.fyi/help/how-to/luma.html">
+<link rel="icon" href="../../icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="../../icon-180.png">
+<link rel="preload" href="../../JetBrainsMono_400Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../../www.css">
+<link rel="stylesheet" href="../help.css">
+
+<!-- tpa-meta-pixel: Meta base code, loaded only after a YES. See the footer note. -->
+<script>(function(){var K='tpa-consent',P='1187380577150008',v=null;try{v=localStorage.getItem(K)}catch(e){}if(navigator.globalPrivacyControl)return;function load(){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',P);fbq('track','PageView')}if(v==='yes'){load();return}if(v==='no')return;function ask(){var d=document.createElement('div');d.className='px-ask';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookies');d.innerHTML='<span>Can a Meta pixel count this visit for our ads? <a href="https://thirdpolararch.com/privacy">What we collect</a></span>'+'<button type="button" data-v="no">NO THANKS</button><button type="button" data-v="yes">OK</button>';d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;try{localStorage.setItem(K,b.dataset.v)}catch(x){}d.remove();if(b.dataset.v==='yes')load()});document.body.appendChild(d)}if(document.body)ask();else document.addEventListener('DOMContentLoaded',ask)})();</script>
+<style>.px-note{display:block;margin-top:.6em;font-size:.82em;opacity:.72}.px-note a{color:inherit}.px-ask{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px;background:#000;color:#fff;border:1px solid #444;font:inherit;font-size:14px}.px-ask span{flex:1 1 220px}.px-ask a{color:inherit}.px-ask button{font:inherit;padding:8px 14px;background:#000;color:#fff;border:1px solid #fff;cursor:pointer}.px-ask button[data-v=yes]{background:#fff;color:#000}</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="../../" aria-label="GHOST LINK, home"><span class="mark-ghost" aria-hidden="true">  .--.
+ / oo \
+|      |
+|      |
+ \/\/\/</span><span class="mark-word">GHOST LINK</span></a>
+    <nav aria-label="Help">
+      <a href="../quick-start.html">QUICK START</a>
+      <a href="../guide.html">GUIDE</a>
+      <a href="../how-to/index.html">HOW TO</a>
+      <a href="../faq.html">FAQ</a>
+      <a class="wl" href="../index.html">HELP</a>
+    </nav>
+  </div>
+</header>
+
+<main class="help-main">
+  <div class="wrap">
+    <p class="crumbs"><a href="../index.html">HELP</a> / <a href="../how-to/index.html">HOW TO</a></p>
+    <article class="doc">
+<h1>USING GHOST LINK WITH LUMA</h1>
+
+<p class="lead">Luma is a free, open-source lighting app. GHOST LINK can send it what the box knows, as controls Luma can learn.</p>
+<h2 id="what">WHAT IT GIVES LUMA</h2>
+<p>Luma reads every OSC number as a control from 0 to 1. <b class="ui">FOR LUMA</b> sends GHOST LINK's knowledge that way:</p>
+<ul>
+  <li><b>The drop:</b> a flash on the drop itself, and a control that climbs over the 8 bars before it.</li>
+  <li><b>The music:</b> beats, bar position, the tempo, the section (intro, verse, chorus, up, down, bridge, outro, when the tracks have rekordbox phrases), how far through it, and how loud this part of the track is.</li>
+  <li><b>The night:</b> which decks are on air, two decks mixing, the changeover to the next DJ, HOLD, SHOW STOP and dead air.</li>
+</ul>
+<p>The full list of addresses is in the card: <b class="ui">COPY THE LIST</b>.</p>
+<h2 id="steps">SET IT UP</h2>
+<ol class="how">
+  <li><p>The Luma computer on the same Wi-Fi as the box. In Luma, turn on its OSC input and note the port.</p></li>
+<li><p>Unlock first, if this phone isn't already: <b class="ui">STATUS</b> &rarr; type the password where it says <i>password or crew code</i> &rarr; <b class="ui">UNLOCK</b>. This one needs the owner's password.</p></li>
+  <li><p><b class="ui">STATUS</b> &rarr; <b class="ui">MORE</b> &rarr; <b class="ui">FOR LUMA</b>: type the Luma computer's address and port (like <i>192.168.1.30:8000</i>) &rarr; <b class="ui">ADD</b>.</p></li>
+  <li><p>To map a control: start learning in Luma, then tap <b class="ui">LEARN</b> on that row. GHOST LINK sends that one alone, three times, so Luma picks the right one.</p></li>
+</ol>
+<h2 id="link">LUMA AND GHOST LINK ON THE DJ NETWORK</h2>
+<p>Luma can read the decks too, and takes a player number of its own. Both can be on the DJ network when each has a free number. If you'd rather be sure they never clash, turn on <a href="listen-only.html">LISTEN ONLY</a> on GHOST LINK: it then takes no number at all.</p>
+<h2 id="off">TURN IT OFF</h2>
+<p><b class="ui">STATUS</b> &rarr; <b class="ui">MORE</b> &rarr; <b class="ui">FOR LUMA</b> &rarr; tap <b class="ui">STANDARD</b> on that computer (or remove it from <b class="ui">OSC OUT</b>). Nothing more is sent.</p>
+<p>That computer gets only the Luma controls, never GHOST LINK's normal OSC. Nothing is ever sent to the decks or the mixer. GHOST LINK only sends network messages to Luma; none of Luma's own code is in GHOST LINK.</p>
+<p class="small">From Luma's own description of its OSC input. Not tried in Luma yet.</p>
+
+<div class="pager"><a class="btn" href="index.html#apps">ALL APPS</a> <a class="btn" href="lights-and-visuals.html">LIGHTS AND VISUALS</a></div>
+
+    </article>
+    <p class="stuck">Still stuck? <a href="mailto:hello@thirdpolararch.com">hello@thirdpolararch.com</a> · <a href="../index.html">All help</a></p>
+  </div>
+</main>
+
+<div class="venue-link">
+  <div class="wrap"><a href="https://gl.cold.fyi">AT A VENUE? <span>OPEN THE DASHBOARD &rarr;</span></a></div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <a class="tpa" href="https://thirdpolararch.com" aria-label="Third Polar Arch"><img src="../../tpa-lockup-on-dark.svg" alt="Third Polar Arch" width="160" height="22"></a>
+    <p class="main">GHOST LINK is a Third Polar Arch device. Boston.</p>
+    <p><a href="mailto:hello@thirdpolararch.com">hello@thirdpolararch.com</a></p>
+    <p>Built on <a href="https://github.com/Deep-Symmetry/beat-link">beat-link</a> by Deep Symmetry (EPL-2.0). Type is JetBrains Mono (OFL).</p>
+    <p>Not affiliated with Pioneer DJ or AlphaTheta.</p>
+    <p>made with &lt;3 in Boston by <a href="https://thirdpolararch.com">Third Polar Arch</a> · <a href="https://thirdpolararch.com/terms">Terms</a> · <a href="https://thirdpolararch.com/privacy">Privacy</a></p>
+  <span class="px-note">With your OK, a Meta pixel counts visits from our ads (never with Global Privacy Control on) - <a href="https://thirdpolararch.com/privacy">what we collect</a>. <a href="#" onclick="try{localStorage.removeItem('tpa-consent')}catch(e){}location.reload();return false">Change my answer</a>.</span></div>
+</footer>
+
+<script src="../help.js" defer></script>
+</body>
+</html>

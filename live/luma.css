@@ -1,0 +1,12 @@
+/* #226 FOR LUMA (luma.js): the computers, then one row per control with a meter and LEARN. */
+.lu .lu-target { margin: 4px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lu .lu-seg { display: inline-flex; gap: 4px; }
+.lu .lu-listhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
+.lu .lu-list { display: grid; gap: 4px; margin-top: 6px; }
+.lu .lu-row { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid rgba(255,255,255,.08); }
+.lu .lu-meter { height: 8px; border: 1px solid currentColor; opacity: .7; position: relative; }
+.lu .lu-meter span { position: absolute; left: 0; top: 0; bottom: 0; background: currentColor; }
+.lu .lu-txt { display: flex; flex-direction: column; min-width: 0; }
+.lu .lu-addr { overflow-wrap: break-word; font-size: .85em; }
+.lu .lu-txt small { opacity: .7; }
+.lu button.on { outline: 1px solid currentColor; }

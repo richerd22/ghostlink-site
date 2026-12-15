@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EVENTS OUT: WEBHOOKS AND OBS - GHOST LINK HELP</title>
+<meta name="description" content="GHOST LINK help: send what happens tonight to a Discord or Slack channel, your own tools, or OBS Studio.">
+<meta name="theme-color" content="#000000">
+<link rel="canonical" href="https://ghostlink.cold.fyi/help/how-to/events-out.html">
+<link rel="icon" href="../../icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="../../icon-180.png">
+<link rel="preload" href="../../JetBrainsMono_400Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../../www.css">
+<link rel="stylesheet" href="../help.css">
+
+<!-- tpa-meta-pixel: Meta base code, loaded only after a YES. See the footer note. -->
+<script>(function(){var K='tpa-consent',P='1187380577150008',v=null;try{v=localStorage.getItem(K)}catch(e){}if(navigator.globalPrivacyControl)return;function load(){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',P);fbq('track','PageView')}if(v==='yes'){load();return}if(v==='no')return;function ask(){var d=document.createElement('div');d.className='px-ask';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookies');d.innerHTML='<span>Can a Meta pixel count this visit for our ads? <a href="https://thirdpolararch.com/privacy">What we collect</a></span>'+'<button type="button" data-v="no">NO THANKS</button><button type="button" data-v="yes">OK</button>';d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;try{localStorage.setItem(K,b.dataset.v)}catch(x){}d.remove();if(b.dataset.v==='yes')load()});document.body.appendChild(d)}if(document.body)ask();else document.addEventListener('DOMContentLoaded',ask)})();</script>
+<style>.px-note{display:block;margin-top:.6em;font-size:.82em;opacity:.72}.px-note a{color:inherit}.px-ask{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px;background:#000;color:#fff;border:1px solid #444;font:inherit;font-size:14px}.px-ask span{flex:1 1 220px}.px-ask a{color:inherit}.px-ask button{font:inherit;padding:8px 14px;background:#000;color:#fff;border:1px solid #fff;cursor:pointer}.px-ask button[data-v=yes]{background:#fff;color:#000}</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="../../" aria-label="GHOST LINK, home"><span class="mark-ghost" aria-hidden="true">  .--.
+ / oo \
+|      |
+|      |
+ \/\/\/</span><span class="mark-word">GHOST LINK</span></a>
+    <nav aria-label="Help">
+      <a href="../quick-start.html">QUICK START</a>
+      <a href="../guide.html">GUIDE</a>
+      <a href="../how-to/index.html">HOW TO</a>
+      <a href="../faq.html">FAQ</a>
+      <a class="wl" href="../index.html">HELP</a>
+    </nav>
+  </div>
+</header>
+
+<main class="help-main">
+  <div class="wrap">
+    <p class="crumbs"><a href="../index.html">HELP</a> / <a href="../how-to/index.html">HOW TO</a></p>
+    <article class="doc">
+<h1>EVENTS OUT: WEBHOOKS AND OBS</h1>
+
+<p class="lead">GHOST LINK can tell other things what happens tonight: a set starts, the next DJ is ten minutes away, dead air, a crew call, the end of the night. Send it to a Discord or Slack channel, your own tools, or OBS Studio.</p>
+<p>EVENTS OUT is off until you add something. It needs the owner password: <b class="ui">STATUS</b> &rarr; <b class="ui">MORE</b> &rarr; <b class="ui">EVENTS OUT</b>.</p>
+
+<h2>A DISCORD OR SLACK CHANNEL</h2>
+<ol class="how">
+  <li><p>Get a webhook address from the service. Discord: the channel's settings &rarr; Integrations &rarr; Webhooks &rarr; New Webhook &rarr; Copy Webhook URL. Slack: add an Incoming Webhook to the channel and copy its address.</p></li>
+  <li><p>In GHOST LINK tap <b class="ui">ADD A WEBHOOK</b> and paste the address. It picks <b class="ui">DISCORD</b> or <b class="ui">SLACK</b> by itself.</p></li>
+  <li><p>Tick what to send. The calm ones are ticked to start with; <b class="ui">TRACK ON AIR</b> and <b class="ui">DROP</b> are chattier.</p></li>
+  <li><p>Tap <b class="ui">SAVE</b>, then <b class="ui">TEST</b>. A test message shows up in the channel, and the card says what the service answered.</p></li>
+</ol>
+
+<h2>WHAT IT CAN SEND</h2>
+<ul>
+  <li><p>Set starts, changeovers, and the next DJ in 10, 5 and 1 minutes.</p></li>
+  <li><p>The track on air, and the drop.</p></li>
+  <li><p>Dead air, and the music coming back.</p></li>
+  <li><p>Crew calls sent and answered; a HOLD or SHOW STOP, and when it's over.</p></li>
+  <li><p>Doors, music off, and the end of the night with the box's short report.</p></li>
+  <li><p>The spare box taking over, and a box problem (when the box's own check says something needs fixing).</p></li>
+</ul>
+
+<h2>TRACK NAMES AND THE VENUE</h2>
+<p>Tracks you hide with HIDE IDS always go out as <b>ID - ID</b>. Tick <b class="ui">NO TRACK NAMES</b> on a webhook and it only hears "new track on air". The venue's name is left out unless you tick <b class="ui">SAY THE VENUE'S NAME</b>.</p>
+
+<h2>YOUR OWN TOOLS</h2>
+<p>Pick <b class="ui">PLAIN JSON</b> for Home Assistant, a script or anything else that takes a webhook. Each message is JSON with a version number, a type (for example <code>set_start</code>), the time, a plain sentence and the details. Add a <b class="ui">SECRET</b> and every message is signed (HMAC-SHA256), so your tool can check it really came from your box. The manual lists every type.</p>
+<p>Use an address that starts with https:// when the service has one. GHOST LINK warns you when an address would send in plain text over the internet. Addresses on your own network (a computer in the booth) are fine as they are.</p>
+
+<h2>IF THE SERVICE IS DOWN</h2>
+<p>Messages wait and go when it's back, in order: up to 100 for each webhook, for up to six hours, and they survive a restart. The box never slows down for a slow service. The card says how each webhook is doing, for example <b>NOT GOING: no answer in 5 s &middot; 12 waiting</b>. <b class="ui">PAUSE</b> stops one for a while; <b class="ui">REMOVE</b> takes it away.</p>
+
+<h2>OBS STUDIO</h2>
+<p>GHOST LINK can switch OBS scenes and fill in a text source by itself, using the WebSocket server built into OBS (version 28 or newer).</p>
+<ol class="how">
+  <li><p>In OBS: <b class="ui">Tools</b> &rarr; <b class="ui">WebSocket Server Settings</b> &rarr; tick <b class="ui">Enable WebSocket server</b>. <b class="ui">Show Connect Info</b> has the address, the port (usually 4455) and the password.</p></li>
+  <li><p>In GHOST LINK, under <b class="ui">OBS</b>: type the address, port and password, then tap <b class="ui">ON</b>. The line above says <b>OBS: CONNECTED</b> when it's in.</p></li>
+  <li><p>Type the scene names exactly as they are in OBS: one for when a DJ goes on (or one per DJ, a line each like <b>ANNA = ANNA CAM</b>), a changeover scene (shown for 20 seconds, then the DJ's), a HOLD scene and an END OF NIGHT scene. Leave any blank to leave the scene alone.</p></li>
+  <li><p>For a now-playing line on the stream, type the name of a text source and pick what it shows: the track, the DJ, who's next, or all three. It follows the same rules as the stream overlay, so track names only show while SONG ID is on, and hidden IDs say ID.</p></li>
+  <li><p>Tick <b class="ui">START RECORDING AT DOORS</b> or <b class="ui">STOP RECORDING AT MUSIC OFF</b> if you'd like OBS to record the night by itself.</p></li>
+</ol>
+<p>If OBS is closed or restarts, GHOST LINK connects again by itself. <b class="ui">TRY NOW</b> skips the wait.</p>
+
+<div class="pager"><a class="btn" href="index.html">ALL HOW TO</a></div>
+
+    </article>
+    <p class="stuck">Still stuck? <a href="mailto:hello@thirdpolararch.com">hello@thirdpolararch.com</a> · <a href="../index.html">All help</a></p>
+  </div>
+</main>
+
+<div class="venue-link">
+  <div class="wrap"><a href="https://gl.cold.fyi">AT A VENUE? <span>OPEN THE DASHBOARD &rarr;</span></a></div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <a class="tpa" href="https://thirdpolararch.com" aria-label="Third Polar Arch"><img src="../../tpa-lockup-on-dark.svg" alt="Third Polar Arch" width="160" height="22"></a>
+    <p class="main">GHOST LINK is a Third Polar Arch device. Boston.</p>
+    <p><a href="mailto:hello@thirdpolararch.com">hello@thirdpolararch.com</a></p>
+    <p>Built on <a href="https://github.com/Deep-Symmetry/beat-link">beat-link</a> by Deep Symmetry (EPL-2.0). Type is JetBrains Mono (OFL).</p>
+    <p>Not affiliated with Pioneer DJ or AlphaTheta.</p>
+    <p>made with &lt;3 in Boston by <a href="https://thirdpolararch.com">Third Polar Arch</a> · <a href="https://thirdpolararch.com/terms">Terms</a> · <a href="https://thirdpolararch.com/privacy">Privacy</a></p>
+  <span class="px-note">With your OK, a Meta pixel counts visits from our ads (never with Global Privacy Control on) - <a href="https://thirdpolararch.com/privacy">what we collect</a>. <a href="#" onclick="try{localStorage.removeItem('tpa-consent')}catch(e){}location.reload();return false">Change my answer</a>.</span></div>
+</footer>
+
+<script src="../help.js" defer></script>
+</body>
+</html>
