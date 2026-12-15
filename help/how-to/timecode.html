@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TIMECODE FOR A LIGHTING DESK - GHOST LINK HELP</title>
+<meta name="description" content="GHOST LINK help: Art-Net timecode and MIDI timecode from each set start, for a lighting desk cue list.">
+<meta name="theme-color" content="#000000">
+<link rel="canonical" href="https://ghostlink.cold.fyi/help/how-to/timecode.html">
+<link rel="icon" href="../../icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="../../icon-180.png">
+<link rel="preload" href="../../JetBrainsMono_400Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../../www.css">
+<link rel="stylesheet" href="../help.css">
+
+<!-- tpa-meta-pixel: Meta base code, loaded only after a YES. See the footer note. -->
+<script>(function(){var K='tpa-consent',P='1187380577150008',v=null;try{v=localStorage.getItem(K)}catch(e){}if(navigator.globalPrivacyControl)return;function load(){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',P);fbq('track','PageView')}if(v==='yes'){load();return}if(v==='no')return;function ask(){var d=document.createElement('div');d.className='px-ask';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookies');d.innerHTML='<span>Can a Meta pixel count this visit for our ads? <a href="https://thirdpolararch.com/privacy">What we collect</a></span>'+'<button type="button" data-v="no">NO THANKS</button><button type="button" data-v="yes">OK</button>';d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;try{localStorage.setItem(K,b.dataset.v)}catch(x){}d.remove();if(b.dataset.v==='yes')load()});document.body.appendChild(d)}if(document.body)ask();else document.addEventListener('DOMContentLoaded',ask)})();</script>
+<style>.px-note{display:block;margin-top:.6em;font-size:.82em;opacity:.72}.px-note a{color:inherit}.px-ask{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px;background:#000;color:#fff;border:1px solid #444;font:inherit;font-size:14px}.px-ask span{flex:1 1 220px}.px-ask a{color:inherit}.px-ask button{font:inherit;padding:8px 14px;background:#000;color:#fff;border:1px solid #fff;cursor:pointer}.px-ask button[data-v=yes]{background:#fff;color:#000}</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="../../" aria-label="GHOST LINK, home"><span class="mark-ghost" aria-hidden="true">  .--.
+ / oo \
+|      |
+|      |
+ \/\/\/</span><span class="mark-word">GHOST LINK</span></a>
+    <nav aria-label="Help">
+      <a href="../quick-start.html">QUICK START</a>
+      <a href="../guide.html">GUIDE</a>
+      <a href="../how-to/index.html">HOW TO</a>
+      <a href="../faq.html">FAQ</a>
+      <a class="wl" href="../index.html">HELP</a>
+    </nav>
+  </div>
+</header>
+
+<main class="help-main">
+  <div class="wrap">
+    <p class="crumbs"><a href="../index.html">HELP</a> / <a href="../how-to/index.html">HOW TO</a></p>
+    <article class="doc">
+<h1>TIMECODE</h1>
+
+<p class="lead">A running clock a lighting desk's cue list can follow: 00:00:00:00 when each DJ's set starts, or the time of day.</p>
+<h2 id="what">WHAT IT SENDS</h2>
+<ul>
+  <li><b>Art-Net timecode</b> over the network, once a frame, 25 or 30 frames a second.</li>
+  <li><b>MIDI timecode</b> too, if you tick it, through <a href="midi-out.html">MIDI OUT</a>.</li>
+  <li><b>EACH SET</b>: the clock goes back to 00:00:00:00 when a new DJ starts (from the lineup, or the DJ name). <b>TIME OF DAY</b>: the box's own clock.</li>
+</ul>
+<h2 id="steps">SET IT UP</h2>
+<ol class="how">
+  <li><p>Unlock first, if this phone isn't already: <b class="ui">STATUS</b> &rarr; type the password where it says <i>password or crew code</i> &rarr; <b class="ui">UNLOCK</b>. This one needs the owner's password.</p></li>
+  <li><p><b class="ui">STATUS</b> &rarr; <b class="ui">MORE</b> &rarr; <b class="ui">LIGHTS FEED</b> &rarr; <b class="ui">TIMECODE</b>.</p></li>
+  <li><p><b class="ui">NETWORK</b>: the one your desk is on (normally the Wi-Fi or the venue network). <b class="ui">SEND TO</b>: the desk's address, or leave it blank for everyone on that network.</p></li>
+  <li><p>Pick the speed your desk expects and <b class="ui">RUNS FROM</b>, tick <b class="ui">ON</b> &rarr; <b class="ui">SAVE</b>. The line under it shows the time going out.</p></li>
+  <li><p>On the desk, turn on Art-Net timecode input and point a cue list at it.</p></li>
+</ol>
+<h2 id="cable">NOT ON THE DJ CABLE</h2>
+<p>Timecode never goes out on the cable to the decks unless you tick <b class="ui">USE THE DJ CABLE</b>. Only do that if the desk really is on that network.</p>
+<h2 id="off">TURN IT OFF</h2>
+<p>Untick <b class="ui">ON</b> &rarr; <b class="ui">SAVE</b>. The clock stops at once.</p>
+<p class="small">Built to the Art-Net and MIDI specs. Not tried with a real desk yet.</p>
+
+<div class="pager"><a class="btn" href="lights-feed.html">LIGHTS FEED</a> <a class="btn" href="lights-and-visuals.html">LIGHTS AND VISUALS</a></div>
+
+    </article>
+    <p class="stuck">Still stuck? <a href="mailto:hello@thirdpolararch.com">hello@thirdpolararch.com</a> · <a href="../index.html">All help</a></p>
+  </div>
+</main>
+
+<div class="venue-link">
+  <div class="wrap"><a href="https://gl.cold.fyi">AT A VENUE? <span>OPEN THE DASHBOARD &rarr;</span></a></div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <a class="tpa" href="https://thirdpolararch.com" aria-label="Third Polar Arch"><img src="../../tpa-lockup-on-dark.svg" alt="Third Polar Arch" width="160" height="22"></a>
+    <p class="main">GHOST LINK is a Third Polar Arch device. Boston.</p>
+    <p><a href="mailto:hello@thirdpolararch.com">hello@thirdpolararch.com</a></p>
+    <p>Built on <a href="https://github.com/Deep-Symmetry/beat-link">beat-link</a> by Deep Symmetry (EPL-2.0). Type is JetBrains Mono (OFL).</p>
+    <p>Not affiliated with Pioneer DJ or AlphaTheta.</p>
+    <p>made with &lt;3 in Boston by <a href="https://thirdpolararch.com">Third Polar Arch</a> · <a href="https://thirdpolararch.com/terms">Terms</a> · <a href="https://thirdpolararch.com/privacy">Privacy</a></p>
+  <span class="px-note">With your OK, a Meta pixel counts visits from our ads (never with Global Privacy Control on) - <a href="https://thirdpolararch.com/privacy">what we collect</a>. <a href="#" onclick="try{localStorage.removeItem('tpa-consent')}catch(e){}location.reload();return false">Change my answer</a>.</span></div>
+</footer>
+
+<script src="../help.js" defer></script>
+</body>
+</html>

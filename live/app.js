@@ -3065,7 +3065,8 @@ const GOTO = [
   ['SHOW CONTROL · Link, MIDI clock', 'status/show-control', 'show control ableton link midi clock resolume grandma ma3 qlab lights visuals tempo'],
   ['LIGHTS LISTEN · read the lighting desk\'s colours', 'status/lights-listen', 'lights listen lighting desk console colour color art-net artnet sacn dmx learn rgb gel strobe blackout'], // #169
   ['OSC OUT', 'status/osc', 'osc lights visuals touchdesigner madmapper'],
-  ['FOR LUMA · 0 to 1 controls for the Luma lighting app', 'status/luma', 'luma lighting light osc learn drop controls ai'], // #226
+  ['LIGHTS FEED · Resolume, lighting desks, Luma, timecode, MIDI', 'status/lights-feed', 'lights feed resolume desk luma timecode art-net mtc midi clock notes learn drop osc'], // #229 (was FOR LUMA #226)
+  ['FOR LUMA · 0 to 1 controls for the Luma lighting app', 'status/lights-feed', 'luma lighting light osc learn drop controls ai'], // #226, inside LIGHTS FEED
   ['SCREENS · TV, stream overlay, sticker', 'status/screens', 'tv screen projector stream obs overlay sticker print song page'],
   ['THE PIECE · the night as one picture, a poster, every night', 'played/piece', 'piece art poster print picture wall hang svg png image drawing artwork'], // #183
   ['WATCH FROM HOME', 'status/watch', 'remote watch home link share'],

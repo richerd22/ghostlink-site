@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIDI OUT: CLOCK, NOTES AND CC - GHOST LINK HELP</title>
+<meta name="description" content="GHOST LINK help: MIDI clock, notes on the drop and set changes, and energy CC through a USB MIDI interface.">
+<meta name="theme-color" content="#000000">
+<link rel="canonical" href="https://ghostlink.cold.fyi/help/how-to/midi-out.html">
+<link rel="icon" href="../../icon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="../../icon-180.png">
+<link rel="preload" href="../../JetBrainsMono_400Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../../www.css">
+<link rel="stylesheet" href="../help.css">
+
+<!-- tpa-meta-pixel: Meta base code, loaded only after a YES. See the footer note. -->
+<script>(function(){var K='tpa-consent',P='1187380577150008',v=null;try{v=localStorage.getItem(K)}catch(e){}if(navigator.globalPrivacyControl)return;function load(){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',P);fbq('track','PageView')}if(v==='yes'){load();return}if(v==='no')return;function ask(){var d=document.createElement('div');d.className='px-ask';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookies');d.innerHTML='<span>Can a Meta pixel count this visit for our ads? <a href="https://thirdpolararch.com/privacy">What we collect</a></span>'+'<button type="button" data-v="no">NO THANKS</button><button type="button" data-v="yes">OK</button>';d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;try{localStorage.setItem(K,b.dataset.v)}catch(x){}d.remove();if(b.dataset.v==='yes')load()});document.body.appendChild(d)}if(document.body)ask();else document.addEventListener('DOMContentLoaded',ask)})();</script>
+<style>.px-note{display:block;margin-top:.6em;font-size:.82em;opacity:.72}.px-note a{color:inherit}.px-ask{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px;background:#000;color:#fff;border:1px solid #444;font:inherit;font-size:14px}.px-ask span{flex:1 1 220px}.px-ask a{color:inherit}.px-ask button{font:inherit;padding:8px 14px;background:#000;color:#fff;border:1px solid #fff;cursor:pointer}.px-ask button[data-v=yes]{background:#fff;color:#000}</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="../../" aria-label="GHOST LINK, home"><span class="mark-ghost" aria-hidden="true">  .--.
+ / oo \
+|      |
+|      |
+ \/\/\/</span><span class="mark-word">GHOST LINK</span></a>
+    <nav aria-label="Help">
+      <a href="../quick-start.html">QUICK START</a>
+      <a href="../guide.html">GUIDE</a>
+      <a href="../how-to/index.html">HOW TO</a>
+      <a href="../faq.html">FAQ</a>
+      <a class="wl" href="../index.html">HELP</a>
+    </nav>
+  </div>
+</header>
+
+<main class="help-main">
+  <div class="wrap">
+    <p class="crumbs"><a href="../index.html">HELP</a> / <a href="../how-to/index.html">HOW TO</a></p>
+    <article class="doc">
+<h1>MIDI OUT</h1>
+
+<p class="lead">Plug a USB MIDI interface into the box and GHOST LINK sends MIDI to a lighting desk, a drum machine or anything with a MIDI in.</p>
+<h2 id="what">WHAT IT SENDS</h2>
+<ul>
+  <li><b>MIDI clock</b>: 24 a beat from the DJ's tempo. It starts on a bar line when the music starts and stops when it stops. Tempo changes are followed smoothly.</li>
+  <li><b>Notes</b> on your channel: on the drop, 8 bars before it, every bar, at set start, at the changeover, and one held down for as long as HOLD lasts. Pick the note for each, or leave one blank.</li>
+  <li><b>CC</b>: how loud this part of the track is (0 to 127), and the section (intro 0, verse 21, chorus 42, up 64, down 85, bridge 106, outro 127).</li>
+  <li><b>MIDI timecode</b>, if you turn it on in <a href="timecode.html">TIMECODE</a>.</li>
+</ul>
+<h2 id="steps">SET IT UP</h2>
+<ol class="how">
+  <li><p>A class-compliant USB MIDI interface in the box's USB port; its MIDI OUT to your gear's MIDI IN.</p></li>
+  <li><p>Unlock first, if this phone isn't already: <b class="ui">STATUS</b> &rarr; type the password where it says <i>password or crew code</i> &rarr; <b class="ui">UNLOCK</b>. This one needs the owner's password.</p></li>
+  <li><p><b class="ui">STATUS</b> &rarr; <b class="ui">MORE</b> &rarr; <b class="ui">LIGHTS FEED</b> &rarr; <b class="ui">MIDI OUT</b>: pick the <b class="ui">DEVICE</b> and <b class="ui">CHANNEL</b>, tick <b class="ui">ON</b> &rarr; <b class="ui">SAVE</b>.</p></li>
+  <li><p>To map a note or CC on your gear: start its MIDI learn, then tap <b class="ui">LEARN</b> on that row. It sends that one alone; the rest waits 2 seconds (the clock keeps going).</p></li>
+</ol>
+<p>The line at the top says what's happening: <i>MIDI: no device</i> until one is plugged in.</p>
+<h2 id="clock">ONE CLOCK AT A TIME</h2>
+<p><b class="ui">SHOW CONTROL</b> has a MIDI CLOCK row too. Use one or the other on the same interface: MIDI OUT sends clock as well as notes.</p>
+<h2 id="safe">WHAT IT NEVER DOES</h2>
+<p>DJ gear (Pioneer DJ and AlphaTheta players and mixers) is never listed, so GHOST LINK can't send MIDI to it.</p>
+<h2 id="off">TURN IT OFF</h2>
+<p>Untick <b class="ui">ON</b> &rarr; <b class="ui">SAVE</b>. The clock sends Stop and a held HOLD note is let go.</p>
+<p class="small">Built to the MIDI spec. Not tried with real MIDI gear yet.</p>
+
+<div class="pager"><a class="btn" href="lights-feed.html">LIGHTS FEED</a> <a class="btn" href="lights-and-visuals.html">LIGHTS AND VISUALS</a></div>
+
+    </article>
+    <p class="stuck">Still stuck? <a href="mailto:hello@thirdpolararch.com">hello@thirdpolararch.com</a> · <a href="../index.html">All help</a></p>
+  </div>
+</main>
+
+<div class="venue-link">
+  <div class="wrap"><a href="https://gl.cold.fyi">AT A VENUE? <span>OPEN THE DASHBOARD &rarr;</span></a></div>
+</div>
+
+<footer>
+  <div class="wrap">
+    <a class="tpa" href="https://thirdpolararch.com" aria-label="Third Polar Arch"><img src="../../tpa-lockup-on-dark.svg" alt="Third Polar Arch" width="160" height="22"></a>
+    <p class="main">GHOST LINK is a Third Polar Arch device. Boston.</p>
+    <p><a href="mailto:hello@thirdpolararch.com">hello@thirdpolararch.com</a></p>
+    <p>Built on <a href="https://github.com/Deep-Symmetry/beat-link">beat-link</a> by Deep Symmetry (EPL-2.0). Type is JetBrains Mono (OFL).</p>
+    <p>Not affiliated with Pioneer DJ or AlphaTheta.</p>
+    <p>made with &lt;3 in Boston by <a href="https://thirdpolararch.com">Third Polar Arch</a> · <a href="https://thirdpolararch.com/terms">Terms</a> · <a href="https://thirdpolararch.com/privacy">Privacy</a></p>
+  <span class="px-note">With your OK, a Meta pixel counts visits from our ads (never with Global Privacy Control on) - <a href="https://thirdpolararch.com/privacy">what we collect</a>. <a href="#" onclick="try{localStorage.removeItem('tpa-consent')}catch(e){}location.reload();return false">Change my answer</a>.</span></div>
+</footer>
+
+<script src="../help.js" defer></script>
+</body>
+</html>
