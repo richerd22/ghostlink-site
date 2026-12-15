@@ -15,6 +15,8 @@
  *    #220 what the forecast line shows (units, temperature, feels like, sky, rain chance, wind: only when it matters /
  *    always / never; the box builds the words) and its size (SMALL / SAME AS THE TIME), plus °C / °F and km/h / mph.
  *  - NAME UP TOP: words instead of GHOST LINK in the top line (text only, never markup).
+ *  - LOOK (#225, try-outs): AS SHIPPED, RACK LABEL, SIGNAL, STAGE. Type and frames only (looks.css), never red / amber;
+ *    the same three as the dashboard's themes of those names. ?face=rack|signal|stage|standard on one screen's link.
  *
  * Who decides, first that says anything wins: the screen's own link (?paint=warm&scale=big&clock=thin&hide=art,wave,
  * never saved: one screen can differ), then the box (GET /api/look `screens`, the owner's), then as shipped.
@@ -45,7 +47,9 @@ const ScreenLook = (() => {
   const WX_WINDS = [['matters', 'ONLY WHEN IT MATTERS'], ['always', 'ALWAYS'], ['never', 'NEVER']];
   const WX_SIZES = [['small', 'SMALL'], ['same', 'SAME AS THE TIME']];
   const WX_UNITS = [['auto', 'AUTO'], ['c', '°C + KM/H'], ['f', '°F + MPH']];
-  const DEFAULT = { paint: 'night', scale: 'normal', clock: 'standard', hide: [], name: '', huge: 'none', wx: 'none', wxLine: WX_LINE, wxSize: 'small' };
+  // #225 the try-out looks: type and frames (looks.css keys on data-sl-face). AS SHIPPED = nothing set.
+  const FACES = [['standard', 'AS SHIPPED'], ['rack', 'RACK LABEL'], ['signal', 'SIGNAL'], ['stage', 'STAGE']];
+  const DEFAULT = { face: 'standard', paint: 'night', scale: 'normal', clock: 'standard', hide: [], name: '', huge: 'none', wx: 'none', wxLine: WX_LINE, wxSize: 'small' };
   /** #220 the line's choices, cleaned: anything odd is the default. Pure. */
   function cleanLine(j) {
     const o = Object.assign({}, WX_LINE);
@@ -67,6 +71,7 @@ const ScreenLook = (() => {
     if (!j || typeof j !== 'object') return o;
     if (typeof j.paint === 'string' && PAINTS[j.paint]) o.paint = j.paint;
     if (SCALES.some(s => s[0] === j.scale)) o.scale = j.scale;
+    if (FACES.some(s => s[0] === j.face)) o.face = j.face; // #225
     if (CLOCKS.some(s => s[0] === j.clock)) o.clock = j.clock;
     if (HUGE_SHOWS.some(s => s[0] === j.huge)) o.huge = j.huge;
     if (HUGE_WX.some(s => s[0] === j.wx)) o.wx = j.wx;
@@ -81,6 +86,8 @@ const ScreenLook = (() => {
   function resolve(q, box) {
     const r = clean(box);
     const get = k => { try { const m = new RegExp('[?&]' + k + '=([A-Za-z,]{1,40})(?:&|#|$)').exec(q || ''); return m ? m[1].toLowerCase() : null; } catch (e) { return null; } };
+    const f = get('face'); // #225
+    if (f && FACES.some(x => x[0] === f)) r.face = f;
     const p = get('paint'), s = get('scale'), c = get('clock'), h = get('hide'), u = get('huge'), w = get('wx');
     if (p && PAINTS[p]) r.paint = p;
     if (s && SCALES.some(x => x[0] === s)) r.scale = s;
@@ -289,7 +296,7 @@ const ScreenLook = (() => {
     if (f) p.push(f);
     return p.length ? p.join(' · ') : 'nothing (the line hides)';
   }
-  const pure = { example, wxHint, cleanLine, unitsPick, unitsFor, WX_LINE, WX_PARTS, WX_WINDS, WX_SIZES, WX_UNITS, PAINTS, SCALES, CLOCKS, PARTS, HUGE_SHOWS, HUGE_WX, hugeAttr, stSz, DEFAULT, NAME_MAX, clean, resolve, boostFor, pageOf, CSS, TV_SZ, ST_SZ };
+  const pure = { FACES, example, wxHint, cleanLine, unitsPick, unitsFor, WX_LINE, WX_PARTS, WX_WINDS, WX_SIZES, WX_UNITS, PAINTS, SCALES, CLOCKS, PARTS, HUGE_SHOWS, HUGE_WX, hugeAttr, stSz, DEFAULT, NAME_MAX, clean, resolve, boostFor, pageOf, CSS, TV_SZ, ST_SZ };
   if (typeof document === 'undefined') return pure;
 
   const root = document.documentElement, page = pageOf(location.pathname);
@@ -304,6 +311,7 @@ const ScreenLook = (() => {
     const c = PAINTS[cur.paint].colors;
     for (const k of ['bg', 'fg', 'grey', 'line']) { if (c) root.style.setProperty('--' + k, c[k]); else root.style.removeProperty('--' + k); }
     root.dataset.slPage = page;
+    if (cur.face === 'standard') delete root.dataset.slFace; else root.dataset.slFace = cur.face; // #225 looks.css
     root.dataset.slScale = cur.scale;
     root.dataset.slClock = cur.clock;
     root.dataset.slHide = cur.hide.join(' ');
@@ -504,6 +512,7 @@ const ScreenLook = (() => {
     d.append(sm);
     const b = el('div', 'sl-body');
     b.append(pickRow('COLOURS (RED AND AMBER STAY AS THEY ARE)', Object.keys(PAINTS).map(k => [k, PAINTS[k].name]), s.paint, v => send({ paint: v }), true));
+    b.append(pickRow('LOOK (TRY-OUTS: TYPE AND FRAMES)', FACES, s.face, v => send({ face: v }))); // #225
     b.append(sizeRow(s)); // #210: each size with a picture of the screens at it
 
     b.append(pickRow('STAGE CLOCK', CLOCKS, s.clock, v => send({ clock: v })));

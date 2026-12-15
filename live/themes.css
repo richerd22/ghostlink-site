@@ -163,3 +163,8 @@ input:focus, textarea:focus { border-color: var(--accent); }
   header .venue-logo.no-room { visibility: hidden; }
 }
 .venue-logo-screen { height: 1.6em; max-width: 6em; object-fit: contain; margin-left: .6em; }
+
+/* #225 three try-out LOOKS: the paint here (the test reads it); the type, frames and deck colours are in looks.css. */
+:root[data-theme="rack"] { --bg: #0c0c0d; --surface: #161618; --fg: #ecebe6; --grey: #a3a19a; --dim: #5d5b56; --line: #2e2d2a; --accent: #ecebe6; --accent-ink: #0c0c0d; }
+:root[data-theme="signal"] { --bg: #05060a; --surface: #0f1118; --fg: #eef0ff; --grey: #9da3bf; --dim: #4f5470; --line: #1f2335; --accent: #c9c2ff; --accent-ink: #05060a; }
+:root[data-theme="stage"] { --bg: #000000; --surface: #101010; --fg: #ffffff; --grey: #b3b3b3; --dim: #5e5e5e; --line: #262626; --accent: #ffffff; --accent-ink: #000000; }

@@ -96,6 +96,7 @@ body.pulse .big { animation: pulse 2s ease-in-out infinite; } /* one slow dim ev
 }
 [hidden] { display: none !important; }
 </style>
+<link rel="stylesheet" href="looks.css"><!-- #225 LOOKS (try-outs): only with SCREENS LOOK → LOOK or ?face= -->
 </head>
 <body class="normal">
 <div class="stage" id="stage">
@@ -156,6 +157,7 @@ async function load() {
 }
 load(); setInterval(load, 1000);
 let sizeKey = '', callsSig = '', hwFull = '';
+try { document.fonts.addEventListener('loadingdone', () => { sizeKey = ''; }); } catch (e) {} // #225 a look's font came in after the fit: fit again
 function draw() {
   const now = Date.now() - skew, v = StageClockView.view(feed, now);
   const cls = v.tone + ' s-' + v.state.toLowerCase();
@@ -269,5 +271,6 @@ addEventListener('resize', draw);
 <script src="characters.js"></script><!-- #182 CHARACTERS: the box's picked character in the corner (without it: BOO) -->
 <script src="screenlook.js"></script><script src="venuelook.js"></script><!-- #204 SCREENS LOOK + the venue's logo (STAGE CLOCK switch); own files -->
 <script src="sparefollow.js"></script><!-- #223 SPARE: follow the main; the calm SPARE TOOK OVER line -->
+<script src="practicebar.js"></script><!-- #224 PRACTICE / REPLAY across the top -->
 </body>
 </html>

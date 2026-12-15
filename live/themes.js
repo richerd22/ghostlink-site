@@ -37,6 +37,12 @@ const Themes = (() => {
     { id: 'graphite', name: 'GRAPHITE', say: 'Dark grey, not black. Kinder to a screen that glows.', colors: { bg: '#17181a', surface: '#222326', fg: '#f0f0f0', grey: '#a9abaf', dim: '#5f6166', line: '#303236', accent: '#f0f0f0' } },
     { id: 'uv', name: 'UV LIGHT', say: 'Lilac on violet-black, for a room lit with UV.', colors: { bg: '#0c0812', surface: '#171020', fg: '#efe8ff', grey: '#aa9cc4', dim: '#5a4c70', line: '#261b36', accent: '#c4a8ff' } },
     { id: 'moss', name: 'MOSS', say: 'Soft green-grey on black. Calm for long nights.', colors: { bg: '#070a07', surface: '#111611', fg: '#e4ecdf', grey: '#9aa894', dim: '#4f5a4b', line: '#1c241b', accent: '#b8d0a8' } },
+    // #225 three try-out LOOKS: each also changes the type and the frames (looks.css), not only the paint. Nothing default
+    // changes until Richard picks one. RACK LABEL: engraved panel words, a narrow readout for numbers. SIGNAL: one soft
+    // mono, rounded tiles, a lilac glow used sparingly. STAGE: big bold numbers, an easy-reading sans, a colour per deck.
+    { id: 'rack', name: 'RACK LABEL', say: 'Engraved-panel words, a narrow readout for the numbers.', colors: { bg: '#0c0c0d', surface: '#161618', fg: '#ecebe6', grey: '#a3a19a', dim: '#5d5b56', line: '#2e2d2a', accent: '#ecebe6' } },
+    { id: 'signal', name: 'SIGNAL', say: 'One soft mono, rounded tiles, a faint lilac glow.', colors: { bg: '#05060a', surface: '#0f1118', fg: '#eef0ff', grey: '#9da3bf', dim: '#4f5470', line: '#1f2335', accent: '#c9c2ff' } },
+    { id: 'stage', name: 'STAGE', say: 'Big bold numbers, easy small text, a colour per deck.', colors: { bg: '#000000', surface: '#101010', fg: '#ffffff', grey: '#b3b3b3', dim: '#5e5e5e', line: '#262626', accent: '#ffffff' } },
   ];
   const BY = {}; LIST.forEach(t => { BY[t.id] = t; });
   const KEYS = ['bg', 'surface', 'fg', 'grey', 'dim', 'line', 'accent'];
