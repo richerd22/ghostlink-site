@@ -24,7 +24,7 @@
  */
 const Calm = (() => {
   // ---------- STATUS ----------
-  const TOP = ['presets'];
+  const TOP = ['modes', 'presets']; // #234 WHAT'S TONIGHT? first
   const GROUPS = [
     ['g-tonight', 'TONIGHT', ['nights', 'night-safety', 'record']], // #174: RECORD = one row that jumps to the recorder
     ['g-venue', 'THIS VENUE', ['venue', 'wifi']],
@@ -33,7 +33,7 @@ const Calm = (() => {
     ['g-box', 'THE BOX', ['controls', 'box', 'updates', 'backup', 'tools', 'setup']], // #174: the everyday ones first
   ];
   // #191: NIGHT DATA and YOUR ACCOUNT moved here from THE BOX (set once, rarely opened); GO and #status/<k> still find them
-  const MORE = ['lights', 'lights-listen', 'show-control', 'osc', 'lights-feed', 'deck-controls', 'announce', 'api-keys', 'events-out', 'hardstop-hub', 'spare', 'practice', 'rooms', 'nightdata', 'account', 'sell'];
+  const MORE = ['lights', 'lights-listen', 'show-control', 'osc', 'lights-feed', 'deck-controls', 'announce', 'api-keys', 'events-out', 'hardstop-hub', 'spare', 'private-event', 'noise-log', 'bar', 'practice', 'studio', 'radio', 'acts', 'soundcheck', 'rooms', 'nightdata', 'account', 'sell'];
   const KNOWN = new Set([...TOP, ...GROUPS.flatMap(g => g[2]), ...MORE]);
 
   /** Where each STATUS section goes: {top, groups: [{id, title, keys}], more}. Unknown keys go in MORE, in page order. */
@@ -58,6 +58,9 @@ const Calm = (() => {
       else if (k === 'lights.on') on.add('lights');
       else if (k === 'osc.targets') on.add('osc');
       else if (k === 'rooms.self') on.add('rooms');
+      else if (k === 'event.on') on.add('private-event'); // #236
+      else if (k === 'noise.on') on.add('noise-log');
+      else if (k === 'bar.on') on.add('bar');
       else if (k.startsWith('showctl.') && x.kind === 'bool') on.add('show-control');
     });
     return on;
@@ -88,8 +91,12 @@ const Calm = (() => {
     ['DECK CONTROLS', true, k => k.startsWith('ghostdeck.') || k.startsWith('autostop.') || k.startsWith('house.')],
     ['ANNOUNCEMENTS', true, k => k.startsWith('announce.') || k.startsWith('pa.') || k.startsWith('soundboard.')],
     ['WEATHER', true, k => k.startsWith('weather.')],
+    ['PRIVATE EVENT', true, k => k.startsWith('event.')], // #236
+    ['NOISE LOG + BAR', true, k => k.startsWith('noise.') || k.startsWith('bar.')], // #236
     ['HARD STOP', true, k => k.startsWith('goodnight.') || k === 'hsapp.banner'], // #162 USE IN THE HARD STOP APP
     ['ROOMS', true, k => k.startsWith('rooms.')],
+    ['RADIO', true, k => k.startsWith('radio.')], // #235
+    ['OPEN MIC', true, k => k.startsWith('acts.')], // #235 the ACT TIMER
   ];
   const NOT_HERE = 'NOT ON THIS BOX';
 
@@ -102,10 +109,14 @@ const Calm = (() => {
   }
   const knownKey = k => SHEET.some(s => s[2](k));
 
+  // #234 HIDE WHAT I DON'T USE: modes.js tells which keys are in a hidden family; ALL SETTINGS leaves them out (kept on the box)
+  let hideKey = null;
+  const setHideKey = f => { hideKey = typeof f === 'function' ? f : null; };
   /** ALL SETTINGS in sections: [{name, more, items}], the main ones first, then MORE's, NOT ON THIS BOX last. */
   function sheet(list) {
     const order = SHEET.map(s => s[0]), by = new Map();
     (list || []).forEach(x => {
+      if (hideKey && hideKey(x.key || '')) return;
       const [name, more] = sheetSection(x);
       if (!by.has(name)) by.set(name, { name, more, items: [] });
       by.get(name).items.push(x);
@@ -134,7 +145,7 @@ const Calm = (() => {
    */
   const safetyRowShown = c => !!(c.unlocked || c.phones === 'all' || (c.hold && (c.holdSrc == null || c.holdSrc === 'box')));
 
-  const pure = { statusPlan, onSections, moreLine, sheet, sheetSection, knownKey, quietBlock, safetyRowShown, KNOWN, NOT_HERE };
+  const pure = { statusPlan, onSections, moreLine, sheet, sheetSection, knownKey, quietBlock, safetyRowShown, setHideKey, KNOWN, NOT_HERE };
   if (typeof document === 'undefined') return pure;
 
   // ================= on the page =================
@@ -181,7 +192,7 @@ const Calm = (() => {
     const on = onSections(list);
     const remote = document.body.classList.contains('remote');
     const secs = [...more.querySelectorAll(':scope > details.sect')]
-      .filter(d => !d.hidden && !(remote && d.classList.contains('local-only')))
+      .filter(d => !d.hidden && !d.classList.contains('fam-off') && !(remote && d.classList.contains('local-only'))) // #234 a hidden family isn't named
       .map(d => {
         const k = d.id.slice(3), s = d.querySelector(':scope > summary');
         const name = (s ? s.dataset.calmName || s.textContent : k).trim();

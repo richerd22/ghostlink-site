@@ -136,6 +136,8 @@ const Why = (() => {
   }
 
   /** The alert while this page has lost the box: what kind of lost, how long, and that it's retrying. */
+  /** #238: how long a loss stays a calm grey "Reconnecting" line before it is a warning. */
+  const CALM_MS = 12000;
   function lostAlert() {
     if (!lostAt) { lostAt = Date.now(); setTimeout(check, 300); }
     if (typeof WifiQuiet !== 'undefined' && WifiQuiet.lostAlert && navigator.onLine) { // #134: just after STAND BY ended
@@ -147,6 +149,10 @@ const Why = (() => {
     const line = 'for ' + ago(Date.now() - lostAt) + ' · trying again by itself';
     if (!navigator.onLine || probe === 'offline')
       return { title: "This phone is offline", line, fix: "Its Wi-Fi is off or dropped. Turn Wi-Fi on and join the box's network again." + since, sticky: true };
+    // #238 FLAKY WI-FI: venue Wi-Fi drops a phone for a few seconds all night. The first seconds of a loss are a calm,
+    // grey line (the decks keep moving on their own clock); the warning colour and the "why" only if it lasts.
+    if (navigator.onLine && probe !== 'offline' && Date.now() - lostAt < CALM_MS && Date.now() - byeAt >= 120000)
+      return { title: 'Reconnecting', line: 'a moment · trying again by itself', fix: 'The link to the box blinked. This page reconnects by itself; nothing to do.', sticky: true, calm: true };
     if (Date.now() - byeAt < 120000)
       return { title: 'GHOST LINK is restarting', line: 'back in about 20 s · gone for ' + ago(Date.now() - lostAt), fix: 'Back in about 20 seconds; this page reconnects by itself.' + since, sticky: true };
     if (probe === 'answers')

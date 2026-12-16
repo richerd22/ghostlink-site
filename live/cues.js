@@ -388,7 +388,7 @@ const Cues = (() => {
         const acts = el('div', 'cs-acts');
         if (w && r.c) w.acts.forEach(([label, a, inS]) => acts.append(button(label, a === 'ok' || a === 'go' || (a === 'call' && !inS) ? 'go' : null, () => act(r.c, a, inS))));
         else if (r.c && r.c.st === 'plan') acts.append(button('CALL IT NOW', 'go', () => act(r.c, 'call', 0)), button('IN 1 MIN', null, () => act(r.c, 'call', 60)));
-        if (!hs) acts.append(button('REMOVE', null, async () => { if (confirm('Remove ' + r.n + ' at ' + r.t + '?')) { await save(plan.filter(p => !(p.n === r.n && p.t === r.t))); drawList(); } }));
+        if (!hs) { const rm = button('REMOVE', null, () => { const ask = (b, w, go) => typeof glSure === 'function' ? glSure(b, w, go) : (confirm(w) && go()); ask(rm, 'Removes the cue ' + r.n + ' at ' + r.t + ' from tonight.', async () => { await save(plan.filter(p => !(p.n === r.n && p.t === r.t))); drawList(); if (typeof glDone === 'function') glDone('REMOVED · ' + r.n + ' at ' + r.t); }); }); acts.append(rm); } // #233
         d.append(acts);
         return d;
       }) : [el('div', 'cs-note', 'No cues tonight yet. Add one below: three taps.')]));

@@ -28,7 +28,7 @@ html.rot-90 .stage, html.rot-270 .stage { width: 100vh; height: 100vw; transform
 html.rot-90 .stage { transform: translateX(100vw) rotate(90deg); }
 html.rot-270 .stage { transform: translateY(100vh) rotate(270deg); }
 html.rot-180 .stage { transform: rotate(180deg); }
-.wrap { height: 100cqh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 4cqh 5cqw; gap: 2cqh; }
+.wrap { height: 100cqh; display: grid; grid-template-columns: minmax(0, 1fr); /* #233: a long name never widens the page */ grid-template-rows: auto minmax(0, 1fr) auto; padding: 4cqh 5cqw; gap: 2cqh; }
 .top { display: flex; align-items: flex-start; gap: 2cqw; color: var(--grey); font-size: 2.6cqh; letter-spacing: .14em; }
 .mid .boo { margin: 0 auto 3cqh; font-size: 3.4cqh; line-height: 3.4cqh; color: var(--fg); animation: boo-float 4s ease-in-out infinite; }
 @keyframes boo-float { 50% { transform: translateY(-1cqh); } }
@@ -39,7 +39,8 @@ html.rot-180 .stage { transform: rotate(180deg); }
 .top .tod { color: var(--fg); font-size: 6cqh; font-weight: 600; letter-spacing: 0; }
 .mid { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; min-height: 0; gap: 2cqh; }
 .mid small { color: var(--grey); font-size: 5cqh; letter-spacing: .3em; padding-left: .3em; }
-.name { display: block; font-weight: 600; line-height: 1; white-space: nowrap; max-width: 100%; }
+.name { display: block; font-weight: 600; line-height: 1; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.mid { min-width: 0; max-width: 100%; }
 .sub { font-size: 7cqh; font-weight: 600; letter-spacing: .04em; }
 .pause { font-size: 5cqh; letter-spacing: .1em; border-top: 2px solid var(--fg); border-bottom: 2px solid var(--fg); padding: 1.2cqh 3cqw; }
 .foot { display: flex; justify-content: center; align-items: baseline; gap: 3cqw; border-top: 2px solid var(--line); padding-top: 3cqh; flex-wrap: wrap; text-align: center; }
@@ -128,9 +129,13 @@ function draw() {
   if (k !== sizeKey) { // the name as big as fits: up to 22 % of the height, never wider than the screen
     sizeKey = k;
     const n = $('name');
+    n.style.whiteSpace = '';
     let px = Math.floor(Math.min(H * (v.next ? 0.2 : 0.24), (W * 0.9) / (Math.max(4, v.name.length) * 0.61)));
     n.style.fontSize = px + 'px';
     while (px > 12 && n.scrollWidth > W * 0.9) { px = Math.floor(px * 0.92); n.style.fontSize = px + 'px'; }
+    // #233: a very long name on a narrow screen: never under 12 px; it wraps onto a second line instead
+    if (px < 12) { px = 12; n.style.fontSize = '12px'; }
+    n.style.whiteSpace = n.scrollWidth > W * 0.9 ? 'normal' : '';
   }
 }
 draw(); setInterval(draw, 250);

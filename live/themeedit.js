@@ -156,12 +156,15 @@
     const b = card(t.id, t.name, where, t.colors, on);
     const row = mk('span', 'th-x th-row');
     const ed = mk('a', '', 'EDIT'); ed.href = '#'; ed.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); openEdit(t); });
-    const del = mk('a', '', 'DELETE'); del.href = '#'; del.addEventListener('click', async e => {
+    const del = mk('a', '', 'DELETE'); del.href = '#'; del.addEventListener('click', e => {
       e.preventDefault(); e.stopPropagation();
-      if (!confirm('Delete the theme ' + t.name + '?')) return;
-      if (t.id[0] === 'p') Themes.dropOwn(t.id);
-      else { const x = await send('DELETE', '/api/look/themes/' + encodeURIComponent(t.id)); if (!x.ok) { tell('Not deleted: ' + why(x.r, x.j), true); return; } await Themes.refresh(true); }
-      render();
+      const ask = (b, w, go) => typeof glSure === 'function' ? glSure(b, w, go) : (confirm(w) && go()); // #233: one SURE? everywhere
+      ask(del, 'Deletes the theme ' + t.name + '.', async () => {
+        if (t.id[0] === 'p') Themes.dropOwn(t.id);
+        else { const x = await send('DELETE', '/api/look/themes/' + encodeURIComponent(t.id)); if (!x.ok) { tell('Not deleted: ' + why(x.r, x.j), true); return; } await Themes.refresh(true); }
+        if (typeof glDone === 'function') glDone('DELETED · the theme ' + t.name);
+        render();
+      });
     });
     if (t.id[0] === 'p' || owner) row.append(ed, del);
     b.append(row);

@@ -79,6 +79,8 @@ const CrewSend = (() => {
     if (r.ok) {
       const j = await r.json().catch(() => ({})), q = j.reach && j.reach.queued; // #162 NEVER A SILENT DROP
       say(q ? j.reach.say + ' CANCEL it under LIVE.' : 'Sent' + (urgBox.checked ? ' URGENT' : '') + ': ' + t + (s ? ' in ' + s + ' s' : ' NOW') + '.', q);
+      // #233: the same across the top of every tab, with the clock time it goes (nobody wonders if it went)
+      if (typeof glDone === 'function') glDone(q ? 'QUEUED · ' + t + ' · ' + j.reach.say : 'SENT · ' + t + (s ? ' · GOES AT ' + hhmm(new Date(Date.now() + s * 1000)) : ' · NOW'), { warn: !!q });
       txt.value = ''; urgBox.checked = false;
     }
     else if (r.status !== 401) { let e = 'Not sent.'; try { e = (await r.json()).error || e; } catch (x) {} say(e, true); }
@@ -91,6 +93,7 @@ const CrewSend = (() => {
     let j = {}; try { j = await r.json(); } catch (x) {}
     if (r.ok) {
       txt.value = '';
+      if (typeof glDone === 'function') glDone(j.at === 'now' ? 'SENT · ' + t + ' · NOW' : j.state === 'WAITING' ? 'HELD · ' + t + ' · AT THE DROP (waiting for one)' : 'HELD · ' + t + (j.at === 'phrase' ? ' · AT THE NEXT 16-BAR PHRASE' : ' · AT THE DROP') + ' · DECK ' + j.deck); // #233
       if (j.at === 'now') say((j.why || '') + ' ' + t + ' sent NOW.');
       else if (j.state === 'WAITING') say(t + ' AT THE DROP: waiting. ' + (j.why || ''));
       else say(t + (j.at === 'phrase' ? ' AT THE NEXT 16-BAR PHRASE' : ' AT THE DROP') + ': deck ' + j.deck + ', ' + j.bars + (j.bars === 1 ? ' bar' : ' bars') + ' away.');
@@ -129,6 +132,7 @@ const CrewSend = (() => {
         if (!unlocked) { pending = x; return needUnlock(); }
         const r = await post('/api/crew/cancel', { id: c.id });
         say(r.ok ? 'Cancelled: ' + c.txt + '.' : r.status === 404 ? 'That call already went.' : 'Couldn\'t cancel.', !r.ok);
+        if (typeof glDone === 'function' && r.status !== 401) glDone(r.ok ? 'CANCELLED · ' + c.txt : r.status === 404 ? 'That call already went: ' + c.txt : 'Couldn\'t cancel ' + c.txt, { warn: !r.ok }); // #233
       });
       row.append(x);
       return row;

@@ -128,13 +128,13 @@ const Safety = (() => {
     }
     hidden = false;
     const r = await post('/api/safety/allclear', {});
-    if (r.ok) { stopNote.textContent = ''; poll(); }
+    if (r.ok) { stopNote.textContent = ''; poll(); if (typeof glDone === 'function') glDone('ALL CLEAR · SHOW STOP is off every screen'); } // #233
     else if (r.status !== 401) stopNote.textContent = 'ALL CLEAR didn\'t go through. Try again.';
   });
   resumeBtn.addEventListener('click', async () => {
     if (!isUnlocked()) { if (typeof needUnlock === 'function') { pending = resumeBtn; needUnlock(); } return; }
     const r = await post('/api/safety/resume', {});
-    if (r.ok) poll();
+    if (r.ok) { poll(); if (typeof glDone === 'function') glDone('RESUMED · the HOLD is off every screen'); } // #233
   });
 
   function draw() {

@@ -91,6 +91,7 @@ const SpareCard = (() => {
     if (!r.ok) return note('spareNote', j.error || ('Not done: ' + glWhy(r.status, j)), true);
     if (j && j.mode) { view = j; paint(); }
     note('spareNote', done || '');
+    if (done && typeof glDone === 'function') glDone(done); // #233: across the top, with the time
     loadedAt = 0; load();
   }
   box.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {

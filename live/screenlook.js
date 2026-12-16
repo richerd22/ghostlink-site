@@ -248,7 +248,7 @@ const ScreenLook = (() => {
     // #210 the little pictures of the screens (sizes in cqh: the same numbers as the screens' own vh / cqh)
     '.slm { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }',
     '.slm figure { margin: 0; min-width: 0; }',
-    '.slm figcaption { font-size: 9px; letter-spacing: .08em; color: var(--grey); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
+    '.slm figcaption { font-size: 10px; letter-spacing: .08em; color: var(--grey); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
     '.slm-s { position: relative; aspect-ratio: 16 / 9; container-type: size; overflow: hidden; border: 1px solid #444; font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 600; line-height: 1.05; text-align: left; letter-spacing: 0; text-transform: none; }',
     '.slm-s > div { position: absolute; left: 4cqw; right: 4cqw; display: flex; align-items: center; gap: 2cqw; white-space: nowrap; }',
     '.slm-s i { font-style: normal; display: block; overflow: hidden; text-overflow: clip; width: auto; height: auto; border: 0; margin: 0; vertical-align: baseline; }',
@@ -354,7 +354,7 @@ const ScreenLook = (() => {
     const txt = (s, size, color, extra) => { const i = el('i', null, s); i.style.fontSize = size + 'cqh'; i.style.color = color; if (extra) Object.assign(i.style, extra); return i; };
     const at = (y, kids, extra) => { const d = el('div'); d.style.top = y + 'cqh'; d.append(...kids); if (extra) Object.assign(d.style, extra); return d; };
     const screen = (name, kids) => {
-      const f = el('figure'), s = el('div', 'slm-s');
+      const f = el('figure'), s = el('div', 'slm-s'); s.dataset.overlapOk = 'a miniature of a screen'; // #233: a picture, sized to fit
       s.style.background = c.bg; s.style.color = c.fg;
       s.append(...kids);
       f.append(s, el('figcaption', null, name));

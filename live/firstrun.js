@@ -31,12 +31,14 @@ const FirstRun = (() => {
   function plan() {
     const s = ['welcome'];
     if (fr.mustChange || !fr.owner) s.push('password');
-    s.push('wifi', 'kinds');
+    s.push('wifi');
+    s.push('mostly'); // #234 WHAT IS THIS BOX MOSTLY FOR? (passed over without modes.js)
+    s.push('kinds');
     if (!fr.gigs) s.push('venue');
     s.push('decks', 'ready');
     return s;
   }
-  const nothingToDo = s => (s === 'password' && fr.owner && !fr.mustChange && passDone) || (s === 'venue' && (fr.gigs > 0 || venueSaved));
+  const nothingToDo = s => (s === 'mostly' && (typeof Modes === 'undefined' || !Modes.pickInto)) || (s === 'password' && fr.owner && !fr.mustChange && passDone) || (s === 'venue' && (fr.gigs > 0 || venueSaved));
   let passDone = false;
 
   /** Open the walk (from the start, or one step: 'kinds' from STATUS). */
@@ -96,7 +98,7 @@ const FirstRun = (() => {
 
   function show() {
     const s = steps[at];
-    ({ welcome, password, wifi, kinds, venue, decks, ready })[s]();
+    ({ welcome, password, wifi, mostly, kinds, venue, decks, ready })[s]();
     const f = sheet && sheet.querySelector('input:not([type=checkbox])');
     if (f && s !== 'welcome' && matchMedia('(pointer: fine)').matches) f.focus();
   }
@@ -106,7 +108,7 @@ const FirstRun = (() => {
     const box = frame('THIS IS YOUR GHOST LINK', 'It reads the DJ gear: every deck, the tracklist and a TV view. Watching works already.');
     const ol = el('ol', 'fr-list');
     const left = steps.filter(s => !['welcome', 'ready'].includes(s));
-    const words = { password: 'Your own password', wifi: 'The Wi-Fi it joins (or its own)', kinds: 'What kind of nights you do', venue: 'Your first venue', decks: 'Plug into the decks' };
+    const words = { password: 'Your own password', wifi: 'The Wi-Fi it joins (or its own)', mostly: 'What the box is mostly for', kinds: 'What kind of nights you do', venue: 'Your first venue', decks: 'Plug into the decks' };
     left.forEach(s => ol.append(el('li', null, words[s])));
     box.append(el('small', null, 'ABOUT 3 MINUTES'), ol);
     row(box, btn('JUST LOOK AROUND', 'ghostbtn', later), btn('START', 'fr-main', next));
@@ -204,6 +206,14 @@ const FirstRun = (() => {
       next();
     });
     row(box, btn('SKIP: USE ITS OWN WI-FI', 'ghostbtn', next), go);
+  }
+
+  // ---------- #234 WHAT IS THIS BOX MOSTLY FOR? (modes.js draws the tiles; it hides what that kind of box never uses) ----------
+  function mostly() {
+    const box = frame('WHAT IS THIS BOX MOSTLY FOR?', 'It hides what that kind of box never uses. Change it any time. Nothing turns on or off.');
+    const at0 = at;
+    Modes.pickInto(box, () => { if (at === at0) next(); });
+    row(box, btn('BACK', 'ghostbtn', back), btn('SKIP', 'ghostbtn', next));
   }
 
   // ---------- 3. WHAT KIND OF NIGHTS DO YOU DO? ----------

@@ -21,7 +21,7 @@
      the head holds back the whole first paint until it arrives). -->
 <style>
 html, body { background: #000; color: #fff; }
-#boot { position: fixed; left: 0; right: 0; top: 42%; z-index: 3; padding: 0 16px; text-align: center; pointer-events: none;
+#boot { position: fixed; left: 0; right: 0; top: 42%; z-index: 3; padding: 10px 16px; text-align: center; pointer-events: none; background: #000; /* #233: never words over words while it connects */
   font: 14px/1.5 "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace; letter-spacing: .04em; color: inherit; }
 #boot b { display: block; font-weight: 600; letter-spacing: .12em; margin-bottom: 6px; }
 #boot small { display: block; color: #9a9a9a; font-size: 12px; margin-top: 4px; }
@@ -387,6 +387,9 @@ window.GLEarly = (function () {
     <h2 class="local-only" data-k="which-network">WHICH NETWORK</h2><!-- #213 PRIVATE, HIDE THE NAME, SCREENS (privacy.js) -->
     <div class="local-only" id="netBox"></div>
 
+    <h2 class="local-only" data-k="modes">WHAT'S TONIGHT?</h2><!-- #234 MODES + HIDE WHAT I DON'T USE + QR POSTERS, modes.js -->
+    <div class="local-only" id="modesBox"></div>
+
     <h2 class="local-only" data-k="presets">SETTINGS · NIGHT PRESETS</h2><!-- #114, settings.js -->
     <div class="local-only" id="presetsBox"></div>
 
@@ -501,8 +504,22 @@ window.GLEarly = (function () {
     <div class="local-only" id="hsHub" hidden></div>
     <h2 class="local-only" data-k="spare">SPARE</h2><!-- #223 SPARE, spare.js: a second box takes over by itself -->
     <div class="local-only" id="spareBox"></div>
+    <h2 class="local-only" data-k="private-event">PRIVATE EVENT</h2><!-- #236, event.js: RUN OF SHOW, MUST PLAY / DO NOT PLAY, the host's rules -->
+    <div class="local-only" id="eventBox"></div>
+    <h2 class="local-only" data-k="noise-log">NOISE LOG</h2><!-- #236, event.js: the level every minute, the limit line, CSV + report -->
+    <div class="local-only" id="noiseBox"></div>
+    <h2 class="local-only" data-k="bar">BAR / BACKGROUND</h2><!-- #236, event.js: a ceiling, quiet hours, the house clock -->
+    <div class="local-only" id="barBox"></div>
     <h2 class="local-only" data-k="practice">PRACTICE</h2><!-- #224 PRACTICE DECKS / REPLAY A NIGHT, practice.js (owner) -->
     <div class="local-only" id="practiceBox"></div>
+    <h2 class="local-only" data-k="studio">STUDIO</h2><!-- #231 STUDIO + YOUR SET TO GO, studioset.js (owner) -->
+    <div class="local-only" id="studioBox"></div>
+    <h2 class="local-only" data-k="radio">RADIO</h2><!-- #235 RADIO: shows, ON AIR, a recording + play log per show, plusmodes.js (owner) -->
+    <div class="local-only" id="radioBox"></div>
+    <h2 class="local-only" data-k="acts">OPEN MIC</h2><!-- #235 the ACT TIMER over ASK THE DJ's line, plusmodes.js -->
+    <div class="local-only" id="actsBox"></div>
+    <h2 class="local-only" data-k="soundcheck">SOUNDCHECK DAY</h2><!-- #235 the load-in checklist, soundcheck.html -->
+    <div class="local-only" id="soundcheckBox"><div class="buttons"><a class="btn" href="/soundcheck.html">OPEN THE SOUNDCHECK CHECKLIST</a></div><div class="note">Power, DJ cable, decks, sound in, panels, Wi-Fi, a 10 s recording test and SELF-CHECK: it ticks itself from what the box sees, with a plain fix for anything not ticked. Printable.</div></div>
     <h2 class="local-only" data-k="wantlist">WANTLIST</h2>
     <div class="local-only" id="wantSwitchBox">
       <div class="buttons"><button type="button" id="wantSwitch">WANTLIST BUTTONS: OFF</button></div>
@@ -867,10 +884,12 @@ window.GLEarly = (function () {
 <script src="wantlist.js"></script>
 <script src="here.js"></script>
 <script src="requests.js"></script><!-- #122 ASK THE DJ: the badge, REQUESTS, STATUS → ASK THE DJ -->
+<script src="linebooth.js"></script><!-- #232 THE LINE (QUEUE / KARAOKE): the badge, NEXT, the line, its options -->
 <script src="why.js"></script>
 <script src="sharelinks.js"></script>
 <script src="ear.js"></script><!-- THE EAR (#108): BPM by ear for laptop DJs, own file -->
 <script src="nodecks.js"></script><!-- NO DECKS NIGHT + VENUE FROM WI-FI (#160), own file -->
+<script src="roomnight.js" data-optional></script><!-- #230 THE ROOM: the room now, last 30 min, the loudest 10, this set, BPM by ear over the night; own file -->
 <script src="sell.js"></script><!-- GET READY TO SELL (#112), own file -->
 <script src="owner.js"></script><!-- OWNERSHIP: YOUR ACCOUNT, KEEP IT (#151), own file -->
 <script src="nightdata.js"></script><!-- NIGHT DATA (#168), own file -->
@@ -893,9 +912,10 @@ window.GLEarly = (function () {
 <script src="mydash.js"></script><!-- #170 MY DASH: pins, MINE's action blocks, own file -->
 <script src="livegradient.js" data-optional></script><script src="themeedit.js" data-optional></script><script src="venuelook.js" data-optional></script><script src="screenlook.js" data-optional></script><!-- #181 LIVE GRADIENT, the THEMES picker + MAKE YOUR OWN, VENUE LOOK: own files -->
 <script src="eventsout.js" data-optional></script><!-- #227 EVENTS OUT card (owner) -->
-<script src="spare.js" data-optional></script><!-- #223 SPARE card + the calm SPARE TOOK OVER line -->
+<script src="spare.js" data-optional></script><script src="event.js" data-optional></script><!-- #236 PRIVATE EVENT / NOISE LOG / BAR: cards + booth lines --><!-- #223 SPARE card + the calm SPARE TOOK OVER line -->
 <script src="practice.js" data-optional></script><!-- #224 PRACTICE DECKS / REPLAY A NIGHT (owner) -->
-<script src="practicebar.js" data-optional></script><!-- #224 the PRACTICE / REPLAY strip on every screen -->
+<script src="practicebar.js" data-optional></script><script src="studioset.js" data-optional></script><script src="plusmodes.js" data-optional></script><!-- #235 ON AIR / ACT chips, RADIO + OPEN MIC cards --><!-- #231 STUDIO screen switch, YOUR SET TO GO card, the owner's STUDIO card --><!-- #224 the PRACTICE / REPLAY strip on every screen -->
+<script src="modes.js" data-optional></script><!-- #234 MODES: WHAT'S TONIGHT?, HIDE WHAT I DON'T USE, QR POSTERS; own file (calm.js stays last) -->
 <script src="calm.js"></script><!-- #145 CALM: STATUS order + MORE, ALL SETTINGS sections, NOW hides empty blocks; last, own file -->
 <div id="offScreen" class="off-screen" hidden><pre class="ghost asleep">  .--.
  / -- \

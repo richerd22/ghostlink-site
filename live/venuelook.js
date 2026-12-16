@@ -171,12 +171,12 @@ const VenueLook = (() => {
       rd.readAsDataURL(f);
     });
     r4.append(file, btn(v.logo ? 'CHANGE LOGO' : 'ADD A LOGO', () => file.click()));
-    if (v.logo) r4.append(btn('REMOVE LOGO', async () => {
-      if (!confirm('Remove the logo for ' + picked + '?')) return;
+    const ask = (b, w, go) => typeof glSure === 'function' ? glSure(b, w, go) : (confirm(w) && go()); // #233: one SURE? everywhere
+    if (v.logo) { const rm = btn('REMOVE LOGO', () => ask(rm, 'Removes the logo for ' + picked + ' from every screen.', async () => {
       const x = await send('DELETE', '/api/look/venue/logo?venue=' + encodeURIComponent(picked));
       if (!x.ok) { tell('Not removed: ' + why(x.r, x.j), true); return; }
-      tell('Logo removed.'); await load(); render(); if (typeof Themes !== 'undefined') Themes.refresh(true);
-    }));
+      tell('Logo removed.'); if (typeof glDone === 'function') glDone('REMOVED · the logo for ' + picked); await load(); render(); if (typeof Themes !== 'undefined') Themes.refresh(true);
+    })); r4.append(rm); }
     r4.append(mk('label', '', 'PNG, JPEG OR WEBP, UP TO 512 KB. A LIGHT LOGO ON A CLEAR OR DARK BACKGROUND READS BEST.'));
     // where
     const on = mk('div', 'vl-on');
@@ -186,11 +186,10 @@ const VenueLook = (() => {
       l.append(c, document.createTextNode(' ' + label)); on.append(l);
     }
     host.append(r1, r2, r3, auto, mk('p', 'th-h', 'LOGO'), r4, mk('p', 'th-h', 'SHOW THE LOGO ON'), on);
-    if ((data.venues || []).some(x => x.name === picked)) host.append(btn('FORGET THIS VENUE\'S LOOK', async () => {
-      if (!confirm('Forget the look for ' + picked + '? Its logo goes too.')) return;
+    if ((data.venues || []).some(x => x.name === picked)) { const fg = btn('FORGET THIS VENUE\'S LOOK', () => ask(fg, 'Forgets the look for ' + picked + '. Its logo goes too.', async () => {
       const x = await send('POST', '/api/look/venue', { venue: picked, remove: true });
-      tell(x.ok ? 'Forgotten.' : 'Not removed: ' + why(x.r, x.j), !x.ok); await load(); render(); if (typeof Themes !== 'undefined') Themes.refresh(true);
-    }));
+      tell(x.ok ? 'Forgotten.' : 'Not removed: ' + why(x.r, x.j), !x.ok); if (x.ok && typeof glDone === 'function') glDone('FORGOTTEN · the look for ' + picked); await load(); render(); if (typeof Themes !== 'undefined') Themes.refresh(true);
+    })); host.append(fg); }
     host.append(say);
   }
   async function open() { try { if (await load()) render(); else if (typeof needUnlock === 'function') needUnlock(); } catch (e) { /* the note stays */ } }

@@ -309,6 +309,7 @@ function setAlert(p) {
   // Dec 5 (a club: two tall banners ate a third of the window): link trouble is ONE line at every size: what, how long,
   // that it's trying again. Tap it for the rest. Booth warnings keep their words and their OK (a notice says OK, #174).
   a.classList.toggle('compact', !!p && !gone && !!p.sticky);
+  a.classList.toggle('calm', !!p && !gone && !!p.calm); // #238: a blink in the link is grey, not the warning colour
   if (!p || gone) a.classList.remove('open'); // the next warning starts folded
   if (!p || gone || p.sticky) a.classList.remove('oneline');
   if (p && !gone && p.sticky) {
@@ -356,6 +357,10 @@ function headAddress() {
   }
   return headAddr || shareAddress().replace(/^http:\/\//, '').replace(/\/$/, '');
 }
+/** #238 FIRST MINUTE: the box started, or the DJ cable's light came on, under a minute ago. Pure. */
+function firstMinute(s) {
+  return !!(s && ((s.djCable && s.djCable.starting) || (typeof s.uptimeSeconds === 'number' && s.uptimeSeconds <= 60)));
+}
 function renderHeader() {
   const s = S.status;
   if (!s) return;
@@ -374,7 +379,8 @@ function renderHeader() {
     LISTENING: 'LISTENING',
     BACKED_OFF: 'BACKED OFF · REJOINING', // #174: it heals itself; the banner only comes when it has stayed off 2 minutes. #202: not always in 30 s (10 min after repeat clashes); #201 adds · JOIN NOW
     LISTEN_ONLY: 'LISTEN ONLY',
-    OFFLINE: s.djLinkTraffic.arriving ? 'LISTENING' : 'NO DJ LINK',
+    // #238 FIRST MINUTE: players take up to a minute to start; until then nothing heard is not a fault
+    OFFLINE: s.djLinkTraffic.arriving ? 'LISTENING' : firstMinute(s) ? 'LOOKING FOR THE DECKS' : 'NO DJ LINK',
   }[s.link] || s.link;
   if (s.djCable && s.djCable.problem) { link.textContent = s.djCable.head; link.className = 'link warn'; } // #160 DJ CABLE: NO LINK LIGHT ...
   else if (s.djCable && s.djCable.waiting) link.textContent = 'CABLE OK · WAITING TO JOIN'; // a club Dec 12: on purpose, calm (the why is the tooltip)
@@ -1580,11 +1586,11 @@ $('nightForm').addEventListener('submit', async e => {
   else if (r.status === 400) note('nightNote', (await r.json()).error, true);
   else if (r.status !== 401) note('nightNote', "Didn't save: " + glWhy(r.status), true);
 });
-$('nightDelBtn').addEventListener('click', async () => {
-  if (!confirm('Delete this planned night?')) return;
+$('nightDelBtn').addEventListener('click', () => glSure($('nightDelBtn'), 'Deletes the plan for ' + $('nDate').value + ' (set times, lineup, notes). Tonight\'s PLAYED stays.', async () => { // #233
   const r = await post('/api/schedule/delete', { date: $('nDate').value });
-  if (r.ok) { nights = await r.json(); $('nightForm').hidden = true; renderNightsPlan(); }
-});
+  if (r.ok) { nights = await r.json(); $('nightForm').hidden = true; renderNightsPlan(); glDone('DELETED · the plan for ' + $('nDate').value); }
+  else if (r.status !== 401) glDone("Didn't delete: " + glWhy(r.status), { warn: true });
+}));
 loadNightsPlan();
 
 // ---------- mixer over USB MIDI (listen only) ----------
@@ -2151,8 +2157,10 @@ async function refreshAuth() {
     }
   } catch (e) { /* offline: keep what we had */ }
 }
+let lockEndedAt = 0; // #238: this phone was unlocked and the box said no: its sign-in ended (not a new lock)
 function setUnlocked(u) {
   const changed = u !== unlocked;
+  if (changed && !u && unlocked) lockEndedAt = Date.now();
   unlocked = u;
   if (changed) setTimeout(() => { loadVenues(); loadRemote(); }); // venue Wi-Fi passwords and the remote link come with the unlock
   $('unlockForm').hidden = u;
@@ -2213,7 +2221,10 @@ function unlockHere() {
       if (pending) { const b = pending; pending = null; if (typeof b === 'function') b(); else if (b && b.click) b.click(); }
     });
   }
-  const t = d.querySelector('.uh-note'); t.textContent = 'Enter the password. It runs as soon as you\'re in.'; t.classList.remove('warn');
+  // a club, Nov 27 ("the time out thing was unclear ... suddenly popped up"): when this phone's sign-in ran out, say so
+  const ended = Date.now() - lockEndedAt < 5000;
+  d.querySelector('.uh-title').textContent = ended ? "THIS PHONE'S SIGN-IN ENDED" : 'THAT CONTROL IS LOCKED';
+  const t = d.querySelector('.uh-note'); t.textContent = ended ? 'Crew codes last until 10:00 the morning after. Enter the password or a crew code; what you tapped runs as soon as you\'re in.' : 'Enter the password. It runs as soon as you\'re in.'; t.classList.remove('warn');
   if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
   $('uhPw').focus();
 }
@@ -2235,6 +2246,62 @@ function sayOnce(text) {
   e.hidden = false;
   clearTimeout(sayT);
   sayT = setTimeout(() => { e.hidden = true; }, 7000);
+}
+/**
+ * #233 CONFIRMATIONS, one way everywhere (Richard, Dec 15: "after you hit end night ... or send last song there's no
+ * confirmation"). Two steps for anything that changes the night for everyone:
+ *  - glSure(btn, words, fire): the first tap turns the button into SURE? TAP AGAIN and shows what will happen under it;
+ *    a second tap within 5 s does it. (The box's power and link controls stay HOLD 1 s: holdable.)
+ *  - glDone(text, opt): afterwards, one clear line across the top of every tab: what happened and the time. It stays
+ *    9 s (tap to close); opt.warn = it didn't work; opt.extra = buttons to offer next (POWER OFF after GOODNIGHT).
+ */
+let doneT = 0;
+function glDone(text, opt) {
+  const o = opt || {};
+  let e = $('doneLine');
+  if (!e) {
+    e = document.createElement('div'); e.id = 'doneLine'; e.className = 'done-line'; e.setAttribute('role', 'status'); e.hidden = true;
+    e.addEventListener('click', ev => { if (!ev.target.closest('button,a')) e.hidden = true; });
+    document.body.appendChild(e);
+  }
+  const b = document.createElement('b'); b.textContent = text;
+  const t = document.createElement('span'); t.className = 'done-at'; t.textContent = hhmm(new Date(), false);
+  e.replaceChildren(b, t, ...(o.extra || []));
+  e.classList.toggle('warn', !!o.warn);
+  e.hidden = false;
+  clearTimeout(doneT);
+  doneT = setTimeout(() => { e.hidden = true; }, o.ms || 9000);
+}
+function glSure(btn, words, fire) {
+  if (btn.dataset.sure === '1') { glSureOff(btn); fire(); return; }
+  document.querySelectorAll('[data-sure="1"]').forEach(glSureOff); // one question at a time
+  btn.dataset.sure = '1';
+  btn.dataset.sureWas = btn.textContent;
+  btn.textContent = 'SURE? TAP AGAIN';
+  btn.classList.add('sure');
+  const w = document.createElement('div'); w.className = 'sure-line'; w.setAttribute('role', 'alert'); w.textContent = words;
+  btn._sureLine = w;
+  (btn.closest('.row,.ns-line,.buttons,.sfc-opts,.st-own,.cs-row') || btn).after(w);
+  btn._sureT = setTimeout(() => glSureOff(btn), 5000);
+}
+function glSureOff(btn) {
+  if (btn.dataset.sure !== '1') return;
+  clearTimeout(btn._sureT);
+  btn.dataset.sure = '';
+  btn.textContent = btn.dataset.sureWas || btn.textContent;
+  btn.classList.remove('sure');
+  if (btn._sureLine) { btn._sureLine.remove(); btn._sureLine = null; }
+}
+/** #233: POWER OFF offered right after GOODNIGHT (hold 1 s, the box's own control): the same SHUT DOWN as STATUS. */
+function glPowerOffButton() {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'mini hold stop'; b.textContent = 'POWER OFF THE BOX';
+  holdable(b, async () => {
+    if (!unlocked) { pending = null; return needUnlock(); }
+    const r = await post('/api/shutdown');
+    if (r.ok) shuttingDown();
+    else if (r.status !== 401) glDone("Didn't power off: " + glWhy(r.status), { warn: true });
+  });
+  return b;
 }
 /** Dec 5: what a tap gets back when the box can't be reached: a 503 with plain words, like any refusal from the box. */
 const NO_BOX = "Couldn't reach the box, so nothing changed. This page is trying to reconnect; try again when the warning at the top is gone.";
@@ -2316,12 +2383,19 @@ async function runPost(b) {
   try {
     const r = await post(b.dataset.post);
     if (r.ok && b.dataset.post === '/api/shutdown') shuttingDown();
-    else if (r.ok && DONE[b.dataset.post]) note('ctlNote', DONE[b.dataset.post]);
-    else if (!r.ok && r.status !== 401) note('ctlNote', "Didn't work: " + glWhy(r.status), true);
+    else if (r.ok && DONE[b.dataset.post]) { note('ctlNote', DONE[b.dataset.post]); glDone(DONE[b.dataset.post]); } // #233: across the top too
+    else if (!r.ok && r.status !== 401) { note('ctlNote', "Didn't work: " + glWhy(r.status), true); glDone("Didn't work: " + glWhy(r.status), { warn: true }); }
   } finally { b.disabled = false; }
 }
+/** #233: the controls that blank the decks or leave the DJ network ask once (SURE? TAP AGAIN) with what happens. */
+const SURE = {
+  '/api/rejoin': 'Every deck blanks for about 15 seconds while GHOST LINK leaves and joins the DJ network again.',
+  '/api/reader/restart': 'Every deck blanks for a few seconds, then titles and waveforms come back. The box and Wi-Fi stay up.',
+  '/api/listen-only': 'GHOST LINK leaves the DJ network: the decks show what it last saw until REJOIN.',
+};
 document.querySelectorAll('[data-post]').forEach(b => {
   if (b.classList.contains('hold')) holdable(b, () => runPost(b));
+  else if (SURE[b.dataset.post]) b.addEventListener('click', () => (LOCKED.includes(b.dataset.post) && !unlocked) ? runPost(b) : glSure(b, SURE[b.dataset.post], () => runPost(b)));
   else b.addEventListener('click', () => runPost(b));
 });
 /**
@@ -2454,11 +2528,11 @@ $('venueForm').addEventListener('submit', async e => {
   else if (r.status === 400) note('venueNote', (await r.json()).error, true);
   else if (r.status !== 401) note('venueNote', "Didn't save: " + glWhy(r.status), true);
 });
-$('venueDelBtn').addEventListener('click', async () => {
-  if (!venueEditing || !confirm('Delete this venue? Past nights keep its name.')) return;
+$('venueDelBtn').addEventListener('click', () => venueEditing && glSure($('venueDelBtn'), 'Deletes this venue and its booth notes. Past nights keep its name.', async () => { // #233
   const r = await post('/api/venues/delete', { id: venueEditing });
-  if (r.ok) { venues = await r.json(); $('venueForm').hidden = true; renderVenue(); }
-});
+  if (r.ok) { venues = await r.json(); $('venueForm').hidden = true; renderVenue(); glDone('DELETED · the venue'); }
+  else if (r.status !== 401) glDone("Didn't delete: " + glWhy(r.status), { warn: true });
+}));
 $('venuePick').addEventListener('change', async () => {
   if (!unlocked) { renderVenue(); return needUnlock(); }
   const r = await post('/api/venues/select', { id: $('venuePick').value });
@@ -3053,6 +3127,10 @@ const GOTO = [
   ['ANNOUNCEMENTS · last call, test tone', 'status/announce', 'announcement announce last call lights on coat check test tone sound card output pa mic voice'],
   ['SOUNDBOARD · sfx, pa, drops, test sounds', 'status/soundboard', 'soundboard sfx pa drops dj smokey hype sound effects air horn pads build pieces time call bar closes presets this phone pink noise sweep sub polarity emergency'],
   ['SONG ID FOR THE CROWD', 'status/song-id', 'song id crowd what playing qr'],
+  ['STUDIO · record your own set, YOUR SET TO GO', 'status/studio', 'studio record own set radio take your set pickup qr link download reset clean'], // #231
+  ['RADIO · shows, ON AIR, play logs', 'status/radio', 'radio show schedule on air play log csv reporting host station'], // #235
+  ['OPEN MIC · the act timer', 'status/acts', 'open mic comedy open decks act timer acts minutes green amber red'], // #235
+  ['SOUNDCHECK DAY · the load-in checklist', 'status/soundcheck', 'soundcheck load in checklist power cable decks level panels calibrate wifi test print'], // #235
   ['GEAR · DEVICES ON THE DJ NETWORK', 'network', 'devices players network gear tab cdj mixer computers'], // #191: the tab was NETWORK; before VENUE so "gear" opens it
   ['VENUE · address, gear, contacts', 'status/venue', 'venue address gear contacts booth notes'],
   ['MUSIC AT THIS VENUE · BPM, not here', 'status/venue', 'bpm not here repeat usual start notes music'],
@@ -3260,9 +3338,10 @@ document.documentElement.dataset.ready = "1";
 
 // RESTART READING from a stuck deck tile: same as the STATUS button (asks for the password once if locked).
 document.addEventListener('click', e => {
-  if (!e.target.closest('[data-restart-reading]')) return;
+  const t = e.target.closest('[data-restart-reading]');
+  if (!t) return;
   const b = document.querySelector('[data-post="/api/reader/restart"]');
-  if (b) b.click();
+  if (b) glSure(t, SURE['/api/reader/restart'], () => runPost(b)); // #233: asks on the tile itself
 });
 
 // The coin cell that keeps the clock while unplugged. A CR2032 is ~3.0-3.3 V new; under ~2.8 V it's on its way out.

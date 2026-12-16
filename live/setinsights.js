@@ -118,7 +118,7 @@ const SetInsights = (() => {
     bands(j.journey).forEach((b, i) => {
       const x0 = x(b.from), x1 = Math.max(x0 + 1, x(b.to));
       s.append(sv('rect', { x: x0, y: H - 22, width: x1 - x0, height: 8, fill: 'var(--fg)', opacity: i % 2 ? .35 : .7 }));
-      if (x1 - x0 > 60) s.append(sv('text', { x: x0 + 2, y: H - 3 }, djName(b.dj).slice(0, Math.floor((x1 - x0) / 7))));
+      if (x1 - x0 > 60) s.append(sv('text', { x: x0 + 2, y: H - 3 }, djName(b.dj).slice(0, Math.floor((x1 - x0 - 6) / 9)) /* #233: room for wide letters, never into the next set */));
     });
     return s;
   }

@@ -115,6 +115,12 @@
 
   function tick() {
     const s = rq();
+    if (s && s.mode && s.mode !== 'VOTES') { // #232 THE LINE: linebooth.js has its own badge and list
+      badge.hidden = true;
+      if (!panel.hidden) open(false);
+      settings();
+      return;
+    }
     const on = !!(s && s.on);
     const n = s ? s.open : 0;
     const txt = !on ? '' : s.paused ? 'REQUESTS ' + n + ' · PAUSED' : 'REQUESTS ' + n; // #174: one name (BOOTH ASKS is the other thing)
@@ -148,7 +154,7 @@
     const s = rq();
     if (!s) return;
     if (s.on && (!where || Date.now() - whereAt > 30000)) { if (Date.now() - whereAt > 5000) loadWhere(); }
-    const k = JSON.stringify([s.on, s.paused, s.library, s.clean, s.tv, s.tvLine, where, noteText, typeof unlocked !== 'undefined' && unlocked]);
+    const k = JSON.stringify([s.on, s.paused, s.library, s.clean, s.tv, s.tvLine, s.mode, where, noteText, typeof unlocked !== 'undefined' && unlocked]);
     if (k === settingsKey) return;
     settingsKey = k;
     const rows = [];
@@ -156,15 +162,26 @@
     sw.append(btn(s.on ? 'TURN OFF' : 'TURN ON FOR TONIGHT', s.on ? 'on' : '', () => setting('on', !s.on)));
     const a = el('a', 'btn', 'OPEN THE GUEST PAGE'); a.href = 'ask.html'; a.target = '_blank';
     sw.append(a);
-    if (s.on) sw.append(btn('SEE THE LIST', '', () => { open(true); window.scrollTo(0, 0); }));
+    const lineMode = s.mode && s.mode !== 'VOTES'; // #232 THE LINE
+    if (s.on) sw.append(btn(lineMode ? 'SEE THE LINE' : 'SEE THE LIST', '', () => {
+      if (lineMode && typeof LineBooth !== 'undefined') LineBooth.open(true); else open(true);
+      window.scrollTo(0, 0);
+    }));
     rows.push(sw);
+    // #232 HOW: votes, a line (first come, first served) or KARAOKE (a line of singers)
+    const how = el('div', 'rq-opt');
+    const hb = el('div', 'buttons');
+    [['VOTES', 'VOTES'], ['QUEUE', 'A LINE'], ['KARAOKE', 'KARAOKE']].forEach(([m, label]) =>
+      hb.append(btn(label, (s.mode || 'VOTES') === m ? 'on' : '', () => setting('mode', m))));
+    how.append(el('span', 'note', 'HOW: ' + ({ QUEUE: 'A LINE: first come, first served, in order. You move people up and down.', KARAOKE: 'KARAOKE: a line of singers. Each phone adds a song and a name; NOW SINGING and UP NEXT go on the screens.' }[s.mode] || 'VOTES: the crowd asks and votes; the most votes go first.')), hb);
+    rows.push(how);
     rows.push(el('div', 'note', 'Song requests from the crowd\'s phones: a song, an artist, votes. No money, no sign-up. Off until the owner turns it on; it closes again on the next night. A night preset you saved can turn it on.'));
     const opt = (label, key, val, what) => {
       const d = el('div', 'rq-opt');
       d.append(btn(label + ': ' + (val ? 'ON' : 'OFF'), val ? 'on' : '', () => setting(key, !val)), el('span', 'note', what));
       return d;
     };
-    rows.push(opt('SEARCH THE STICKS', 'library', s.library, 'Guests can search the songs on the USB sticks in the players. Read from the copies the box already has: it never asks or tells a player anything.'));
+    if (!lineMode) rows.push(opt('SEARCH THE STICKS', 'library', s.library, 'Guests can search the songs on the USB sticks in the players. Read from the copies the box already has: it never asks or tells a player anything.'));
     rows.push(opt('KEEP IT CLEAN', 'clean', s.clean, 'Also refuses songs with swear words in the title. Slurs, links and rude names are always refused.'));
     rows.push(opt('QR ON THE TV', 'tv', s.tv, 'A small ASK THE DJ card with the QR on the TV view while requests are open.'));
     rows.push(opt('"REQUESTS OPEN" ON THE TV', 'tvLine', s.tvLine, 'One quiet line under the plan on the TV.'));

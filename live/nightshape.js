@@ -91,14 +91,26 @@ const NightShape = (() => {
     const boxNow = () => Date.now() - (S.skew || 0);
     let sig = '';
 
-    async function goodnight(up) {
+    // #233: GOODNIGHT asks once in place (SURE? TAP AGAIN, with what it does), then says so across the top with the
+    // time and offers POWER OFF THE BOX (hold 1 s). TAKE IT DOWN needs no question: it puts nothing away for good.
+    function goodnight(up, btn) {
       const st = S.status || {};
-      if (up && st.phase && !/MUSIC OFF|AFTER/.test(st.phase) && !confirm('Music off isn\'t until ' + (st.musicOffAt ? hm(st.musicOffAt) : 'later') + '. Put the END OF NIGHT card up on the TV and every dashboard now?')) return;
-      if (up && (!st.phase || /MUSIC OFF|AFTER/.test(st.phase)) && !confirm('GOODNIGHT: put the END OF NIGHT card up on the TV and every dashboard?')) return;
+      const early = up && st.phase && !/MUSIC OFF|AFTER/.test(st.phase);
+      const words = early ? 'Music off isn\'t until ' + (st.musicOffAt ? hm(st.musicOffAt) : 'later') + '. This puts the END OF NIGHT card on the TV and every dashboard now.'
+        : 'Puts the END OF NIGHT card on the TV and every dashboard.';
+      if (up && btn && typeof glSure === 'function') return glSure(btn, words, () => goodnightNow(true));
+      return goodnightNow(up);
+    }
+    async function goodnightNow(up) {
       if (!unlocked) { pending = null; return needUnlock(); }
       const r = role === 'dj' || typeof ROLES === 'undefined' ? 'BOOTH' : ((ROLES[role] && ROLES[role].label) || 'CREW');
       const res = await post('/api/goodnight', { on: up, from: r });
-      if (res.ok) { sig = ''; gnSay(up ? 'GOODNIGHT is up on the TV and the dashboards.' : 'GOODNIGHT taken down.'); }
+      if (res.ok) {
+        sig = '';
+        gnSay(up ? 'GOODNIGHT is up on the TV and the dashboards.' : 'GOODNIGHT taken down.');
+        if (typeof glDone === 'function') glDone(up ? 'NIGHT ENDED · the END OF NIGHT card is up on the TV and every dashboard' : 'GOODNIGHT taken down · the screens are back',
+          up && typeof glPowerOffButton === 'function' ? { extra: [glPowerOffButton()], ms: 20000 } : undefined);
+      } else if (res.status !== 401 && typeof glDone === 'function') glDone('GOODNIGHT didn\'t go through. Try again.', { warn: true });
     }
 
     function render() {
@@ -143,7 +155,7 @@ const NightShape = (() => {
         const line = el('div', 'ns-line');
         const still = d && d.onAir;
         line.append(el('span', null, still ? 'STILL PLAYING ON AIR · ' : 'THE MUSIC IS OFF · '));
-        const g = el('button', 'mini', 'GOODNIGHT'); g.type = 'button'; g.onclick = () => goodnight(true);
+        const g = el('button', 'mini', 'GOODNIGHT'); g.type = 'button'; g.onclick = () => goodnight(true, g);
         line.append(g);
         kids.push(line);
       } else if (b.kind === 'card') {
@@ -154,6 +166,12 @@ const NightShape = (() => {
         const dna = el('a', 'btn', 'SET DNA'); dna.href = 'setdna.html?night=' + encodeURIComponent(st.night || '');
         links.append(full, dna);
         if (st.goodnight) { const x = el('button', 'mini', 'TAKE IT DOWN'); x.type = 'button'; x.onclick = () => goodnight(false); links.append(x); }
+        // #233: the night is over: POWER OFF is right here (hold 1 s), with what happens next in plain words
+        if (typeof glPowerOffButton === 'function') {
+          const off = el('div', 'ns-line ns-off');
+          off.append(el('span', null, 'EVERYONE DONE? '), glPowerOffButton(), el('span', null, ' then unplug when it says SAFE TO UNPLUG.'));
+          kids.push(off);
+        }
         kids.push(links, c);
         loadCard(st.night).then(x => { if (x && sig) { sig = ''; } });
       }
@@ -174,7 +192,7 @@ const NightShape = (() => {
     wrap.append(sum, what, up, down, note, hs);
     if (cs) cs.append(wrap);
     function gnSay(t, warn) { note.textContent = t; note.classList.toggle('warn', !!warn); }
-    up.onclick = () => goodnight(true);
+    up.onclick = () => goodnight(true, up);
     down.onclick = () => goodnight(false);
     setInterval(() => {
       const g = S.status && S.status.goodnight;

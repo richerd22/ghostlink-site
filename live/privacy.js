@@ -106,11 +106,16 @@ const NetPrivacyCard = (() => {
     const parts = [el('div', 'lead', 'GHOST LINK belongs on the staff or production network, never the guest Wi-Fi. It shows the night’s track data, set times and crew calls; it never sends files off a USB.')];
     const line = (text, button, fn) => {
       const d = el('div', 'line'); d.append(el('span', null, text));
-      if (button) { const b = el('button', null, button); b.type = 'button'; b.addEventListener('click', fn); d.append(b); }
+      if (button) { const b = el('button', null, button); b.type = 'button'; b.addEventListener('click', () => fn(b)); d.append(b); }
       return d;
     };
-    parts.push(line(w.privateLine, w.privateButton, () => send('/api/privacy', { private: !np.private })));
-    parts.push(line(w.hideLine, w.hideButton, () => send('/api/privacy', { hideName: !np.hideName })));
+    // #233: both change what every phone can see: SURE? TAP AGAIN first, then said across the top
+    const sure = (b, words, go) => typeof glSure === 'function' ? glSure(b, words, go) : go();
+    const done = t => j => { if (j && typeof glDone === 'function') glDone(t); };
+    parts.push(line(w.privateLine, w.privateButton, b => sure(b, np.private ? 'PRIVATE off: anyone on this Wi-Fi can watch again (changes still need the code or password).' : 'PRIVATE on: only the crew (crew code or password) and screens you let in can open GHOST LINK. Pages already open without them close.',
+      () => send('/api/privacy', { private: !np.private }).then(done(np.private ? 'PRIVATE IS OFF · anyone on this Wi-Fi can watch' : 'PRIVATE IS ON · only the crew and screens you let in')))));
+    parts.push(line(w.hideLine, w.hideButton, b => sure(b, np.hideName ? 'The box announces ghostlink.local and its Bluetooth beacon again.' : 'The box stops announcing ghostlink.local and its Bluetooth beacon. Phones open it by its address.',
+      () => send('/api/privacy', { hideName: !np.hideName }).then(done(np.hideName ? 'THE NAME SHOWS AGAIN · ghostlink.local works' : 'THE NAME IS HIDDEN · open it by its address')))));
     // SCREENS: the owner lets a house screen / HARD STOP's app in; the codes are on the screens themselves
     for (const p of waiting) {
       const d = el('div', 'wait');

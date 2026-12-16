@@ -50,7 +50,12 @@ const NightEnd = (() => {
       const r = up ? await post('/api/goodnight', { on: true, from: who(), at: v && v.lastMusicAt })
         : await post('/api/goodnight/notyet', {});
       if (!r.ok && r.status !== 401) { const j = await r.json().catch(() => ({})); msg = "Didn't go through: " + (typeof glWhy === 'function' ? glWhy(r.status, j) : r.status); sig = ''; }
-      else if (S.status) S.status.nightEnd = null;
+      else {
+        if (S.status) S.status.nightEnd = null;
+        // #233: say it worked, across the top, and offer POWER OFF (hold 1 s) while it's fresh
+        if (r.ok && typeof glDone === 'function') glDone(up ? 'NIGHT ENDED · the END OF NIGHT card is up on the TV and every dashboard' : 'NOT YET · the night carries on',
+          up && typeof glPowerOffButton === 'function' ? { extra: [glPowerOffButton()], ms: 20000 } : undefined);
+      }
     } catch (e) { msg = 'No answer from the box.'; sig = ''; }
     render();
   }
@@ -61,7 +66,7 @@ const NightEnd = (() => {
     const k = w.t + msg;
     if (k === sig) return;
     sig = k;
-    const g = el('button', 'go', 'GOODNIGHT'); g.type = 'button'; g.onclick = () => act(true);
+    const g = el('button', 'go', 'GOODNIGHT'); g.type = 'button'; g.onclick = () => typeof glSure === 'function' ? glSure(g, 'Ends the night: the END OF NIGHT card goes on the TV and every dashboard.', () => act(true)) : act(true); // #233
     const n = el('button', null, 'NOT YET'); n.type = 'button'; n.onclick = () => act(false);
     const t = el('b'); t.append(el('span', 'ne-long', w.t), el('span', 'ne-short', w.s));
     line.replaceChildren(t, g, n, el('small', null, msg || w.sub));

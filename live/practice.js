@@ -246,10 +246,20 @@ const Practice = (() => {
     if (c && c.kind === 'replay') paintReplay(c);
   }
 
+  // #233: starting or stopping PRACTICE / REPLAY changes every screen (they reload once): SURE? TAP AGAIN first where
+  // the dashboard's glSure is there, then said across the top
+  const WORDS = { off: 'Back to the real decks: every screen reloads once.', practice: 'Pretend decks on every screen (a PRACTICE strip on top): every screen reloads once.',
+    replay: 'The recorded night plays on every screen (a REPLAY strip on top): every screen reloads once.' };
+  const DONE = { off: 'PRACTICE OFF · the real decks are back', practice: 'PRACTICE ON · pretend decks on every screen', replay: 'REPLAY ON · a recorded night on every screen' };
+  async function mode(m) {
+    if (m === 'replay') { const f = $p('prRec').value; if (!f || $p('prRec').disabled) return err('No recording picked.'); await send('/api/practice', { mode: 'replay', file: f }); }
+    else await send('/api/practice', { mode: m });
+    if (!$p('prErr').textContent && typeof glDone === 'function') glDone(DONE[m] || 'Done');
+  }
   box.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
     const m = b.dataset.mode;
-    if (m === 'replay') { const f = $p('prRec').value; if (!f || $p('prRec').disabled) return err('No recording picked.'); send('/api/practice', { mode: 'replay', file: f }); }
-    else send('/api/practice', { mode: m });
+    if (b.getAttribute('aria-pressed') === 'true') return mode(m);
+    if (typeof glSure === 'function') glSure(b, WORDS[m] || '', () => mode(m)); else mode(m);
   }));
   $p('prAuto').addEventListener('click', () => act({ do: 'automix', on: !(v && v.control && v.control.autoMix) }));
   box.querySelectorAll('[data-count]').forEach(b => b.addEventListener('click', () => act({ do: 'decks', count: +b.dataset.count })));

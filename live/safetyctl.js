@@ -7,6 +7,7 @@
 //    DOOR COUNT. Changes are the owner's; the crew code can read them.
 (() => {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const done = t => { if (typeof glDone === 'function') glDone(t); }; // #233: said across the top, with the time
   const btn = (text, cls, fn) => { const b = el('button', cls, text); b.type = 'button'; if (fn) b.addEventListener('click', fn); return b; };
   const who = () => { const r = typeof role === 'string' ? role : 'dj'; return r === 'dj' ? 'BOOTH' : ((ROLES[r] && ROLES[r].label) || 'CREW'); };
   const css = document.createElement('style');
@@ -95,7 +96,7 @@
       if (!unlocked) { pending = sp.go; return needUnlock(); }
       const r = await post('/api/safety/showstop', { preset: v.preset, msg: v.msg || '', pa: !sp.pa.hidden && sp.paBox.checked, confirm: true, from: who() });
       const j = await r.clone().json().catch(() => ({}));
-      if (r.ok) { sp.p.hidden = true; note.textContent = 'SHOW STOP is on every screen.' + (j.pa ? ' ' + j.pa : ''); }
+      if (r.ok) { sp.p.hidden = true; note.textContent = 'SHOW STOP is on every screen.' + (j.pa ? ' ' + j.pa : ''); done('SHOW STOP IS ON EVERY SCREEN · ALL CLEAR ends it'); }
       else if (r.status !== 401) note.textContent = j.error || 'SHOW STOP didn\'t go through. Try again.';
     });
     hp.go.addEventListener('click', async () => {
@@ -104,13 +105,13 @@
       if (!unlocked) { pending = hp.go; return needUnlock(); }
       const r = await post('/api/safety/hold', { preset: v.preset, why: v.why || '', from: who() });
       const j = await r.clone().json().catch(() => ({}));
-      if (r.ok) { hp.p.hidden = true; note.textContent = 'HOLD on the screens. RESUME ends it.'; }
+      if (r.ok) { hp.p.hidden = true; note.textContent = 'HOLD on the screens. RESUME ends it.'; done('HOLD IS ON THE SCREENS · RESUME ends it'); }
       else if (r.status !== 401) note.textContent = j.error || 'HOLD didn\'t go through.';
     });
     async function resume() {
       if (!unlocked) { pending = holdB; return needUnlock(); }
       const r = await post('/api/safety/resume', {});
-      if (r.ok) note.textContent = 'Resumed.';
+      if (r.ok) { note.textContent = 'Resumed.'; done('RESUMED · the HOLD is off every screen'); }
     }
     // #131 WEATHER: its HOLD? button opens this picker on WEATHER or LIGHTNING. A person still taps HOLD THE SHOW.
     window.SafetyCtl = {

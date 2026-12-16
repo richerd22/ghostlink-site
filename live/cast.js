@@ -339,14 +339,14 @@ const Cast = (() => {
       color: var(--grey, #9a9a9a); font-size: 10px; letter-spacing: .06em; margin: 4px 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .eon-after .eon-notes { color: var(--fg, #fff); }
     .cr-zone { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; padding: 4px 0; border-bottom: 1px solid var(--line, #333); }
-    .cr-zone small { flex-basis: 100%; color: var(--grey, #9a9a9a); font-size: 9px; letter-spacing: .14em; }
+    .cr-zone small { flex-basis: 100%; color: var(--grey, #9a9a9a); font-size: 10px; letter-spacing: .14em; }
     .cr-t { display: grid; justify-items: center; background: none; border: 1px solid transparent; color: var(--fg, #fff); padding: 2px 4px; cursor: pointer; min-width: 72px; }
     .cast-room > * { max-width: 860px; margin-left: auto; margin-right: auto; }
     .cr-t:focus-visible, .cr-t.on, .cr-t.on:hover { border-color: var(--fg, #fff); background: none; color: var(--fg, #fff); }
     .cr-t pre { margin: 0; font: 400 10px/10px "JetBrains Mono", ui-monospace, Menlo, monospace; text-align: left; pointer-events: none; }
     .cr-t pre.prop { color: var(--grey, #9a9a9a); }
     .cr-t b { font-size: 10px; letter-spacing: .12em; font-weight: 600; margin-top: 2px; }
-    .cr-t i { font-style: normal; font-size: 8px; letter-spacing: .1em; color: var(--grey, #9a9a9a); min-height: 9px; }
+    .cr-t i { font-style: normal; font-size: 10px; letter-spacing: .1em; color: var(--grey, #9a9a9a); min-height: 9px; }
     .cr-t.mo { border-color: var(--grey, #9a9a9a); }
     .cr-in { animation: cr-in .5s ease-out both; }
     @keyframes cr-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

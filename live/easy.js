@@ -99,6 +99,7 @@ const Easy = (() => {
     else if (s.link === 'BACKED_OFF') add('BACKED OFF', 'look', 'Another device used our number. GHOST LINK comes back on a free one by itself in about 30 s.');
     if (s.cable !== false && s.link !== 'LISTEN_ONLY' && !dc) {
       if (byEar && !n) { /* nothing to turn on */ }
+      else if (!traffic && ((typeof s.uptimeSeconds === 'number' && s.uptimeSeconds <= 60) || (s.djCable && s.djCable.starting))) add('DJ NETWORK', 'look', 'Looking for the players: they take up to a minute to start.'); // #238 FIRST MINUTE
       else if (!traffic && (s.uptimeSeconds || 0) > 15) add('DJ NETWORK', 'fix', "Nothing on the DJ network is talking. Players on? In LINK mode, not USB to a laptop? Cable on the switch the players use?");
       else if (traffic && !n) add('PLAYERS', 'fix', 'None yet. Turn the players on: they show up within seconds.');
       else if (n && want && n < want) add('PLAYERS', 'look', 'Seeing ' + n + ' of ' + want + '. One is off, in laptop mode, or its cable is out of the switch.');
@@ -212,6 +213,7 @@ const Easy = (() => {
       ? ['Move the cable to the switch the players use, or a player\'s LINK port.', 'Players on, in LINK mode, not USB to a laptop.']
       : dc ? [dc.fix]
       : s.link === 'LISTEN_ONLY' ? ['LISTEN ONLY is on. STATUS → CONTROLS → REJOIN to see the decks.']
+      : typeof firstMinute === 'function' && firstMinute(s) ? ['Looking for the players. They take up to a minute to start; they show up here by themselves.'] // #238 FIRST MINUTE: nothing to fix yet
       : traffic ? ['Something is talking on the DJ network.', 'Turn the players on: they show up within seconds.']
       : ['Turn the players on.', 'Cable them to the same switch as GHOST LINK.', 'Players in LINK mode, not USB to a laptop.'];
     const sig = steps.join('|');
@@ -223,7 +225,7 @@ const Easy = (() => {
     demo.onclick = () => { if (typeof Demo !== 'undefined') Demo.start(); };
     const list = el(steps.length > 1 ? 'ol' : 'span');
     if (steps.length > 1) steps.forEach(t => list.append(el('li', null, t))); else list.textContent = steps[0];
-    empty.append(el('b', null, 'NO DECKS YET'), el('i', null, head), list, demo);
+    empty.append(el('b', null, sig.startsWith('Looking for the players') ? 'LOOKING FOR THE DECKS' : 'NO DECKS YET'), el('i', null, head), list, demo);
   }
   /** #174: is the NO DECKS YET card on screen, saying the fix? Then the banner doesn't say it again. */
   const emptyShown = () => !empty.hidden;

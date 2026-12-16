@@ -24,7 +24,7 @@ body { font: 400 15px/1.4 "JetBrains Mono", ui-monospace, Menlo, monospace; font
 a.btn, button, select, input { font: inherit; font-size: 13px; color: var(--fg); background: var(--bg); border: 1px solid var(--fg); padding: 6px 10px; text-decoration: none; cursor: pointer; border-radius: 0; }
 button.on { background: var(--fg); color: var(--bg); }
 input { cursor: text; }
-.card { margin-top: 14px; border: 1px solid var(--line); padding: 18px 16px; }
+.card { margin-top: 14px; border: 1px solid var(--line); padding: 18px 16px; overflow-wrap: anywhere; min-width: 0; } /* #233: a long title wraps inside the card */
 h1 { margin: 0; font-size: 20px; letter-spacing: .14em; font-weight: 600; }
 .sub { color: var(--grey); font-size: 12px; letter-spacing: .08em; margin-top: 4px; overflow-wrap: anywhere; }
 h2 { display: block; color: var(--grey); font-size: 11px; letter-spacing: .12em; font-weight: 400; margin: 22px 0 8px; padding-top: 12px; border-top: 1px solid var(--line); }

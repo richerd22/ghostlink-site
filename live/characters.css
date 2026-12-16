@@ -6,7 +6,7 @@
   background: none; color: var(--fg); cursor: pointer; }
 .char-row button pre { margin: 0; font: 400 10px/10px "JetBrains Mono", ui-monospace, Menlo, monospace; text-align: left; pointer-events: none; }
 .char-row button b { font-size: 11px; font-weight: 600; letter-spacing: .1em; }
-.char-row button i { font-style: normal; font-size: 9px; letter-spacing: .08em; color: var(--grey); min-height: 11px; }
+.char-row button i { font-style: normal; font-size: 10px; letter-spacing: .08em; color: var(--grey); min-height: 11px; }
 .char-row button.on { border-color: var(--fg); background: var(--fg); color: var(--bg); }
 .char-row button.on i { color: inherit; }
 .char-line { min-height: 2.6em; margin: 0 0 6px; }
