@@ -9,6 +9,8 @@
     ["quick-start.html", "QUICK START", "START"],
     ["guide.html", "USER'S GUIDE", "GUIDE"],
     ["new-unit.html", "NEW UNIT", "START"],
+    ["desktop.html", "GHOST LINK FOR MAC", "START"],
+    ["../download/index.html", "DOWNLOAD GHOST LINK FOR MAC", "START"],
     ["how-to/venue-wifi.html", "ADD A VENUE'S WI-FI", "HOW TO"],
     ["how-to/wifi-mode.html", "PICK THE WI-FI MODE", "HOW TO"],
     ["how-to/plan-a-night.html", "PLAN A NIGHT", "HOW TO"],

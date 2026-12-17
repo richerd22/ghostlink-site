@@ -1,0 +1,19 @@
+{
+  "version": "1.0.916",
+  "build": "v0.5-694-g0afd0350",
+  "sha256": "5b55d66e935e6ac71b90d547286b760b801650737855321c24ba9c4998b0508e",
+  "size": 76089878,
+  "date": "2026-12-17",
+  "minMacOS": "13",
+  "arch": "Apple silicon",
+  "url": "https://github.com/richerd22/ghostlink-site/releases/latest/download/GHOST-LINK-for-Mac.dmg",
+  "tag": "mac-1.0.916",
+  "notes": [
+    "The first download.",
+    "BOXES: every box on your network side by side, with OPEN DASHBOARD and PULL THE NIGHT.",
+    "NO BOX TONIGHT: GHOST LINK itself on the Mac, LISTEN ONLY until you JOIN.",
+    "PRACTICE DECKS and REPLAY A NIGHT, to rehearse with every screen.",
+    "A ghost in the menu bar. START AT LOGIN is off unless you turn it on.",
+    "Tells you when a newer version is out (it asks this site once a day; turn off CHECK FOR A NEWER VERSION and it never asks). It never downloads anything by itself."
+  ]
+}

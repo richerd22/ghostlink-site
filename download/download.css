@@ -1,0 +1,14 @@
+/* GHOST LINK FOR MAC download page. Sits on top of ../www.css and ../help/help.css. */
+.get { border: 1px solid var(--fg); padding: 20px 20px 16px; margin: 0 0 28px; }
+.get .btn { margin: 0 0 12px; }
+.get p { margin: 0 0 6px; }
+.get .needs { color: var(--grey); font-size: 15px; }
+.get dl.kv { margin: 14px 0 0; }
+.get dl.kv dd { overflow-wrap: anywhere; }
+.get .sha { font-size: 13px; letter-spacing: 0; }
+.shot { margin: 14px 0 22px; }
+.shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+.shot figcaption { color: var(--grey); font-size: 14px; margin-top: 8px; }
+.copyrow { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; margin: 8px 0 14px; }
+.copyrow pre { flex: 1 1 280px; margin: 0; }
+.copyrow button { font: inherit; letter-spacing: .1em; background: var(--bg); color: var(--fg); border: 1px solid var(--fg); padding: 0 14px; cursor: pointer; min-height: 44px; }
