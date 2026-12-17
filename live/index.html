@@ -53,6 +53,7 @@ iframe { flex: 1 1 auto; width: 100%; min-height: 0; border: 0; display: block; 
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="GHOST LINK: the ghost, the name, and two decks playing, the way the dashboard shows them.">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ghostlink.cold.fyi/og-card.png">
 </head>
 <body>
 <!-- SEE IT LIVE (#83, #140, #143): the real dashboard (dash.html, copied from the box's files by bin/site) on made-up
@@ -84,6 +85,11 @@ iframe { flex: 1 1 auto; width: 100%; min-height: 0; border: 0; display: block; 
     // #154: after the night, on made-up nights: GHOST WRAPPED (AFTER), and SET INSIGHTS one tap from it
     after: { src: 'wrapped.html?night=all', say: 'After the night: your nights as cards to swipe and save.', also: 'insights', alsoSay: 'SET INSIGHTS' },
     insights: { src: 'setinsights.html', chip: 'after', say: 'How a night flowed: tempo, keys, each change-over, what usually comes next.', also: 'after', alsoSay: 'GHOST WRAPPED' },
+    // Dec 17 SHOW IT OFF: views the case pages' TRY IT opens (?as=...), no chip of their own (the row stays six).
+    played: { src: CALM, tab: '#played', chip: 'dj', say: 'PLAYED: every track of the night, as it happened, who played it.' },
+    studio: { src: 'studio.html', say: 'The studio screen: type a name, START, STOP, take your set. Try it.' },
+    karaoke: { src: 'sing.html', chip: 'tv', say: 'Karaoke on the TV: who’s singing, who’s up next. Singers join from their phones.' },
+    stream: { src: 'stream.html', say: 'Now playing on your stream: build the overlay, copy it into OBS.' },
     all: { src: 'dash.html?demo=1&notour', tab: '', say: 'The whole dashboard: every tab, every card. Tap around.' }
   };
   var cur = null, loaded = '';

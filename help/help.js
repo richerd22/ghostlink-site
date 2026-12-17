@@ -28,6 +28,7 @@
     ["../solved/laptop-dj/index.html", "YOU PLAY FROM A LAPTOP, OR ON TOUR", "SOLVED"],
     ["../solved/crew/index.html", "YOU LEAD THE CREW OR SECURITY", "SOLVED"],
     ["../solved/no-box/index.html", "NO BOX, JUST A MAC", "SOLVED"],
+    ["../solved/one-night/index.html", "ONE NIGHT, START TO FINISH", "SOLVED"],
     ["how-to/venue-wifi.html", "ADD A VENUE'S WI-FI", "HOW TO"],
     ["how-to/wifi-mode.html", "PICK THE WI-FI MODE", "HOW TO"],
     ["how-to/plan-a-night.html", "PLAN A NIGHT", "HOW TO"],

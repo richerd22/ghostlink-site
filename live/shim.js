@@ -23,7 +23,7 @@
   function two(n) { return (n < 10 ? '0' : '') + n; }
   function hm(ms) { var d = new Date(ms); return two(d.getHours()) + ':' + two(d.getMinutes()); }
   var page = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '');
-  var HOSTED = ["crowd.html", "dash.html", "dj.html", "endnight.html", "night.html", "overlay.html", "setinsights.html", "stage.html", "stream.html", "wrapped.html"]; // filled in by bin/livedemo.py from its PAGES: the box pages this demo has
+  var HOSTED = ["crowd.html", "dash.html", "dj.html", "endnight.html", "night.html", "overlay.html", "setinsights.html", "sing.html", "stage.html", "stream.html", "studio.html", "wrapped.html"]; // filled in by bin/livedemo.py from its PAGES: the box pages this demo has
   var CALM = /[?&]calm=1\b/.test(location.search);
   if (CALM) {
     document.documentElement.setAttribute('data-gl-calm', '');
@@ -272,6 +272,52 @@
     keys: { max: 20, scopes: ['read', 'crew', 'soundboard', 'record'], keys: [] },
     sheet: { night: null, source: null, url: null, follow: false, applied: [], appliedAt: null, readAt: null, okAt: null, changedAt: null, lastError: null, canUndo: false, live: false, tonight: today, hardstop: false },
   };
+  // ---------- STUDIO (#231, studio.html) and THE LINE's TV (#232, sing.html), on made-up sets and singers ----------
+  // STUDIO's START, STOP and DONE work in this tab only (nothing leaves it): the timer runs, the level moves, the
+  // tracklist builds from made-up tracks, then TAKE YOUR SET with a stand-in QR and a mix report in the box's own words.
+  var ST = { name: '', startAt: null, take: null };
+  var ST_TRACKS = [['Paper Lanterns', 'Rhea Calloway'], ['Quiet Engine', 'Somerled'], ['Blue Hour', 'Pell & Marsh'], ['Undertow', 'Kasia Dorne'],
+    ['Static Bloom', 'Ferro'], ['Night Ferry', 'Odile Grant'], ['Glasshouse', 'Tamsin Rook'], ['Signal Fires', 'Ottilie Marr']];
+  var ST_SLOT = { name: 'MARA', startAt: t0 - 20 * MIN, endAt: t0 + 40 * MIN };
+  function stLevel() { var x = Date.now() / 1000, p = -10 + 3 * Math.sin(x * 2.3) + 2 * Math.sin(x * 5.1); return { peak: p, loud: p - 7, music: true, warn: null, clipsMin: 0 }; }
+  function stTracks(now) {
+    var out = [], el = now - ST.startAt;
+    for (var i = 0; i < ST_TRACKS.length && i * 30000 <= el; i++) out.push({ at: i * 30000, title: ST_TRACKS[i][0], artist: ST_TRACKS[i][1] });
+    return out;
+  }
+  function studio() {
+    var now = Date.now(), rec = !!ST.startAt;
+    var v = { on: true, now: now, card: true, recording: rec, busy: false, full: false, freeGb: 41, auto: false, quietMins: 3, roomMins: 1260,
+      decks: true, base: 'https://ghostlink.local', level: stLevel(), onAir: false, slot: ST_SLOT, next: { name: 'JUNO', startAt: ST_SLOT.endAt }, warn: false };
+    if (rec) { v.startAt = ST.startAt; v.name = ST.name || ST_SLOT.name; v.tracks = stTracks(now); }
+    else if (ST.take) v.take = ST.take;
+    return v;
+  }
+  function studioPost(path, body) {
+    var now = Date.now(), b = {};
+    try { b = JSON.parse(body || '{}'); } catch (e) {}
+    if (path === 'studio/start' && !ST.startAt) { ST.startAt = now; ST.name = String(b.name || '').trim().toUpperCase().slice(0, 40); ST.take = null; }
+    else if (path === 'studio/name' && ST.startAt) ST.name = String(b.name || '').trim().toUpperCase().slice(0, 40);
+    else if (path === 'studio/stop' && ST.startAt) {
+      var n = Math.max(0, stTracks(now).length - 1);
+      ST.take = { code: 'demo-k7q2', name: ST.name || ST_SLOT.name, startAt: ST.startAt, stopAt: now, why: 'stopped', life: '24h', endsAt: now + 24 * 60 * MIN, until: now + 10 * MIN,
+        report: { mixes: n || null, onPhrase: n, phraseKnown: n >= 2 ? n : 0, lufs: -13.6, clips: 0, src: 'link',
+          coach: n >= 2 ? ['Nice: ' + n + ' of ' + n + ' mixes landed on the phrase.', 'No clipping at all: a clean recording.', 'Loudness -13.6 LUFS: right around what streaming sites like (-14).']
+            : ['No clipping at all: a clean recording.', 'Loudness -13.6 LUFS: right around what streaming sites like (-14).'] } };
+      ST.startAt = null;
+    } else if (path === 'studio/done') { ST.take = null; ST.name = ''; }
+    return json(200, { ok: true });
+  }
+  // THE LINE in KARAOKE: a made-up singer every 45 s, UP NEXT moves up, the queue never runs dry.
+  var SINGERS = [['DEE', 'Harbour Lights', 'Tessa Quill'], ['SAM & JO', 'Tin Roof', 'Mae Ostrow'], ['RUBY', 'Overpass', 'Delancey Hart'], ['THE BIRTHDAY TABLE', 'Paper Lanterns', 'Rhea Calloway'],
+    ['MILO', 'Blue Hour', 'Pell & Marsh'], ['PRIYA', 'Night Ferry', 'Odile Grant'], ['NOOR', 'Long Way Round', 'Henny Vale'], ['BEN', 'Fog Lamp', 'Wren Calder']];
+  function lineTv() {
+    var k = Math.floor((Date.now() - t0) / 45000), one = function (i) { var x = SINGERS[(k + i) % SINGERS.length]; return { singer: x[0], song: x[1], artist: x[2] }; };
+    return { on: true, mode: 'KARAOKE', paused: false, now: one(0), next: [one(1), one(2), one(3), one(4)], waiting: 6 };
+  }
+  // Only on their own screens: the dashboard with STUDIO on would hand the tablet to the studio screen (#231).
+  if (page === 'studio') API.studio = studio;
+  if (page === 'sing') { API['requests/line/tv'] = lineTv; API['requests/tv'] = { url: 'http://ghostlink.local/sing' }; }
   function json(code, body) { return Promise.resolve(new Response(JSON.stringify(body), { status: code, headers: { 'Content-Type': 'application/json' } })); }
   var realFetch = window.fetch && window.fetch.bind(window);
   // GHOST WRAPPED, SET INSIGHTS and the DJ PROFILE (#154): five made-up show nights (TICK, LIL TICK, TICK JR at THE BLUE
@@ -302,6 +348,7 @@
     var m = /^(?:https?:\/\/[^/]+)?\/api\/([^?#]*)(\?[^#]*)?/.exec(url);
     if (!m) return /^https?:/.test(url) || !realFetch ? json(404, { error: SENT }) : realFetch(input, init);
     var method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+    if (method === 'POST' && /^studio\/(start|stop|done|name|ready)$/.test(m[1])) return studioPost(m[1], init && init.body); // STUDIO: this tab only
     if (method !== 'GET') { toast(); return json(403, { error: SENT, demo: true }); } // never 401: that opens the lock
     var nd = nightsAnswer(m[1], m[2] || '');
     if (nd) return nd;

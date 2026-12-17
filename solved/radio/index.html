@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="../../www.css">
 <link rel="stylesheet" href="../../help/help.css">
 <link rel="stylesheet" href="../solved.css">
+<link rel="stylesheet" href="../show.css">
 
 <!-- tpa-meta-pixel: Meta base code, loaded only after a YES. See the footer note. -->
 <script>(function(){var K='tpa-consent',P='1187380577150008',v=null;try{v=localStorage.getItem(K)}catch(e){}if(navigator.globalPrivacyControl)return;function load(){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',P);fbq('track','PageView')}if(v==='yes'){load();return}if(v==='no')return;function ask(){var d=document.createElement('div');d.className='px-ask';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookies');d.innerHTML='<span>Can a Meta pixel count this visit for our ads? <a href="https://thirdpolararch.com/privacy">What we collect</a></span>'+'<button type="button" data-v="no">NO THANKS</button><button type="button" data-v="yes">OK</button>';d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;try{localStorage.setItem(K,b.dataset.v)}catch(x){}d.remove();if(b.dataset.v==='yes')load()});document.body.appendChild(d)}if(document.body)ask();else document.addEventListener('DOMContentLoaded',ask)})();</script>
@@ -22,11 +23,13 @@
 <meta property="og:title" content="YOU RUN A RADIO STATION OR A STREAM - GHOST LINK">
 <meta property="og:description" content="GHOST LINK for stations and streamers: ON AIR on the screens, each show recorded by itself, a play log per show, and now playing on your stream through OBS.">
 <meta property="og:url" content="https://ghostlink.cold.fyi/solved/radio/">
-<meta property="og:image" content="https://ghostlink.cold.fyi/og-card.png">
+<meta property="og:image" content="https://ghostlink.cold.fyi/solved/radio/card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="GHOST LINK: the ghost, the name, and two decks playing, the way the dashboard shows them.">
+<meta property="og:image:alt" content="YOU RUN A RADIO STATION OR A STREAM: the page title beside the real GHOST LINK screen, on made-up data.">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ghostlink.cold.fyi/solved/radio/card.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I record each radio show automatically?","acceptedAnswer":{"@type":"Answer","text":"Paste the week's shows once, one a line. With a USB sound card fed from the desk, each show records from its start to its end, named after the show. STOP ends one early."}},{"@type":"Question","name":"How do I add now playing to my OBS stream?","acceptedAnswer":{"@type":"Answer","text":"In STREAM OVERLAY, pick the look, COPY LINK and paste it into an OBS Browser source. It shows a lower third, a corner ticker or a big card, see-through. Try it before you go live."}},{"@type":"Question","name":"How do I make a play log for my radio show?","acceptedAnswer":{"@type":"Answer","text":"PLAY LOGS gives a CSV per show: date, time, artist, title, how long it played, and the label when the players send it. Track names need players on the DJ network, and play logs are for the owner only."}}]}</script>
 </head>
 <body>
 
@@ -54,6 +57,12 @@
 
 <h1>YOU RUN A RADIO STATION OR A STREAM</h1>
 <p class="solved-line"><b>SOLVED:</b> Paste the week's shows once. ON AIR lights up, each show records itself, the play log is ready after, and now playing goes on your stream.</p>
+<!--show-->
+<figure class="show" data-view="stream">
+<div class="show-frame" style="aspect-ratio: 1280 / 800"><video muted loop playsinline preload="none" poster="clip.jpg" aria-label="You Run A Radio Station Or A Stream: the real screen, on made-up data"><source src="clip.webm" type="video/webm"><source src="clip.mp4" type="video/mp4"></video></div>
+<figcaption><a class="btn" href="../../live/?as=stream" data-try data-title="GHOST LINK live demo, made-up data: you run a radio station or a stream">TRY IT</a> <span data-try-say="It runs on made-up data. Nothing you tap is sent anywhere.">Build a now-playing overlay for your stream, on made-up tracks.</span></figcaption>
+</figure>
+<!--/show-->
 <h2>WHAT YOU PROBABLY DO NOW</h2>
 <ul>
 <li><p>A paper ON AIR sign or a light on a switch.</p></li>
@@ -112,6 +121,13 @@
 <li><p>Never changes OBS settings beyond what you typed in.</p></li>
 <li><p>Never touches the players or the mixer. It only listens to the DJ network. Unplug it and the booth carries on.</p></li>
 </ul>
+<h2>QUESTIONS</h2>
+<h3 class="q">How do I record each radio show automatically?</h3>
+<p>Paste the week's shows once, one a line. With a USB sound card fed from the desk, each show records from its start to its end, named after the show. STOP ends one early.</p>
+<h3 class="q">How do I add now playing to my OBS stream?</h3>
+<p>In <b class="ui">STREAM OVERLAY</b>, pick the look, COPY LINK and paste it into an OBS Browser source. It shows a lower third, a corner ticker or a big card, see-through. Try it before you go live.</p>
+<h3 class="q">How do I make a play log for my radio show?</h3>
+<p><b class="ui">PLAY LOGS</b> gives a CSV per show: date, time, artist, title, how long it played, and the label when the players send it. Track names need players on the DJ network, and play logs are for the owner only.</p>
 <h2>EVERY DETAIL</h2>
 <p>Step by step, every option:</p>
 <div class="solved-links"><a href="../../help/how-to/radio.html">RADIO</a> <a href="../../help/how-to/with-obs.html">OBS</a> <a href="../../help/how-to/events-out.html">EVENTS OUT</a></div>
@@ -141,5 +157,6 @@
 </footer>
 
 <script src="../share.js" defer></script>
+<script src="../show.js" defer></script>
 </body>
 </html>

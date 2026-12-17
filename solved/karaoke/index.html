@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="../../www.css">
 <link rel="stylesheet" href="../../help/help.css">
 <link rel="stylesheet" href="../solved.css">
+<link rel="stylesheet" href="../show.css">
 
 <!-- tpa-meta-pixel: Meta base code, loaded only after a YES. See the footer note. -->
 <script>(function(){var K='tpa-consent',P='1187380577150008',v=null;try{v=localStorage.getItem(K)}catch(e){}if(navigator.globalPrivacyControl)return;function load(){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',P);fbq('track','PageView')}if(v==='yes'){load();return}if(v==='no')return;function ask(){var d=document.createElement('div');d.className='px-ask';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookies');d.innerHTML='<span>Can a Meta pixel count this visit for our ads? <a href="https://thirdpolararch.com/privacy">What we collect</a></span>'+'<button type="button" data-v="no">NO THANKS</button><button type="button" data-v="yes">OK</button>';d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;try{localStorage.setItem(K,b.dataset.v)}catch(x){}d.remove();if(b.dataset.v==='yes')load()});document.body.appendChild(d)}if(document.body)ask();else document.addEventListener('DOMContentLoaded',ask)})();</script>
@@ -22,11 +23,13 @@
 <meta property="og:title" content="YOU RUN KARAOKE NIGHTS - GHOST LINK">
 <meta property="og:description" content="GHOST LINK for karaoke hosts: singers scan a code and join the line from their phones, the TV shows NOW SINGING and who is next, and the host taps NEXT.">
 <meta property="og:url" content="https://ghostlink.cold.fyi/solved/karaoke/">
-<meta property="og:image" content="https://ghostlink.cold.fyi/og-card.png">
+<meta property="og:image" content="https://ghostlink.cold.fyi/solved/karaoke/card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="GHOST LINK: the ghost, the name, and two decks playing, the way the dashboard shows them.">
+<meta property="og:image:alt" content="YOU RUN KARAOKE NIGHTS: the page title beside the real GHOST LINK screen, on made-up data.">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ghostlink.cold.fyi/solved/karaoke/card.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can karaoke singers join the queue from their phones?","acceptedAnswer":{"@type":"Answer","text":"Yes. Singers scan the QR and type the song, the artist and their name. Their phone shows their place: YOU'RE NUMBER 3, YOU'RE NEXT, YOU'RE ON NOW."}},{"@type":"Question","name":"How do I show who's singing next on the TV?","acceptedAnswer":{"@type":"Answer","text":"Open THE SINGERS SCREEN on any TV. It shows NOW SINGING big, UP NEXT, the three after, and the QR to join."}},{"@type":"Question","name":"How do I run karaoke without typing every song into YouTube?","acceptedAnswer":{"@type":"Answer","text":"From your list, tap NEXT and OPEN VIDEO: one tap instead of typing. You can also move people, SKIP, + ADD someone without a phone, or PAUSE."}}]}</script>
 </head>
 <body>
 
@@ -54,6 +57,12 @@
 
 <h1>YOU RUN KARAOKE NIGHTS</h1>
 <p class="solved-line"><b>SOLVED:</b> Singers join the line from their own phones. The TV shows who's singing and who's next. You tap NEXT and OPEN VIDEO.</p>
+<!--show-->
+<figure class="show" data-view="karaoke">
+<div class="show-frame" style="aspect-ratio: 1280 / 720"><video muted loop playsinline preload="none" poster="clip.jpg" aria-label="You Run Karaoke Nights: the real screen, on made-up data"><source src="clip.webm" type="video/webm"><source src="clip.mp4" type="video/mp4"></video></div>
+<figcaption><a class="btn" href="../../live/?as=karaoke" data-try data-title="GHOST LINK live demo, made-up data: you run karaoke nights">TRY IT</a> <span data-try-say="It runs on made-up data. Nothing you tap is sent anywhere.">The real karaoke TV screen, with made-up singers. Singers join from their phones.</span></figcaption>
+</figure>
+<!--/show-->
 <h2>WHAT YOU PROBABLY DO NOW</h2>
 <ul>
 <li><p>A clipboard or napkins with names and songs.</p></li>
@@ -107,6 +116,13 @@
 <li><p>Names stay on the box and are cleared at the end of the night.</p></li>
 <li><p>Slurs and links are always refused.</p></li>
 </ul>
+<h2>QUESTIONS</h2>
+<h3 class="q">Can karaoke singers join the queue from their phones?</h3>
+<p>Yes. Singers scan the QR and type the song, the artist and their name. Their phone shows their place: YOU'RE NUMBER 3, YOU'RE NEXT, YOU'RE ON NOW.</p>
+<h3 class="q">How do I show who's singing next on the TV?</h3>
+<p>Open <b class="ui">THE SINGERS SCREEN</b> on any TV. It shows NOW SINGING big, UP NEXT, the three after, and the QR to join.</p>
+<h3 class="q">How do I run karaoke without typing every song into YouTube?</h3>
+<p>From your list, tap <b class="ui">NEXT</b> and <b class="ui">OPEN VIDEO</b>: one tap instead of typing. You can also move people, <b class="ui">SKIP</b>, <b class="ui">+ ADD</b> someone without a phone, or <b class="ui">PAUSE</b>.</p>
 <h2>EVERY DETAIL</h2>
 <p>Step by step, every option:</p>
 <div class="solved-links"><a href="../../help/how-to/karaoke.html">KARAOKE AND A REQUEST LINE</a> <a href="../../help/how-to/ask-the-dj.html">ASK THE DJ</a></div>
@@ -136,5 +152,6 @@
 </footer>
 
 <script src="../share.js" defer></script>
+<script src="../show.js" defer></script>
 </body>
 </html>

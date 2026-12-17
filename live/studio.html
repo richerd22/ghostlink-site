@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="../icon-32.png">
+<title>GHOST LINK STUDIO</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="app.css">
+<style>
+/* #231 STUDIO: one big screen for a studio room. YOUR NAME, START / STOP, the timer, the level, the tracklist, then
+   TAKE YOUR SET (a QR + a short link). Sized by the screen (vmin), from a 480x300 corner window to a wall tablet. */
+html, body { height: 100%; }
+body { overflow: hidden; }
+.st { height: 100%; display: grid; grid-template-rows: auto 1fr auto; padding: clamp(8px, 2.2vmin, 22px); gap: clamp(6px, 1.6vmin, 16px); }
+.st-top { display: flex; align-items: baseline; gap: 12px; font-size: clamp(12px, 2.4vmin, 18px); letter-spacing: .1em; }
+.st-top b { font-weight: 600; }
+.st-top .st-tag { color: var(--grey); }
+.st-top .st-room { margin-left: auto; color: var(--grey); letter-spacing: .04em; text-align: right; }
+.st-mid { display: grid; align-content: center; justify-items: center; gap: clamp(6px, 2vmin, 20px); min-height: 0; text-align: center; }
+.st-mid[hidden] { display: none; }
+.st label { font-size: clamp(12px, 2.6vmin, 20px); letter-spacing: .12em; color: var(--grey); display: grid; gap: 6px; justify-items: center; }
+.st input { font: inherit; font-size: clamp(18px, 5vmin, 44px); padding: .3em .5em; width: min(90vw, 18em); background: #000; color: var(--fg); border: 2px solid var(--dim); text-align: center; letter-spacing: .04em; }
+.st input:focus { outline: none; border-color: var(--fg); }
+.st .go { font: inherit; font-weight: 600; font-size: clamp(22px, 8vmin, 72px); letter-spacing: .08em; padding: .25em 1.1em; border: 3px solid var(--fg); background: var(--fg); color: var(--bg); cursor: pointer; border-radius: 0; }
+.st .go.stop { background: var(--air); border-color: var(--air); color: #fff; }
+.st .go[disabled] { opacity: .35; cursor: default; }
+.st .plain { font: inherit; font-size: clamp(14px, 3vmin, 24px); padding: .4em 1em; border: 2px solid var(--dim); background: #000; color: var(--fg); letter-spacing: .08em; cursor: pointer; }
+.st .who { font-size: clamp(18px, 6vmin, 56px); font-weight: 600; letter-spacing: .04em; overflow-wrap: anywhere; max-width: 95vw; }
+.st .timer { font-size: clamp(40px, 20vmin, 200px); font-weight: 600; line-height: 1; letter-spacing: .02em; }
+.st .rec-dot { color: var(--air); }
+.st .say { font-size: clamp(13px, 2.8vmin, 22px); color: var(--grey); max-width: 40em; }
+.st .say.warn { color: var(--warn); }
+.st .say.bad { color: var(--bad); }
+.meter { width: min(92vw, 34em); display: grid; gap: 4px; }
+.meter .bar { height: clamp(10px, 2.6vmin, 22px); background: #111; border: 1px solid var(--line); position: relative; overflow: hidden; }
+.meter .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--fg); width: 0; transition: width .12s linear; }
+.meter .bar i.hot { background: var(--air); }
+.meter .bar i.low { background: var(--grey); }
+.meter .bar b { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--warn); }
+.meter .hint { font-size: clamp(12px, 2.6vmin, 20px); letter-spacing: .06em; min-height: 1.3em; }
+.meter .hint.warn { color: var(--warn); }
+.meter .hint.bad { color: var(--air); }
+.tl { width: min(94vw, 40em); max-height: 22vmin; overflow: hidden; display: grid; gap: 2px; font-size: clamp(12px, 2.6vmin, 20px); text-align: left; color: var(--grey); }
+.tl div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl div:last-child { color: var(--fg); }
+.take { grid-template-columns: auto auto; align-items: center; gap: clamp(10px, 4vmin, 48px); }
+.take .qr { background: #fff; padding: 6px; width: clamp(120px, 52vmin, 520px); height: clamp(120px, 52vmin, 520px); }
+.take .qr img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.take .side { display: grid; gap: clamp(6px, 2vmin, 18px); justify-items: start; text-align: left; max-width: 40vw; }
+.take h1 { margin: 0; font-size: clamp(22px, 7vmin, 64px); letter-spacing: .06em; }
+.take .code { font-size: clamp(16px, 4.4vmin, 40px); font-weight: 600; letter-spacing: .06em; overflow-wrap: anywhere; }
+.st-foot { display: flex; gap: 14px; align-items: baseline; font-size: clamp(11px, 2.2vmin, 15px); color: var(--grey); }
+.st-foot a { color: var(--grey); }
+.st-foot .st-out { margin-left: auto; }
+/* #235 STUDIO PLUS: the booking line, NO TAPS, the report on TAKE YOUR SET, ON AIR */
+.st .slot { font-size: clamp(14px, 3.4vmin, 30px); color: var(--fg); letter-spacing: .06em; }
+.st .slot.warn { color: var(--warn); }
+.st .slot.bad { color: var(--air); }
+.st .small-in { font-size: clamp(13px, 3vmin, 22px); width: min(80vw, 14em); }
+.st-air { background: var(--air); color: #fff; font-weight: 600; padding: 0 .5em; letter-spacing: .12em; }
+.rep { display: grid; gap: 4px; font-size: clamp(12px, 2.5vmin, 19px); text-align: left; max-width: 40em; }
+.rep .chips { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--fg); letter-spacing: .06em; }
+.rep .chips b { font-weight: 600; }
+.rep .coach { color: var(--grey); }
+@media (max-aspect-ratio: 1/1) {          /* a phone held upright: the QR above the words */
+  .take { grid-template-columns: 1fr; justify-items: center; }
+  .take .side { justify-items: center; text-align: center; max-width: 94vw; }
+  .take .qr { width: min(70vw, 52vh); height: min(70vw, 52vh); }
+}
+@media (max-height: 340px) {              /* the corner window: just the essentials */
+  .tl { display: none; }
+  .st .say.more { display: none; }
+  .rep .coach { display: none; }
+  .take .rep { display: none; }           /* the report is on the pickup page; here the QR and the code come first */
+}
+.take { min-height: 0; overflow: hidden; }
+</style>
+</head>
+<body>
+<main class="st" id="st">
+  <div class="st-top"><b>GHOST LINK</b><span class="st-tag">STUDIO</span><span class="st-air" id="stAir" hidden>ON AIR</span><span class="st-room" id="stRoom"></span></div>
+
+  <section class="st-mid" id="stReady" hidden>
+    <div class="slot" id="stSlot"></div>
+    <label>YOUR NAME <span class="say more" style="font-size:.8em">(optional)</span>
+      <input type="text" id="stName" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="DJ NAME">
+    </label>
+    <button type="button" class="go" id="stStart">&#9679; START</button>
+    <div class="meter" id="stMeter1"></div>
+    <div class="say" id="stReadySay"></div>
+  </section>
+
+  <section class="st-mid" id="stRec" hidden>
+    <div class="who" id="stWho"></div>
+    <div class="timer" id="stTimer" role="timer">0:00</div>
+    <div class="slot" id="stRecSlot"></div>
+    <input type="text" class="small-in" id="stName2" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ADD YOUR NAME" hidden>
+    <div class="meter" id="stMeter2"></div>
+    <button type="button" class="go stop" id="stStop">&#9632; STOP</button>
+    <div class="tl" id="stTl" aria-live="polite"></div>
+  </section>
+
+  <section class="st-mid take" id="stTake" hidden>
+    <div class="qr"><img id="stQr" alt="QR code: scan it to take your set"></div>
+    <div class="side">
+      <h1 id="stTakeH">TAKE YOUR SET</h1>
+      <div class="say" id="stTakeWho"></div>
+      <div class="say">Scan with your phone's camera (on this Wi-Fi), or type:</div>
+      <div class="code" id="stCode"></div>
+      <div class="say" id="stEnds"></div>
+      <div class="rep" id="stRep"></div>
+      <button type="button" class="plain" id="stDone">DONE</button>
+      <div class="say more" id="stClears"></div>
+    </div>
+  </section>
+
+  <section class="st-mid" id="stMsg" hidden>
+    <div class="who" id="stMsgH"></div>
+    <div class="say" id="stMsgT"></div>
+  </section>
+
+  <div class="st-foot"><span id="stNote" role="status"></span><a class="st-out" href="/?full=1">THE BOX'S DASHBOARD</a></div>
+</main>
+<script src="shim.js"></script>
+<script src="studio.js"></script>
+</body>
+</html>

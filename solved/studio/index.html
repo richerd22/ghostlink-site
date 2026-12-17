@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="../../www.css">
 <link rel="stylesheet" href="../../help/help.css">
 <link rel="stylesheet" href="../solved.css">
+<link rel="stylesheet" href="../show.css">
 
 <!-- tpa-meta-pixel: Meta base code, loaded only after a YES. See the footer note. -->
 <script>(function(){var K='tpa-consent',P='1187380577150008',v=null;try{v=localStorage.getItem(K)}catch(e){}if(navigator.globalPrivacyControl)return;function load(){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',P);fbq('track','PageView')}if(v==='yes'){load();return}if(v==='no')return;function ask(){var d=document.createElement('div');d.className='px-ask';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookies');d.innerHTML='<span>Can a Meta pixel count this visit for our ads? <a href="https://thirdpolararch.com/privacy">What we collect</a></span>'+'<button type="button" data-v="no">NO THANKS</button><button type="button" data-v="yes">OK</button>';d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;try{localStorage.setItem(K,b.dataset.v)}catch(x){}d.remove();if(b.dataset.v==='yes')load()});document.body.appendChild(d)}if(document.body)ask();else document.addEventListener('DOMContentLoaded',ask)})();</script>
@@ -22,11 +23,13 @@
 <meta property="og:title" content="YOU RUN A STUDIO - GHOST LINK">
 <meta property="og:description" content="GHOST LINK for DJ studios: anyone records their own set with START and STOP, scans a code to take it home, and gets a mix report. Bookings, OBS and the week, on one small box.">
 <meta property="og:url" content="https://ghostlink.cold.fyi/solved/studio/">
-<meta property="og:image" content="https://ghostlink.cold.fyi/og-card.png">
+<meta property="og:image" content="https://ghostlink.cold.fyi/solved/studio/card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="GHOST LINK: the ghost, the name, and two decks playing, the way the dashboard shows them.">
+<meta property="og:image:alt" content="YOU RUN A STUDIO: the page title beside the real GHOST LINK screen, on made-up data.">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ghostlink.cold.fyi/solved/studio/card.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I record every DJ set in my studio?","acceptedAnswer":{"@type":"Answer","text":"Plug a small USB sound card into the GHOST LINK box, with one cable from the mixer's REC OUT. On the room's screen, anyone types a name and taps START, then STOP. With NO TAPS, nobody has to touch it: it starts a few seconds after the music does and stops after a few minutes of quiet."}},{"@type":"Question","name":"How can DJs take their recorded set home from a studio?","acceptedAnswer":{"@type":"Answer","text":"TAKE YOUR SET shows a QR code and a short link. The DJ scans it with their phone and gets an MP3, the FLAC, the tracklist for Mixcloud and .cue files. Each set opens only with its own long, random link."}},{"@type":"Question","name":"Can I book studio time slots and show who's next?","acceptedAnswer":{"@type":"Answer","text":"Yes. In BOOKINGS, paste the day's slots once: the screen says who's NEXT, and each recording takes the booking's name. 5 MIN LEFT shows near the end of a booked slot."}}]}</script>
 </head>
 <body>
 
@@ -54,6 +57,12 @@
 
 <h1>YOU RUN A STUDIO</h1>
 <p class="solved-line"><b>SOLVED:</b> Put a GHOST LINK box in the room. Anyone taps START and STOP (or nothing at all), then scans a code and takes their set home, with the tracklist and a mix report.</p>
+<!--show-->
+<figure class="show" data-view="studio">
+<div class="show-frame" style="aspect-ratio: 1280 / 800"><video muted loop playsinline preload="none" poster="clip.jpg" aria-label="You Run A Studio: the real screen, on made-up data"><source src="clip.webm" type="video/webm"><source src="clip.mp4" type="video/mp4"></video></div>
+<figcaption><a class="btn" href="../../live/?as=studio" data-try data-title="GHOST LINK live demo, made-up data: you run a studio">TRY IT</a> <span data-try-say="It runs on made-up data. Nothing you tap is sent anywhere.">The real studio screen, on made-up sets. Type a name, tap START, then STOP.</span></figcaption>
+</figure>
+<!--/show-->
 <h2>WHAT YOU PROBABLY DO NOW</h2>
 <ul>
 <li><p>A phone or a USB stick in the mixer to record, and someone to remember to press stop.</p></li>
@@ -118,6 +127,13 @@
 <li><p>Never starts a recording when the box is nearly full. It says so plainly.</p></li>
 <li><p>Never touches the players or the mixer. It only listens to the DJ network. Unplug it and the booth carries on.</p></li>
 </ul>
+<h2>QUESTIONS</h2>
+<h3 class="q">How do I record every DJ set in my studio?</h3>
+<p>Plug a small USB sound card into the GHOST LINK box, with one cable from the mixer's REC OUT. On the room's screen, anyone types a name and taps <b class="ui">START</b>, then <b class="ui">STOP</b>. With <b class="ui">NO TAPS</b>, nobody has to touch it: it starts a few seconds after the music does and stops after a few minutes of quiet.</p>
+<h3 class="q">How can DJs take their recorded set home from a studio?</h3>
+<p><b class="ui">TAKE YOUR SET</b> shows a QR code and a short link. The DJ scans it with their phone and gets an MP3, the FLAC, the tracklist for Mixcloud and .cue files. Each set opens only with its own long, random link.</p>
+<h3 class="q">Can I book studio time slots and show who's next?</h3>
+<p>Yes. In <b class="ui">BOOKINGS</b>, paste the day's slots once: the screen says who's NEXT, and each recording takes the booking's name. 5 MIN LEFT shows near the end of a booked slot.</p>
 <h2>EVERY DETAIL</h2>
 <p>Step by step, every option:</p>
 <div class="solved-links"><a href="../../help/how-to/studio.html">RECORD YOUR OWN SET (STUDIO)</a> <a href="../../help/how-to/take-your-set.html">TAKE YOUR SET HOME</a> <a href="../../help/how-to/record-with-a-sound-card.html">WHICH PLUG ON YOUR MIXER</a> <a href="../../help/how-to/events-out.html">EVENTS OUT AND OBS</a> <a href="../../help/gear.html">GEAR TO BUY</a></div>
@@ -147,5 +163,6 @@
 </footer>
 
 <script src="../share.js" defer></script>
+<script src="../show.js" defer></script>
 </body>
 </html>
