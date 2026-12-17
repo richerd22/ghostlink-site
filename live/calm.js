@@ -76,11 +76,11 @@ const Calm = (() => {
   // #204 sense-check: TONIGHT had grown to some 22 lines (recording, the ear, safety, cues, deck tags all in one). Now
   // each has its own short heading; CUES (specialist, nothing happens until a night has one) went to MORE.
   const SHEET = [
-    ['TONIGHT', false, k => ['tonight.home', 'tonight.nudge', 'crew.autoDrop', 'moments.crewCall'].includes(k)],
+    ['TONIGHT', false, k => ['tonight.home', 'tonight.nudge', 'tonight.doors', 'power.auto', 'crew.autoDrop', 'moments.crewCall'].includes(k)],
     ['NIGHT SAFETY', false, k => k.startsWith('safety.')], // ladder, hearing card, door, WHO SEES SHOW STOP / HOLD (#152)
     ['THE EAR + RECORDING', false, k => k === 'ear' || k.startsWith('ear.') || k.startsWith('rec.')], // the sound card's two jobs (#159, #195)
     ['ON THE DECKS', false, k => k.startsWith('hints.')], // #147 deck tags: SAME TRACK TONIGHT, PLAYED HERE BEFORE, OFTEN NEXT
-    ['SCREENS', false, k => k.startsWith('screens.') || ['fun.tvGhost', 'fun.tvFaces', 'asides.screens'].includes(k)], // #204 SCREENS LOOK + the TV's extras
+    ['SCREENS', false, k => k.startsWith('screens.') || ['fun.tvGhost', 'fun.tvFaces', 'asides.screens', 'room.onNow'].includes(k)], // #204 SCREENS LOOK + the TV's extras
     ['WHO SEES WHAT', false, k => ['stream.hideIds', 'watch.olderNights', 'asides.on'].includes(k) || k.startsWith('transitions.')],
     ['FOR THE CROWD', false, k => ['songid', 'wantlist', 'fun.spot'].includes(k) || k.startsWith('requests.')], // #191; #199 SPOT THE CAST
     ['THIS VENUE', false, k => k === 'wifi.mode'],

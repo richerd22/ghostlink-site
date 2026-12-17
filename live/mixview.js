@@ -216,6 +216,17 @@ const MixView = (() => {
    */
   function defaultFor(w, h, dvMode) { return dvMode === 'stack' && w >= h && (w < 900 || h < 600) ? 'auto' : 'off'; }
 
+  /**
+   * #242 (Richard Dec 16, on AUTO hiding decks 3-4: "if they're not being used [hide]. if they're being used then show
+   * em"): is a deck outside the mix pair in use? inUse = status.decksInUse (players loaded, played or on air in the last
+   * 10 minutes, worked out on the box). Then AUTO stays on every deck. No list (an older box): false, as before. Pure.
+   */
+  function othersInUse(decks, pr, inUse) {
+    if (!Array.isArray(inUse) || !inUse.length || !pr) return false;
+    const mine = [pr.a && pr.a.player, pr.b && pr.b.player];
+    return (decks || []).some(d => d && !mine.includes(d.player) && inUse.includes(d.player));
+  }
+
   /** #212 AUTO's own state: a mix starts after ENTER_MS of two decks playing and ends HOLD_MS after. */
   const autoState = () => ({ bothAt: 0, lastBoth: 0, active: false, id: 0, snooze: -1, pin: false, pinSaw: false });
   /** One step (4 a second). both = two decks playing now. → show it? */
@@ -250,7 +261,7 @@ const MixView = (() => {
     return showing ? 'Tap: hide MIX VIEW until the next mix. AUTO stays on.' : 'Tap: show MIX VIEW now, until the end of the next mix. AUTO stays on.';
   }
 
-  const pure = { CLEAN, FLAM, MODES, ENTER_MS, HOLD_MS, ROOM_IN, ROOM_OUT, isLoud, note, pair, phaseFrom, compare, say, match, matchText, windows, phraseAhead, phraseParts, phraseText, phraseFit, PHRASE_LEVELS, stateWords, defaultFor, autoState, autoStep, autoTap, tapWords };
+  const pure = { CLEAN, FLAM, MODES, ENTER_MS, HOLD_MS, ROOM_IN, ROOM_OUT, isLoud, note, pair, phaseFrom, compare, say, match, matchText, windows, phraseAhead, phraseParts, phraseText, phraseFit, PHRASE_LEVELS, stateWords, defaultFor, autoState, autoStep, autoTap, tapWords, othersInUse };
   if (typeof document === 'undefined') return pure;
 
   // ---------- the page ----------
@@ -351,7 +362,7 @@ const MixView = (() => {
     }
     row.append(bs);
     row.append(modeEl); // #218 which one is in effect, and why (the window's default, your pick, the link)
-    row.append(el('div', 'note', 'AUTO: the MIX button hides it until the next mix, or shows it until the end of the next one. Alerts and crew calls always stay in view.'));
+    row.append(el('div', 'note', 'AUTO: the MIX button hides it until the next mix, or shows it until the end of the next one. Alerts and crew calls always stay in view. Another deck in use (loaded, played or on air in the last 10 minutes) keeps every deck in view.'));
     const after = panel.querySelector('.lp-quick');
     panel.insertBefore(row, after ? after.nextSibling : null);
   }
@@ -401,6 +412,7 @@ const MixView = (() => {
     if (mode === 'off' || !cur.a) return false;
     if (mode === 'on') return true;
     roomy = room() >= (shown ? ROOM_OUT : ROOM_IN); // too little room under an alert: the stacked decks (they fit any height)
+    if (a && !auto.pin && othersInUse(decksList(), cur, S.status && S.status.decksInUse)) return false; // #242: decks 3-4 in use stay in view (a MIX tap still shows it)
     return a && roomy;
   }
   function fadeIn(e) { if (!e) return; e.classList.remove('mv-in'); void e.offsetWidth; e.classList.add('mv-in'); }

@@ -96,10 +96,25 @@ const NightShape = (() => {
     function goodnight(up, btn) {
       const st = S.status || {};
       const early = up && st.phase && !/MUSIC OFF|AFTER/.test(st.phase);
-      const words = early ? 'Music off isn\'t until ' + (st.musicOffAt ? hm(st.musicOffAt) : 'later') + '. This puts the END OF NIGHT card on the TV and every dashboard now.'
+      let words = early ? 'Music off isn\'t until ' + (st.musicOffAt ? hm(st.musicOffAt) : 'later') + '. This puts the END OF NIGHT card on the TV and every dashboard now.'
         : 'Puts the END OF NIGHT card on the TV and every dashboard.';
+      const auto = +(st.powerOffAuto || 0); // #242 AUTO POWER OFF: said before it's sent
+      if (up && auto > 0) words += ' AUTO POWER OFF: the box powers off ' + auto + ' min after, once it\'s quiet. Any music cancels it.';
       if (up && btn && typeof glSure === 'function') return glSure(btn, words, () => goodnightNow(true));
       return goodnightNow(up);
+    }
+    /** #242: CANCEL (open) or IN 15 MIN (crew code or owner) on the END OF NIGHT block. */
+    function powerOffAsk(action, label) {
+      const b = el('button', 'mini', label); b.type = 'button';
+      b.onclick = async () => {
+        if (action !== 'cancel' && !unlocked) { pending = null; return needUnlock(); }
+        const r = await post(action === 'cancel' ? '/api/poweroff/cancel' : '/api/poweroff', action === 'cancel' ? {} : { action });
+        const j = await r.json().catch(() => ({}));
+        if (typeof glDone === 'function') glDone(r.ok ? (action === 'cancel' ? 'POWER OFF CANCELLED · the box stays on' : 'POWERING OFF AT ' + hm(j.powerOff && j.powerOff.at) + ' · any music cancels it')
+          : "Didn't change: " + (j.reason || j.error || r.status), r.ok ? undefined : { warn: true });
+        sig = '';
+      };
+      return b;
     }
     async function goodnightNow(up) {
       if (!unlocked) { pending = null; return needUnlock(); }
@@ -129,7 +144,8 @@ const NightShape = (() => {
         try { const all = Easy.checks(st); ready = all.find(c => c.st === 'fix') || null; ready = { fix: ready, look: all.filter(c => c.st === 'look').length }; } catch (e) { ready = null; }
       }
       const playing = decks.filter(x => x.load === 'LOADED' && x.playing).map(x => x.player);
-      const k = JSON.stringify([b, cue, ready && ready.fix && ready.fix.k, ready && ready.look, playing, card && cardNight, st.night]);
+      const po = st.powerOff ? [st.powerOff.state, st.powerOff.at, st.powerOff.can] : null; // #242
+      const k = JSON.stringify([b, cue, ready && ready.fix && ready.fix.k, ready && ready.look, playing, card && cardNight, st.night, po]);
       if (k === sig) return;
       sig = k;
       box.hidden = !b;
@@ -167,9 +183,16 @@ const NightShape = (() => {
         links.append(full, dna);
         if (st.goodnight) { const x = el('button', 'mini', 'TAKE IT DOWN'); x.type = 'button'; x.onclick = () => goodnight(false); links.append(x); }
         // #233: the night is over: POWER OFF is right here (hold 1 s), with what happens next in plain words
-        if (typeof glPowerOffButton === 'function') {
+        // #242: counting down (AUTO POWER OFF or IN 15 MIN): the time and CANCEL; else POWER OFF + IN 15 MIN
+        const po = st.powerOff;
+        if (po && po.state === 'COUNTING') {
           const off = el('div', 'ns-line ns-off');
-          off.append(el('span', null, 'EVERYONE DONE? '), glPowerOffButton(), el('span', null, ' then unplug when it says SAFE TO UNPLUG.'));
+          off.append(el('span', null, 'POWERING OFF AT ' + hm(po.at) + ' · ANY MUSIC CANCELS IT '), powerOffAsk('cancel', 'CANCEL'));
+          kids.push(off);
+        } else if (typeof glPowerOffButton === 'function') {
+          const off = el('div', 'ns-line ns-off');
+          off.append(el('span', null, 'EVERYONE DONE? '), glPowerOffButton(), el('span', null, ' then unplug when it says SAFE TO UNPLUG. '));
+          if (po && po.state !== 'OFF') off.append(powerOffAsk('later', 'IN ' + (+po.auto || 15) + ' MIN'));
           kids.push(off);
         }
         kids.push(links, c);

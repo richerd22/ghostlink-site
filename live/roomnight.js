@@ -71,7 +71,15 @@ const RoomNight = (() => {
     return out;
   }
 
-  if (typeof document === 'undefined') return { bars, line, view };
+  /**
+   * #242 THE ROOM ON NOW (ALL SETTINGS): 'every' night with data (as #230 shipped) or 'byear' = only while SOUND IN
+   * carries the night (status.byEarTonight). Missing (an older box) = every. The DECKS card follows it; the crew screen keeps its row. Pure.
+   */
+  function shown(st) {
+    if (!st || st.roomOnNow !== 'byear') return true;
+    return !!st.byEarTonight;
+  }
+  if (typeof document === 'undefined') return { bars, line, view, shown };
 
   // ---------- the page ----------
   const NS = 'http://www.w3.org/2000/svg';
@@ -168,7 +176,7 @@ const RoomNight = (() => {
     if (!dashCards) return;
     const s = typeof S !== 'undefined' ? S : null, skew = s ? s.skew : 0;
     const fresh = data && Date.now() - gotAt < 30000 && !(s && s.demo) && !document.body.classList.contains('remote');
-    const v = fresh ? view(data, skew) : null;
+    const v = fresh && shown(s && s.status) ? view(data, skew) : null;
     let focus = false;
     try { focus = typeof focusDeck === 'function' && !!focusDeck(); } catch (x) { /* no decks */ }
     paintCard(dashCards.nowCard, v, data, skew);
@@ -222,6 +230,6 @@ const RoomNight = (() => {
   setInterval(fetchIt, page === 'dash' ? 10000 : 15000);
   setInterval(paintAll, 1000);
   fetchIt();
-  return { bars, line, view };
+  return { bars, line, view, shown };
 })();
 if (typeof module !== 'undefined') module.exports = RoomNight;

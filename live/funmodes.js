@@ -16,7 +16,7 @@ const FunModes = (() => {
     const r = 'R' + (b.round || 0) + '/' + b.rounds;
     if (b.phase === 'round' && b.timer) {
       const l = b.timer.left;
-      return { text: 'BATTLE ' + r + ' ' + (b.onNow === 'b' ? b.b : b.a) + ' ' + (l <= 0 ? "TIME'S UP" : mmss(l)), cls: l <= 0 ? 'red' : l <= 60 ? 'amber' : 'green' };
+      return { text: 'BATTLE ' + r + ' ' + (b.onNow === 'b' ? b.b : b.a) + ' ' + (l <= 0 ? (b.overtime ? "TRACK'S END" : "TIME'S UP") : mmss(l)), cls: l <= 0 ? 'red' : l <= 60 ? 'amber' : 'green' };
     }
     if (b.phase === 'vote') return { text: 'BATTLE ' + r + ' VOTE ' + mmss(b.voteLeft) + ' ' + (b.live ? b.live.a + '-' + b.live.b : ''), cls: 'amber' };
     if (b.phase === 'done') return { text: 'BATTLE FINAL ' + (b.total ? b.total.a + '-' + b.total.b : ''), cls: '' };
@@ -141,7 +141,7 @@ const FunModes = (() => {
 
   const bb = $('battleBox');
   if (bb) {
-    bb.append(el('div', 'note', 'Two DJs, timed rounds, then the crowd votes by QR. The round clock is green, amber in the last minute, red at time; then the vote opens on the TV.'),
+    bb.append(el('div', 'note', 'Two DJs, timed rounds, then the crowd votes by QR. The round clock is green, amber in the last minute, red at time; then the vote opens on the TV. A ROUND ENDS (ALL SETTINGS): at the timer, or at the end of the track on air.'),
       check('fmBOn', 'BATTLE ON'), check('fmBVote', 'CROWD VOTE AFTER EACH ROUND'),
       pick('fmBMins', 'MINUTES PER ROUND', [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20, 30], ' MIN'), pick('fmBRounds', 'ROUNDS', [1, 2, 3, 4, 5, 6, 7, 8, 9]),
       pick('fmBVoteSecs', 'VOTE OPEN FOR', [30, 45, 60, 90, 120], ' S'));
