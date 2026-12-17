@@ -1,0 +1,14 @@
+/* /solved/ pages only. Everything else comes from www.css and help/help.css. */
+.solved .solved-line { border: 1px solid var(--fg); padding: 14px 16px; margin: 0 0 22px; }
+.solved .solved-line b { letter-spacing: .1em; }
+.solved h3 { letter-spacing: .08em; font-size: 15px; color: var(--grey); }
+.solved .solved-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 16px; }
+.solved .solved-links a { border: 1px solid var(--line); padding: 8px 12px; text-decoration: none; font-size: 14px; letter-spacing: .06em; min-width: 0; overflow-wrap: anywhere; }
+.solved .solved-links a:hover { border-color: var(--fg); }
+.solved .solved-shot { margin: 0 0 22px; }
+.solved .solved-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+.solved .solved-shot figcaption { margin-top: 8px; font-size: 13px; color: var(--grey); }
+.solved .send { margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--line); }
+.solved .send p { margin: 0 0 10px; }
+.solved .send-note { color: var(--grey); font-size: 14px; overflow-wrap: anywhere; }
+@media print { .solved .send { display: none; } }
