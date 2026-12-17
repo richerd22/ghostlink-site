@@ -30,6 +30,16 @@
 <!-- tpa-meta-pixel: Meta base code, loaded only after a YES. See the footer note. -->
 <script>(function(){var K='tpa-consent',P='1187380577150008',v=null;try{v=localStorage.getItem(K)}catch(e){}if(navigator.globalPrivacyControl)return;function load(){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',P);fbq('track','PageView')}if(v==='yes'){load();return}if(v==='no')return;function ask(){var d=document.createElement('div');d.className='px-ask';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookies');d.innerHTML='<span>Can a Meta pixel count this visit for our ads? <a href="https://thirdpolararch.com/privacy">What we collect</a></span>'+'<button type="button" data-v="no">NO THANKS</button><button type="button" data-v="yes">OK</button>';d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;try{localStorage.setItem(K,b.dataset.v)}catch(x){}d.remove();if(b.dataset.v==='yes')load()});document.body.appendChild(d)}if(document.body)ask();else document.addEventListener('DOMContentLoaded',ask)})();</script>
 <style>.px-note{display:block;margin-top:.6em;font-size:.82em;opacity:.72}.px-note a{color:inherit}.px-ask{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px;background:#000;color:#fff;border:1px solid #444;font:inherit;font-size:14px}.px-ask span{flex:1 1 220px}.px-ask a{color:inherit}.px-ask button{font:inherit;padding:8px 14px;background:#000;color:#fff;border:1px solid #fff;cursor:pointer}.px-ask button[data-v=yes]{background:#fff;color:#000}</style>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GHOST LINK">
+<meta property="og:title" content="GETTING STARTED - GHOST LINK">
+<meta property="og:description" content="Setting up GHOST LINK, one step at a time: what&#x27;s in the box, power, the DJ network, the Wi-Fi, the dashboard, your password, your venue, your first night.">
+<meta property="og:url" content="https://ghostlink.cold.fyi/start-here/">
+<meta property="og:image" content="https://ghostlink.cold.fyi/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="GHOST LINK: the ghost, the name, and two decks playing, the way the dashboard shows them.">
+<meta name="twitter:card" content="summary_large_image">
 </head>
 <body>
 
@@ -63,39 +73,39 @@
 <p class="aside"><b>BOO:</b> Hi, I'm BOO, the ghost in the box. I'll chip in now and then. Every step works without me.</p>
 
 <ol class="how">
-  <li id="step-box"><h3>WHAT'S IN THE BOX</h3>
+  <li id="step-box"><h2>WHAT'S IN THE BOX</h2>
     <p>The GHOST LINK box and its own power supply. You also need a network cable long enough to reach the DJ switch, and your phone. That's all it takes to start.</p>
     <p>Extras (a sound card for recordings, a MIDI interface for a lighting desk) are optional: <a href="../help/gear.html">gear to buy</a>.</p></li>
 
-  <li id="step-network"><h3>PLUG INTO THE DJ NETWORK</h3>
+  <li id="step-network"><h2>PLUG INTO THE DJ NETWORK</h2>
     <p>At the booth, run the network cable from the box to a free port on the switch or DJ router the players and mixer use. <b>Not straight into one player</b>: then it only sees that one.</p>
     <p>No free port? A small plain switch fixes that: <a href="../help/new-unit.html#plugging-into-the-dj-network">how</a>.</p></li>
 
-  <li id="step-power"><h3>POWER</h3>
+  <li id="step-power"><h2>POWER</h2>
     <p>Plug in the box's own supply: the official Raspberry Pi 27W USB-C supply (5.1V, 5A). Push the plug all the way in. A phone charger is often too weak, and the box will say <b>Power low</b>.</p>
     <p>Give it a minute. It finds the players and the mixer by itself.</p>
     <p class="aside"><b>BOO:</b> Power in is all it takes. I wake up by myself.</p></li>
 
-  <li id="step-wifi"><h3>JOIN THE WI-FI</h3>
+  <li id="step-wifi"><h2>JOIN THE WI-FI</h2>
     <p>First time, or anywhere it doesn't know: join the Wi-Fi called <b>GHOST LINK</b> on your phone. The password came with your box (on the sticker or card).</p>
     <p>Once the box knows the venue's Wi-Fi (step 7), it joins that by itself. Then just stay on the venue Wi-Fi.</p></li>
 
-  <li id="step-open"><h3>OPEN THE DASHBOARD</h3>
+  <li id="step-open"><h2>OPEN THE DASHBOARD</h2>
     <p>On the GHOST LINK Wi-Fi a page pops up by itself: tap <b class="ui">GOT IT</b>, then open <span class="addr">10.42.0.1</span> in your phone's browser. If nothing pops up, open it straight away or scan the OPEN code on the sticker.</p>
     <p>A new box says <b>NEW BOX</b> and walks you through steps 6 and 7 in about 3 minutes: <b class="ui">START</b>. <b class="ui">JUST LOOK AROUND</b> skips it; it waits in <b class="ui">STATUS</b> &rarr; <b class="ui">SET UP THIS BOX</b>. The decks and the tracklist work either way.</p>
     <p>On a venue Wi-Fi it knows: open <span class="addr">ghostlink.local</span> or <span class="addr">gl.cold.fyi</span>, or tap GHOST LINK at the top of a phone that already has it open for a QR. No app needed, any phone browser.</p>
     <p>Using the HARD STOP app too? See <a href="../help/hard-stop.html">using it with HARD STOP</a>.</p></li>
 
-  <li id="step-password"><h3>SET YOUR PASSWORD</h3>
+  <li id="step-password"><h2>SET YOUR PASSWORD</h2>
     <p>The first step of the walk: the password that came with your box (the same one you typed to join the GHOST LINK Wi-Fi), then one of your own, 8 characters or more. <b class="ui">SAVE</b>. Your phone stays unlocked; nothing on the box can be changed until you've done this.</p>
     <p>Watching is open to anyone on the Wi-Fi. Changing things needs the password. For crew, give tonight's 4-digit crew code instead.</p></li>
 
-  <li id="step-venue"><h3>WI-FI, YOUR KIND OF NIGHTS, YOUR VENUE</h3>
+  <li id="step-venue"><h2>WI-FI, YOUR KIND OF NIGHTS, YOUR VENUE</h2>
     <p>The walk carries on: <b>THE WI-FI IT JOINS</b> (tap a name under NEARBY, its password, HOME or A VENUE; or <b class="ui">SKIP</b> and it keeps making its own GHOST LINK Wi-Fi), then <b>WHAT KIND OF NIGHTS DO YOU DO?</b> (CDJs, LAPTOP, LIGHTS, STREAM, RECORD, REQUESTS, FESTIVAL STAGES, OUTDOOR, HARD STOP). Your ticks only change which parts of STATUS come first and which night preset it offers to save; it shows you first, and nothing turns on. Lights, requests, announcements and the deck controls each keep their own switch. Then your first venue and the decks, and <b>READY FOR YOUR FIRST NIGHT</b>.</p>
     <p>Later, or by hand: <b class="ui">STATUS</b> &rarr; <b class="ui">VENUE</b> &rarr; <b class="ui">NEW</b>. Name it (say, THE ROLLER RINK), then <b class="ui">+ VENUE WI-FI</b> with the Wi-Fi name and password exactly as the venue gave them, capitals and spaces included. <b class="ui">SAVE</b>.</p>
     <p>Do the same with your home Wi-Fi: a venue called HOME. The box joins the strongest one it knows, wherever it is. Passwords stay on the box.</p></li>
 
-  <li id="step-night"><h3>PLAN A NIGHT</h3>
+  <li id="step-night"><h2>PLAN A NIGHT</h2>
     <p><b class="ui">STATUS</b> &rarr; <b class="ui">NIGHTS</b> &rarr; <b class="ui">PLAN A NIGHT</b>: the date, the venue, STARTS, MUSIC OFF and the lineup, one line each like <span class="addr">22:00 TICK</span>.</p>
     <p>On the night, tracks land under the right DJ by themselves. Optional, but it makes PLAYED tidy.</p>
     <p class="aside"><b>BOO:</b> TICK at ten, LIL TICK at midnight, TICK JR closing. I'll keep their tracklists apart.</p></li>
@@ -136,7 +146,7 @@
   <div class="wrap">
     <a class="tpa" href="https://thirdpolararch.com" aria-label="Third Polar Arch"><img src="../tpa-lockup-on-dark.svg" alt="Third Polar Arch" width="160" height="22"></a>
     <p class="main">GHOST LINK is a Third Polar Arch device. Boston.</p>
-    <p><a href="mailto:hello@thirdpolararch.com">hello@thirdpolararch.com</a> · <a href="../help/">Help</a> · <a href="../manual/">Manual</a></p>
+    <p><a href="mailto:hello@thirdpolararch.com">hello@thirdpolararch.com</a> · <a href="../help/">Help</a> · <a href="../manual/">Manual</a> · <a href="../apps/">Apps</a></p>
     <p>Built on <a href="https://github.com/Deep-Symmetry/beat-link">beat-link</a> by Deep Symmetry (EPL-2.0). Type is JetBrains Mono (OFL).</p>
     <p>Not affiliated with Pioneer DJ or AlphaTheta.</p>
     <p>made with &lt;3 in Boston by <a href="https://thirdpolararch.com">Third Polar Arch</a> · <a href="https://thirdpolararch.com/terms">Terms</a> · <a href="https://thirdpolararch.com/privacy">Privacy</a></p>

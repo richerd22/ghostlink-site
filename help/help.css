@@ -28,6 +28,8 @@ ol.how { list-style: none; counter-reset: s; padding: 0; margin: 18px 0 18px; di
 ol.how > li { counter-increment: s; border: 1px solid var(--line); padding: 14px 14px 14px 58px; position: relative; margin: 0; min-width: 0; }
 ol.how > li::before { content: counter(s); position: absolute; left: 16px; top: 10px; font-size: 26px; font-weight: 600; line-height: 1.2; }
 ol.how > li h3 { margin: 2px 0 4px; }
+/* #245 step titles are h2 where the page has no h2 above them (headings in order); they look like the h3 ones. */
+ol.how > li > h2, .doc ol.how > li > h2 { margin: 2px 0 4px; padding: 0; border: 0; font-size: 15px; line-height: 1.4; font-weight: 600; letter-spacing: .08em; max-width: none; }
 ol.how > li p { margin: 0; }
 ol.how > li p + p { margin-top: 8px; }
 
