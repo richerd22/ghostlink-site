@@ -3130,6 +3130,10 @@ const GOTO = [
   ['STUDIO · record your own set, YOUR SET TO GO', 'status/studio', 'studio record own set radio take your set pickup qr link download reset clean'], // #231
   ['RADIO · shows, ON AIR, play logs', 'status/radio', 'radio show schedule on air play log csv reporting host station'], // #235
   ['OPEN MIC · the act timer', 'status/acts', 'open mic comedy open decks act timer acts minutes green amber red'], // #235
+  ['BATTLE · B2B rounds, the crowd vote', 'status/battle', 'battle b2b back to back rounds vote crowd scores who played what swap'], // #237
+  ['FITNESS · BPM zone, interval timer', 'status/fitness', 'fitness class gym spin bpm zone target too slow too fast interval work rest timer drop'], // #237
+  ['LISTENING PARTY · track reveal on the TV', 'status/party', 'listening party reveal track tv timeline album gallery calm'], // #237
+  ['SHARE CARD · a picture of the night to post', 'status/share-card', 'share card story instagram recap picture image night post socials'], // #237
   ['SOUNDCHECK DAY · the load-in checklist', 'status/soundcheck', 'soundcheck load in checklist power cable decks level panels calibrate wifi test print'], // #235
   ['GEAR · DEVICES ON THE DJ NETWORK', 'network', 'devices players network gear tab cdj mixer computers'], // #191: the tab was NETWORK; before VENUE so "gear" opens it
   ['VENUE · address, gear, contacts', 'status/venue', 'venue address gear contacts booth notes'],

@@ -33,7 +33,7 @@ const Calm = (() => {
     ['g-box', 'THE BOX', ['controls', 'box', 'updates', 'backup', 'tools', 'setup']], // #174: the everyday ones first
   ];
   // #191: NIGHT DATA and YOUR ACCOUNT moved here from THE BOX (set once, rarely opened); GO and #status/<k> still find them
-  const MORE = ['lights', 'lights-listen', 'show-control', 'osc', 'lights-feed', 'deck-controls', 'announce', 'api-keys', 'events-out', 'hardstop-hub', 'spare', 'private-event', 'noise-log', 'bar', 'practice', 'studio', 'radio', 'acts', 'soundcheck', 'rooms', 'nightdata', 'account', 'sell'];
+  const MORE = ['lights', 'lights-listen', 'show-control', 'osc', 'lights-feed', 'deck-controls', 'announce', 'api-keys', 'events-out', 'hardstop-hub', 'spare', 'private-event', 'noise-log', 'bar', 'practice', 'studio', 'radio', 'acts', 'soundcheck', 'battle', 'fitness', 'party', 'share-card', 'rooms', 'nightdata', 'account', 'sell'];
   const KNOWN = new Set([...TOP, ...GROUPS.flatMap(g => g[2]), ...MORE]);
 
   /** Where each STATUS section goes: {top, groups: [{id, title, keys}], more}. Unknown keys go in MORE, in page order. */
@@ -97,6 +97,9 @@ const Calm = (() => {
     ['ROOMS', true, k => k.startsWith('rooms.')],
     ['RADIO', true, k => k.startsWith('radio.')], // #235
     ['OPEN MIC', true, k => k.startsWith('acts.')], // #235 the ACT TIMER
+    ['BATTLE', true, k => k.startsWith('battle.')], // #237
+    ['FITNESS', true, k => k.startsWith('fitness.')], // #237
+    ['LISTENING PARTY', true, k => k.startsWith('party.')], // #237
   ];
   const NOT_HERE = 'NOT ON THIS BOX';
 

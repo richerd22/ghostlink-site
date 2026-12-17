@@ -341,7 +341,7 @@ window.GLEarly = (function () {
     <details class="sticks" id="sticksBox" hidden><summary>USBS TONIGHT</summary><div id="sticksList"></div>
       <div class="note">Each USB that went on air tonight. Say whose it is once: next time it plays, GHOST LINK names the set by itself.</div></details>
     <div class="local-only" id="morningAfter" hidden></div><!-- #186 MORNING AFTER: the last show night in a few honest numbers; the owner / crew code only -->
-    <div class="who-played local-only" id="whoPlayed" hidden></div><!-- #184 WHO PLAYED: each set, the box's answer, one tap -->
+    <div class="who-played local-only" id="whoPlayed" hidden></div><div class="who-played local-only" id="b2bSplit" hidden></div><!-- #237 B2B: which DJ played which track (funmodes.js) --><!-- #184 WHO PLAYED: each set, the box's answer, one tap -->
     <div class="plan-now note" id="planNow"></div>
     <div class="settime-late local-only" id="lateBox" hidden></div><!-- #121 RUNNING LATE (GHOST LINK's own plan) -->
     <div class="recap" id="recap"></div>
@@ -518,6 +518,14 @@ window.GLEarly = (function () {
     <div class="local-only" id="radioBox"></div>
     <h2 class="local-only" data-k="acts">OPEN MIC</h2><!-- #235 the ACT TIMER over ASK THE DJ's line, plusmodes.js -->
     <div class="local-only" id="actsBox"></div>
+    <h2 class="local-only" data-k="battle">BATTLE</h2><!-- #237 B2B / BATTLE: rounds, the crowd vote, the scores, funmodes.js -->
+    <div class="local-only" id="battleBox"></div>
+    <h2 class="local-only" data-k="fitness">FITNESS</h2><!-- #237 FITNESS / CLASS: the BPM zone and the interval timer, funmodes.js -->
+    <div class="local-only" id="fitnessBox"></div>
+    <h2 class="local-only" data-k="party">LISTENING PARTY</h2><!-- #237 the TV reveals each track, funmodes.js -->
+    <div class="local-only" id="partyBox"></div>
+    <h2 class="local-only" data-k="share-card">SHARE CARD</h2><!-- #237 a story-sized picture of the night (owner) -->
+    <div class="local-only" id="shareCardBox"><div class="buttons"><a class="btn" href="sharecard.html">MAKE A SHARE CARD</a></div><div class="note">A tall picture of a night to post: the date, tracks, sets, BPM, the loudest ten minutes and the lineup. No titles while HIDE IDS is on; the venue only if you tick SAY THE VENUE.</div></div>
     <h2 class="local-only" data-k="soundcheck">SOUNDCHECK DAY</h2><!-- #235 the load-in checklist, soundcheck.html -->
     <div class="local-only" id="soundcheckBox"><div class="buttons"><a class="btn" href="/soundcheck.html">OPEN THE SOUNDCHECK CHECKLIST</a></div><div class="note">Power, DJ cable, decks, sound in, panels, Wi-Fi, a 10 s recording test and SELF-CHECK: it ticks itself from what the box sees, with a plain fix for anything not ticked. Printable.</div></div>
     <h2 class="local-only" data-k="wantlist">WANTLIST</h2>
@@ -914,7 +922,7 @@ window.GLEarly = (function () {
 <script src="eventsout.js" data-optional></script><!-- #227 EVENTS OUT card (owner) -->
 <script src="spare.js" data-optional></script><script src="event.js" data-optional></script><!-- #236 PRIVATE EVENT / NOISE LOG / BAR: cards + booth lines --><!-- #223 SPARE card + the calm SPARE TOOK OVER line -->
 <script src="practice.js" data-optional></script><!-- #224 PRACTICE DECKS / REPLAY A NIGHT (owner) -->
-<script src="practicebar.js" data-optional></script><script src="studioset.js" data-optional></script><script src="plusmodes.js" data-optional></script><!-- #235 ON AIR / ACT chips, RADIO + OPEN MIC cards --><!-- #231 STUDIO screen switch, YOUR SET TO GO card, the owner's STUDIO card --><!-- #224 the PRACTICE / REPLAY strip on every screen -->
+<script src="practicebar.js" data-optional></script><script src="studioset.js" data-optional></script><script src="plusmodes.js" data-optional></script><script src="funmodes.js" data-optional></script><!-- #237 BATTLE / FITNESS chips + cards, the B2B split --><!-- #235 ON AIR / ACT chips, RADIO + OPEN MIC cards --><!-- #231 STUDIO screen switch, YOUR SET TO GO card, the owner's STUDIO card --><!-- #224 the PRACTICE / REPLAY strip on every screen -->
 <script src="modes.js" data-optional></script><!-- #234 MODES: WHAT'S TONIGHT?, HIDE WHAT I DON'T USE, QR POSTERS; own file (calm.js stays last) -->
 <script src="calm.js"></script><!-- #145 CALM: STATUS order + MORE, ALL SETTINGS sections, NOW hides empty blocks; last, own file -->
 <div id="offScreen" class="off-screen" hidden><pre class="ghost asleep">  .--.

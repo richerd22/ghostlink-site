@@ -55,6 +55,9 @@ const MorningAfter = (() => {
     for (const r of c.rows) dl.append(mk('dt', null, r.k), mk('dd', r.tone === 'look' ? 'look' : r.tone === 'none' ? 'none' : '', r.v));
     d.append(dl);
     d.append(mk('p', null, 'From what the box kept that night. Nothing is sent anywhere.'));
+    // #237 SHARE CARD: a tall picture of this night to post (owner). A relative link, so HIDE WHAT I DON'T USE's
+    // screens rule (main a.btn[href^="sharecard.html"]) hides it with the SHARE CARD family.
+    if (c.night) { const a = mk('a', 'btn mini', 'SHARE CARD'); a.href = 'sharecard.html?night=' + encodeURIComponent(c.night); d.append(a); }
     box.append(d);
   }
 
