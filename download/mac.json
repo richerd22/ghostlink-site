@@ -1,13 +1,13 @@
 {
-  "version": "1.0.953",
-  "build": "v0.5-731-gbe53d70f",
-  "sha256": "16a79a34a20aecfcf974066d01112776391b7dc7db6bccb56f6e8d2f1b7b9c02",
-  "size": 78435208,
+  "version": "1.0.986",
+  "build": "v0.5-764-g280f25c6",
+  "sha256": "0d30ff934af2173397881f376880764f7a38fa23a2252b56dad7bbdca0a51680",
+  "size": 78645676,
   "date": "2026-12-18",
   "minMacOS": "13",
   "arch": "Apple silicon",
   "url": "https://github.com/richerd22/ghostlink-site/releases/latest/download/GHOST-LINK-for-Mac.dmg",
-  "tag": "mac-1.0.953",
+  "tag": "mac-1.0.986",
   "notes": [
     "The first download.",
     "BOXES: every box on your network side by side, with OPEN DASHBOARD and PULL THE NIGHT.",
