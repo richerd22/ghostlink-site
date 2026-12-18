@@ -485,6 +485,8 @@ window.GLEarly = (function () {
         <div class="note">PA and TEST: hold 1 s. SFX: hold 1 s, or ARM and tap. EMERGENCY: hold 2 s, then confirm. One at a time. Anyone here can STOP.</div>
       </div>
     </div>
+    <h2 class="local-only" data-k="player">THE PLAYER</h2><!-- #246 the box plays music itself (queue, DEAD AIR SAFETY NET, CUE LIST, CART WALL, karaoke tracks), player.js -->
+    <div class="local-only" id="playerBox"></div>
     <h3 class="group local-only" id="g-crowd">FOR THE CROWD</h3><!-- #191: calm.js puts ASK THE DJ, SONG ID and WANTLIST under it -->
     <h2 class="local-only" data-k="song-id">SONG ID FOR THE CROWD</h2>
     <div class="local-only">
@@ -635,6 +637,7 @@ window.GLEarly = (function () {
     </div>
     <div class="note">A booth TV, a stream, the crowd, the box's sticker. <button type="button" class="q" data-tip aria-label="More">?</button></div>
     <div class="note tip" hidden>TV MODE: a booth screen or projector (tap for full screen). STREAM OVERLAY: now playing for OBS or any browser source (lower third, corner ticker, big card, BPM + key, played before); pick the look and COPY LINK, plus HIDE IDS and START STREAM CLOCK for the setlist. CREW SCREEN: a screen to leave on for the crew: MUSIC OFF countdown (the HOLD while one is up), who's on with the weather line, who's next with their set note, the next drop, the DOOR COUNT, crew calls; no track titles. STAGE CLOCK: for an LED wall or a monitor the DJ can see: time left in the set (amber at 10 min, red at 5, over in red), when it ends, who's on and next, the changeover, the time, WRAP-UP CALLS (also tv.html?clock=1); tap it for HOLD (crew code). STAGE CLOCK SIDEWAYS: the same for a screen mounted on its side (?rotate=90; R on its keyboard turns it again). NEXT UP: the stage clock for the crowd: who's on, who's next and when, the changeover countdown; no crew lines (add ?weather=1 for the wind line). WHAT'S ON: see-through text for a stream (who's on, who's next; the track only while SONG ID is on; ?size=48); /api/whatson?format=text for chat bots. SONG ID PAGE: what's playing for the room (turn it on under TONIGHT → SONG ID). PRINT STICKER: the box's Wi-Fi and address as a QR. VISUALIZER: TV MODE as a full-screen picture of the music for a spare screen (tv.html?vis=1). NOW PLAYING: a lock-screen style card for a phone (art, title, time left; KEEP AWAKE).</div><!-- #132: one tip (two had piled up) -->
+    <div id="sendScreen"></div><!-- #246 SEND TO A SCREEN (sendscreen.js): a screen + a display kind = the link, its QR, three steps -->
     <div id="screenLook"></div><!-- #204 SCREENS LOOK (screenlook.js): the house screens' colours, size, stage clock style, what TV MODE shows, the name up top -->
     <h2 class="local-only" data-k="watch">WATCH FROM HOME</h2>
     <div class="local-only">
@@ -871,6 +874,7 @@ window.GLEarly = (function () {
 <script src="announce.js"></script>
 <script src="hardstoppa.js"></script>
 <script src="soundboard.js"></script>
+<script src="player.js" data-optional></script><!-- #246 THE PLAYER: the card + the STOP bar, own file -->
 <script src="characters.js"></script><!-- #182 CHARACTERS: BOO and the cast (before fun.js; without it everyone is BOO) -->
 <script src="dances.js"></script>
 <script src="fun.js"></script>
@@ -918,7 +922,7 @@ window.GLEarly = (function () {
 <script src="asides.js"></script><!-- #180 ASIDES: one dry line now and then, own file -->
 <script src="cast.js" data-optional></script><!-- #189 THE CAST'S WORLD: THE GREEN ROOM, drop-bys, tells (after asides.js; without it nothing changes) -->
 <script src="mydash.js"></script><!-- #170 MY DASH: pins, MINE's action blocks, own file -->
-<script src="livegradient.js" data-optional></script><script src="themeedit.js" data-optional></script><script src="venuelook.js" data-optional></script><script src="screenlook.js" data-optional></script><!-- #181 LIVE GRADIENT, the THEMES picker + MAKE YOUR OWN, VENUE LOOK: own files -->
+<script src="livegradient.js" data-optional></script><script src="themeedit.js" data-optional></script><script src="venuelook.js" data-optional></script><script src="screenlook.js" data-optional></script><script src="sendscreen.js" data-optional></script><!-- #181 LIVE GRADIENT, the THEMES picker + MAKE YOUR OWN, VENUE LOOK: own files -->
 <script src="eventsout.js" data-optional></script><!-- #227 EVENTS OUT card (owner) -->
 <script src="spare.js" data-optional></script><script src="event.js" data-optional></script><!-- #236 PRIVATE EVENT / NOISE LOG / BAR: cards + booth lines --><!-- #223 SPARE card + the calm SPARE TOOK OVER line -->
 <script src="practice.js" data-optional></script><!-- #224 PRACTICE DECKS / REPLAY A NIGHT (owner) -->

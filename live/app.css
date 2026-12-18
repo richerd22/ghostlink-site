@@ -686,6 +686,7 @@ body.fit-decks main { padding-bottom: 6px; }
 #decks.fit .stack .srow { grid-template-rows: minmax(0, 1fr) auto; padding: 2px 6px 2px 4px; row-gap: 1px; overflow: hidden; }
 #decks.fit .stack .srow canvas { height: auto; min-height: 0; align-self: stretch; contain: size; }
 #decks.fit .stack .srow b { font-size: 16px; align-self: center; }
+.stack .srow b.box9, #decks.fit .stack .srow b.box9 { font-size: 11px; letter-spacing: 0; align-self: center; } /* #246 THE PLAYER's BOX row */
 #decks.fit .stack .srow.tall b { font-size: 22px; }
 #decks.fit .stack .srow .st { display: flex; align-items: center; gap: 0; font-size: 11px; line-height: 15px; min-height: 15px; overflow: hidden; }
 #decks.fit .stack .srow.tall .st { flex-wrap: wrap; }

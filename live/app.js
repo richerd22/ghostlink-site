@@ -408,8 +408,11 @@ function renderHeader() {
 const tiles = {};
 let decksHidden = false; // kept by showView: DECKS isn't on screen
 
+/** #246 THE PLAYER's row is the box itself: BOX, not a deck number. */
+function deckName(p) { return +p === 9 ? 'BOX' : 'DECK ' + p; }
+
 function players() {
-  const ps = new Set(Object.keys(S.decks).map(Number));
+  const ps = new Set(Object.keys(S.decks).map(Number).filter(p => !(p === 9 && (!S.decks[9] || S.decks[9].load === 'EMPTY')))); // #246: the BOX row only while it has a track
   S.devices.filter(d => d.kind === 'PLAYER' && d.number <= 6).forEach(d => ps.add(d.number));
   return [...ps].sort((a, b) => a - b);
 }
@@ -449,8 +452,8 @@ function renderDeck(p) {
   if (t.shape !== (empty ? 'empty' : 'full')) {
     t.shape = empty ? 'empty' : 'full';
     t.root.innerHTML = empty
-      ? `<div class="top"><span class="num">${p}</span><span class="model"></span></div><div class="state"></div>`
-      : `<div class="top"><span class="num">${p}</span><span class="model"></span><span class="tag demo">DEMO</span><span class="tag seen">LAST SEEN</span><span class="tag air">ON AIR</span><span class="tag master">MASTER</span></div>
+      ? `<div class="top"><span class="num">${p === 9 ? 'BOX' : p}</span><span class="model"></span></div><div class="state"></div>`
+      : `<div class="top"><span class="num">${p === 9 ? 'BOX' : p}</span><span class="model"></span><span class="tag demo">DEMO</span><span class="tag seen">LAST SEEN</span><span class="tag air">ON AIR</span><span class="tag master">MASTER</span></div>
          <div class="track"><img class="art" alt=""><div class="names"><div class="title"></div><div class="artist"></div></div></div>
          <div class="meta"></div>
          <div class="nums"><div><small>BPM</small><span class="bpm"></span></div><div><small>PITCH</small><span class="pitch"></span></div><div class="remain"><small>REMAIN</small><span class="rem"></span></div></div>
@@ -929,7 +932,7 @@ function frameNow() {
   const pos = position(d), rate = 1 + d.pitch / 100;
   set('.n-title', d.title || '');
   set('.n-artist', d.artist || '');
-  set('.n-deck', 'DECK ' + d.player + (audible(d) ? ' · ON AIR' : d.onAir ? ' · FADER UP' : '') + (d.master ? ' · MASTER' : ''));
+  set('.n-deck', deckName(d.player) + (audible(d) ? ' · ON AIR' : d.onAir ? ' · FADER UP' : '') + (d.master ? ' · MASTER' : ''));
   const img = q('.n-art');
   if (img) { const a = d.hasArtwork ? `/api/art/${d.player}?k=${encodeURIComponent(d.trackKey)}` : ''; if (img.dataset.src !== a) { img.dataset.src = a; img.style.visibility = a ? 'visible' : 'hidden'; if (a) img.src = a; } }
   set('.n-bpm', d.effectiveBpm ? glBpmText(d.effectiveBpm) : '--');
@@ -962,7 +965,7 @@ function frameNow() {
     const other = Object.values(S.decks).find(o => o.player !== d.player && o.load === 'LOADED');
     set('.n-other', other ? (other.title || '') + (other.artist ? ' · ' + other.artist : '') : 'nothing loaded');
     const oh = other && mixHint(other);
-    set('.n-other-deck', other ? 'DECK ' + other.player + (other.playing ? ' · PLAYING' : ' · CUED') + (oh ? ' · MIX ' + oh.text : '') : 'OTHER DECK');
+    set('.n-other-deck', other ? deckName(other.player) + (other.playing ? ' · PLAYING' : ' · CUED') + (oh ? ' · MIX ' + oh.text : '') : 'OTHER DECK');
   }
   const all = q('.n-all');
   if (all) {
@@ -2864,7 +2867,7 @@ function stackCanvas(p, pos) {
     row = el('div', 'srow');
     row.dataset.player = p;
     row.hidden = DV.hide.includes(p);
-    row.innerHTML = `<b>${p}</b><canvas></canvas><span class="st"><span class="sb"></span><span class="sf"></span><span class="stt"></span><span class="sn"></span></span>`;
+    row.innerHTML = `<b${p === 9 ? ' class="box9"' : ''}>${p === 9 ? 'BOX' : p}</b><canvas></canvas><span class="st"><span class="sb"></span><span class="sf"></span><span class="stt"></span><span class="sn"></span></span>`;
     row._c = row.querySelector('canvas'); row._sb = row.querySelector('.sb'); row._sf = row.querySelector('.sf');
     row._stt = row.querySelector('.stt'); row._sn = row.querySelector('.sn');
     const after = [...root.children].find(c => +c.dataset.player > p);
@@ -3127,6 +3130,7 @@ const GOTO = [
   ['ANNOUNCEMENTS · last call, test tone', 'status/announce', 'announcement announce last call lights on coat check test tone sound card output pa mic voice'],
   ['SOUNDBOARD · sfx, pa, drops, test sounds', 'status/soundboard', 'soundboard sfx pa drops dj smokey hype sound effects air horn pads build pieces time call bar closes presets this phone pink noise sweep sub polarity emergency'],
   ['SONG ID FOR THE CROWD', 'status/song-id', 'song id crowd what playing qr'],
+  ['SEND TO A SCREEN · any TV, LED wall, projector, OBS, Resolume', 'status/screens', 'send screen tv smart stick fire chromecast led wall processor projector obs resolume vj hdmi karaoke kiosk margin overscan'], // #246
   ['STUDIO · record your own set, YOUR SET TO GO', 'status/studio', 'studio record own set radio take your set pickup qr link download reset clean'], // #231
   ['RADIO · shows, ON AIR, play logs', 'status/radio', 'radio show schedule on air play log csv reporting host station'], // #235
   ['OPEN MIC · the act timer', 'status/acts', 'open mic comedy open decks act timer acts minutes green amber red'], // #235

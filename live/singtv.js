@@ -17,7 +17,16 @@ const SingTv = (() => {
       waiting: t.waiting || 0, paused: !!t.paused,
     };
   }
-  if (typeof document === 'undefined') return { board };
+  /** #246 REAL KARAOKE: the line on now and the next one at ms into the track. lines = [{ms, text}] sorted. Pure. */
+  function lyric(lines, ms) {
+    if (!lines || !lines.length) return { cur: '', next: '' };
+    let i = -1;
+    for (let k = 0; k < lines.length && lines[k].ms <= ms; k++) i = k;
+    const after = j => { for (let k = j; k < lines.length; k++) if (lines[k].text) return lines[k].text; return ''; };
+    if (i < 0) return { cur: '', next: after(0) };       // before the first line: the first one waits underneath
+    return { cur: lines[i].text, next: after(i + 1) };
+  }
+  if (typeof document === 'undefined') return { board, lyric };
 
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -46,6 +55,7 @@ const SingTv = (() => {
   }
 
   function draw(b) {
+    who = b && b.mode === 'on' && b.karaoke && b.now ? b.now.big : ''; // #246: the lyrics say who's singing
     const k = b.karaoke;
     $('head').textContent = 'GHOST LINK · ' + (b.mode !== 'on' ? 'THE LINE' : k ? 'KARAOKE' : 'THE LINE') + (b.paused ? ' · PAUSED' : '');
     const now = $('now');
@@ -79,8 +89,43 @@ const SingTv = (() => {
     $('qrS').textContent = k ? 'SCAN · ADD YOUR SONG' : 'SCAN · JOIN THE LINE';
   }
 
+  // #246 REAL KARAOKE: lyrics while THE PLAYER plays a backing track that has them (only on the LAN box)
+  let ly = null, lyAt = 0, lyKey = '', lyShown = '', who = '';
+  async function lyricsPoll() {
+    try {
+      const r = await fetch('/api/player/lyrics/now', { cache: 'no-store' });
+      if (!r.ok) { ly = null; return; }
+      const j = await r.json();
+      if (!j || j.on === false || !j.id) { ly = null; return; }
+      if (!ly || ly.id !== j.id) {
+        const r2 = await fetch('/api/player/lyrics', { cache: 'no-store' });
+        const full = r2.ok ? await r2.json() : null;
+        ly = full && full.lines ? full : null;
+        if (!ly) return;
+      }
+      ly.posMs = j.posMs; ly.playing = j.playing; lyAt = Date.now();
+    } catch (e) { /* keep the last */ }
+  }
+  function lyricsDraw() {
+    const on = !!(ly && ly.lines && ly.lines.length);
+    $('lyr').hidden = !on;
+    $('wrap').classList.toggle('lyrics', on);
+    if (!on) { lyShown = ''; return; }
+    const ms = ly.posMs + (ly.playing ? Date.now() - lyAt : 0) + 150; // a little early: the eye reads ahead
+    const l = lyric(ly.lines, ms);
+    const k = l.cur + '\n' + l.next + '\n' + who;
+    if (k === lyShown) return;
+    lyShown = k;
+    $('lyrWho').textContent = who ? 'NOW SINGING · ' + who : (ly.title || 'KARAOKE');
+    $('lyrCur').textContent = l.cur || '♪';
+    $('lyrNext').textContent = l.next;
+  }
+
   tick();
   setInterval(tick, 3000);
-  return { board };
+  lyricsPoll();
+  setInterval(lyricsPoll, 2000);
+  setInterval(() => { try { lyricsDraw(); } catch (e) { /* never stops the TV */ } }, 200);
+  return { board, lyric };
 })();
 if (typeof module !== 'undefined') module.exports = SingTv;

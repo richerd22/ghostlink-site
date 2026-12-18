@@ -40,8 +40,18 @@ body { font-family: "JetBrains Mono", ui-monospace, monospace; }
 .qrc b { font-size: max(10px, 3vh); letter-spacing: .14em; }
 .qrc img { width: 22vh; height: 22vh; display: block; background: #fff; }
 .qrc small { font-size: max(10px, 1.8vh); color: var(--grey); letter-spacing: .1em; }
+/* #246 REAL KARAOKE: the backing track's lyrics, big and high contrast, the line now and the next; sized from the
+   screen (any TV or LED wall), never under the safe margins. */
+.lyr { display: grid; align-content: center; gap: 3vh; min-height: 0; }
+.lyr small { font-size: max(10px, 2.6vh); letter-spacing: .2em; color: var(--grey); }
+.lyr .cur { font-size: max(14px, min(11vh, 7vw)); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; color: #fff; }
+.lyr .nxt { font-size: max(12px, min(6vh, 4vw)); line-height: 1.2; color: #b0b0b0; overflow-wrap: anywhere; }
+.lyr .cur, .lyr .nxt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.wrap.lyrics .now { display: none; }
 [hidden] { display: none !important; }
 </style>
+<script src="shim.js"></script>
+<script src="screenfit.js"></script><!-- #246 SCREENS EVERYWHERE: ?tv=1 ?black=1 ?hc=1 ?safe= ?w=&h= ?rotate= -->
 </head>
 <body>
 <div class="wrap" id="wrap">
@@ -51,10 +61,10 @@ body { font-family: "JetBrains Mono", ui-monospace, monospace; }
 |      |
  \/\/\/</pre><span id="head">GHOST LINK · KARAOKE</span></div>
   <div class="now" id="now"></div>
+  <div class="lyr" id="lyr" hidden aria-live="off"><small id="lyrWho"></small><div class="cur" id="lyrCur"></div><div class="nxt" id="lyrNext"></div></div>
   <div class="next" id="next" hidden><small id="nextLbl">UP NEXT</small><div class="up" id="up"></div><div class="after" id="after"></div></div>
 </div>
 <div class="qrc" id="qrc" hidden><b id="qrT">SING TONIGHT</b><img id="qrImg" alt=""><small id="qrS">SCAN · ADD YOUR SONG</small></div>
-<script src="shim.js"></script>
 <script src="singtv.js"></script>
 <script src="safety.js"></script><script>Safety.start('tv');</script><!-- NIGHT SAFETY (127): SHOW STOP / HOLD cover every screen -->
 </body>

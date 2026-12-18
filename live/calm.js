@@ -33,7 +33,7 @@ const Calm = (() => {
     ['g-box', 'THE BOX', ['controls', 'box', 'updates', 'backup', 'tools', 'setup']], // #174: the everyday ones first
   ];
   // #191: NIGHT DATA and YOUR ACCOUNT moved here from THE BOX (set once, rarely opened); GO and #status/<k> still find them
-  const MORE = ['lights', 'lights-listen', 'show-control', 'osc', 'lights-feed', 'deck-controls', 'announce', 'api-keys', 'events-out', 'hardstop-hub', 'spare', 'private-event', 'noise-log', 'bar', 'practice', 'studio', 'radio', 'acts', 'soundcheck', 'battle', 'fitness', 'party', 'share-card', 'rooms', 'nightdata', 'account', 'sell'];
+  const MORE = ['lights', 'lights-listen', 'show-control', 'osc', 'lights-feed', 'deck-controls', 'announce', 'player', 'api-keys', 'events-out', 'hardstop-hub', 'spare', 'private-event', 'noise-log', 'bar', 'practice', 'studio', 'radio', 'acts', 'soundcheck', 'battle', 'fitness', 'party', 'share-card', 'rooms', 'nightdata', 'account', 'sell'];
   const KNOWN = new Set([...TOP, ...GROUPS.flatMap(g => g[2]), ...MORE]);
 
   /** Where each STATUS section goes: {top, groups: [{id, title, keys}], more}. Unknown keys go in MORE, in page order. */
@@ -61,6 +61,7 @@ const Calm = (() => {
       else if (k === 'event.on') on.add('private-event'); // #236
       else if (k === 'noise.on') on.add('noise-log');
       else if (k === 'bar.on') on.add('bar');
+      else if (k === 'player.on') on.add('player'); // #246
       else if (k.startsWith('showctl.') && x.kind === 'bool') on.add('show-control');
     });
     return on;
@@ -90,6 +91,7 @@ const Calm = (() => {
     ['SHOW CONTROL', true, k => k.startsWith('showctl.') || k.startsWith('osc.')],
     ['DECK CONTROLS', true, k => k.startsWith('ghostdeck.') || k.startsWith('autostop.') || k.startsWith('house.')],
     ['ANNOUNCEMENTS', true, k => k.startsWith('announce.') || k.startsWith('pa.') || k.startsWith('soundboard.')],
+    ['THE PLAYER', true, k => k.startsWith('player.')], // #246
     ['WEATHER', true, k => k.startsWith('weather.')],
     ['PRIVATE EVENT', true, k => k.startsWith('event.')], // #236
     ['NOISE LOG + BAR', true, k => k.startsWith('noise.') || k.startsWith('bar.')], // #236
