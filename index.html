@@ -19,6 +19,7 @@
 <link rel="preload" href="JetBrainsMono_600SemiBold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="www.css">
 <link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="home-run.css">
 
 <!-- tpa-meta-pixel: Meta base code, loaded only after a YES. See the footer note. -->
 <script>(function(){var K='tpa-consent',P='1187380577150008',v=null;try{v=localStorage.getItem(K)}catch(e){}if(navigator.globalPrivacyControl)return;function load(){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',P);fbq('track','PageView')}if(v==='yes'){load();return}if(v==='no')return;function ask(){var d=document.createElement('div');d.className='px-ask';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookies');d.innerHTML='<span>Can a Meta pixel count this visit for our ads? <a href="https://thirdpolararch.com/privacy">What we collect</a></span>'+'<button type="button" data-v="no">NO THANKS</button><button type="button" data-v="yes">OK</button>';d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;try{localStorage.setItem(K,b.dataset.v)}catch(x){}d.remove();if(b.dataset.v==='yes')load()});document.body.appendChild(d)}if(document.body)ask();else document.addEventListener('DOMContentLoaded',ask)})();</script>
@@ -40,6 +41,7 @@
  \/\/\/</span><span class="mark-word">GHOST LINK</span></a>
     <nav aria-label="Sections">
       <a href="#live">SEE IT LIVE</a>
+      <a href="#run">WHAT DO YOU RUN?</a>
       <a href="#how">HOW IT WORKS</a>
       <a href="#faq">FAQ</a>
       <a href="start-here/">START HERE</a>
@@ -63,6 +65,7 @@
       <p class="h-line">Every deck in the booth, live on any device in the room.</p>
       <div class="buttons h-btns">
         <a class="btn solid" href="#live">SEE IT LIVE</a>
+        <a class="btn" href="#run">WHAT DO YOU RUN?</a>
         <a class="btn" href="#how">HOW IT WORKS</a>
       </div>
     </div>
@@ -106,6 +109,34 @@
     <a href="#how" data-s="how">DECKS</a><i aria-hidden="true">&rarr;</i><a href="#box" data-s="box">BOX</a><i aria-hidden="true">&rarr;</i><a href="#live" data-s="live">PHONE</a><i aria-hidden="true">&rarr;</i><a href="#desk" data-s="desk">DESK</a><i aria-hidden="true">&rarr;</i><a href="#crew" data-s="crew">CREW</a><i aria-hidden="true">&rarr;</i><a href="#room" data-s="room">ROOM</a><i aria-hidden="true">&middot;</i><a href="#meet" data-s="meet">THE GHOST</a><i aria-hidden="true">&middot;</i><a href="#arcade" data-s="arcade">ARCADE</a>
   </div>
 </nav>
+
+<!-- WHAT DO YOU RUN? (Dec 17): one tile per kind of place, each opens its /solved/ page (TRY IT, a clip, the steps).
+     Tiles come from solved/index.html's list; keep the two in step. -->
+<section id="run" class="stage run" aria-labelledby="run-h">
+  <div class="wrap">
+    <p class="s-no">WHAT DO YOU RUN?</p>
+    <h2 id="run-h">Whatever you run, it already does something for you.</h2>
+    <p class="lead">A studio, a club, karaoke, a festival stage, a wedding, a radio show, a class. Pick yours: what you probably do now, what GHOST LINK does instead, what you need, and the real screen to try. Send it to whoever needs it.</p>
+    <div class="run-tiles">
+      <a href="solved/studio/"><img src="solved/studio/card.png" width="1200" height="630" loading="lazy" alt=""><b>YOU RUN A STUDIO</b><span>Record sets, hand them over, manage the room.</span></a>
+      <a href="solved/nightclub/"><img src="solved/nightclub/card.png" width="1200" height="630" loading="lazy" alt=""><b>YOU RUN A NIGHTCLUB</b><span>Every deck on every phone, set times kept, the night written down.</span></a>
+      <a href="solved/bar/"><img src="solved/bar/card.png" width="1200" height="630" loading="lazy" alt=""><b>YOU RUN A BAR OR A LOUNGE</b><span>Background music kept in check, a house clock, a noise log.</span></a>
+      <a href="solved/karaoke/"><img src="solved/karaoke/card.png" width="1200" height="630" loading="lazy" alt=""><b>YOU RUN KARAOKE NIGHTS</b><span>Singers join from their phones. NOW SINGING on the TV.</span></a>
+      <a href="solved/festival/"><img src="solved/festival/card.png" width="1200" height="630" loading="lazy" alt=""><b>YOU RUN A FESTIVAL OR A MULTI-STAGE DAY</b><span>One box per stage: its clock, its curfew, its calls, the weather.</span></a>
+      <a href="solved/private-events/"><img src="solved/private-events/card.png" width="1200" height="630" loading="lazy" alt=""><b>YOU DJ WEDDINGS AND PRIVATE EVENTS</b><span>Run of show, MUST PLAY, DO NOT PLAY, announcements.</span></a>
+      <a href="solved/radio/"><img src="solved/radio/card.png" width="1200" height="630" loading="lazy" alt=""><b>YOU RUN A RADIO STATION OR A STREAM</b><span>ON AIR, each show recorded, a play log, now playing on stream.</span></a>
+      <a href="solved/dj-school/"><img src="solved/dj-school/card.png" width="1200" height="630" loading="lazy" alt=""><b>YOU TEACH DJING</b><span>Students see the mix, record it and get an honest report.</span></a>
+      <a href="solved/fitness/"><img src="solved/fitness/card.png" width="1200" height="630" loading="lazy" alt=""><b>YOU TEACH A FITNESS CLASS</b><span>A BPM zone and an interval timer on one screen.</span></a>
+      <a href="solved/open-mic/"><img src="solved/open-mic/card.png" width="1200" height="630" loading="lazy" alt=""><b>YOU HOST AN OPEN MIC</b><span>Acts sign up from phones; a timer per act on the TV.</span></a>
+      <a href="solved/listening-party/"><img src="solved/listening-party/card.png" width="1200" height="630" loading="lazy" alt=""><b>YOU HOST LISTENING PARTIES</b><span>Album playbacks and record stores: each track on the TV.</span></a>
+      <a href="solved/lights-visuals/"><img src="solved/lights-visuals/card.png" width="1200" height="630" loading="lazy" alt=""><b>YOU RUN LIGHTS OR VISUALS</b><span>The tempo, the bar, the drop and the DJ change, sent to your rig.</span></a>
+      <a href="solved/laptop-dj/"><img src="solved/laptop-dj/card.png" width="1200" height="630" loading="lazy" alt=""><b>YOU PLAY FROM A LAPTOP, OR ON TOUR</b><span>BPM and drops by ear, your set recorded, your tracklist kept.</span></a>
+      <a href="solved/crew/"><img src="solved/crew/card.png" width="1200" height="630" loading="lazy" alt=""><b>YOU LEAD THE CREW OR SECURITY</b><span>One countdown on every screen, SHOW STOP, the door count.</span></a>
+<a href="solved/no-box/"><img src="solved/no-box/card.png" width="1200" height="630" loading="lazy" alt=""><b>NO BOX, JUST A MAC</b><span>GHOST LINK for Mac: no box tonight, practice, replay. Free.</span></a>
+    </div>
+    <div class="buttons"><a class="btn solid" href="solved/">EVERY KIND OF PLACE</a> <a class="btn" href="solved/one-night/">ONE NIGHT, START TO FINISH</a></div>
+  </div>
+</section>
 
 <section id="how" class="stage" aria-labelledby="how-h">
   <div class="wrap">
