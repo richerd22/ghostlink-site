@@ -23,7 +23,7 @@
   function two(n) { return (n < 10 ? '0' : '') + n; }
   function hm(ms) { var d = new Date(ms); return two(d.getHours()) + ':' + two(d.getMinutes()); }
   var page = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '');
-  var HOSTED = ["crowd.html", "dash.html", "dj.html", "endnight.html", "night.html", "overlay.html", "setinsights.html", "sing.html", "stage.html", "stream.html", "studio.html", "wrapped.html"]; // filled in by bin/livedemo.py from its PAGES: the box pages this demo has
+  var HOSTED = ["boxes.html", "crowd.html", "dash.html", "dj.html", "endnight.html", "gig.html", "night.html", "overlay.html", "setinsights.html", "sing.html", "stage.html", "stream.html", "studio.html", "wrapped.html"]; // filled in by bin/livedemo.py from its PAGES: the box pages this demo has
   var CALM = /[?&]calm=1\b/.test(location.search);
   if (CALM) {
     document.documentElement.setAttribute('data-gl-calm', '');
@@ -83,6 +83,7 @@
       clockOk: true, blackbox: true, blackboxGap: null, clockBattery: null, nearby: [], ghostDeck: false, ghostDeckSendAs: 0,
       autoStop: { armed: false, at: OFF, label: hm(OFF), firedAt: null, hardstopMayStop: false, hardstopCanStopNow: false },
       deckSetup: [], safety: safety(),
+      player: page === 'dash' ? plView() : null,
       update: { onBox: false, current: null, previous: null, available: null, upToDate: null, checkedAt: null, busy: null, error: null,
         whenMusicStops: false, pending: null, last: null, page: 'ghostlink.cold.fyi/updates', off: 'This is the demo. Updates happen on the box itself.' },
       venueOk: true,
@@ -315,6 +316,105 @@
     var k = Math.floor((Date.now() - t0) / 45000), one = function (i) { var x = SINGERS[(k + i) % SINGERS.length]; return { singer: x[0], song: x[1], artist: x[2] }; };
     return { on: true, mode: 'KARAOKE', paused: false, now: one(0), next: [one(1), one(2), one(3), one(4)], waiting: 6 };
   }
+  // ---------- THE PLAYER (#246; #251 TRY IT: live/?as=player) ----------
+  // The box's own music on made-up tracks: PLAY, PAUSE, NEXT, BACK, STOP, VOLUME, GO and the CART WALL work in this
+  // tab only (nothing leaves it); adding music, playlists and settings say "nothing is sent". ?player=1 starts it
+  // playing (the house playlist before the DJ); without it THE PLAYER sits off, as on a new box.
+  var PL_ON = /[?&]player=1\b/.test(location.search);
+  function plTrack(id, title, artist, secs, bpm, lrc) { return { id: id, src: 'box', file: id + '.mp3', title: title, name: title, artist: artist, album: null, secs: secs, bytes: secs * 40000, lufs: -14, bpm: bpm, fail: false, lrc: !!lrc, ready: true, art: false, addedAt: ago(600) }; }
+  var PL_LIB = [plTrack('p1', 'Harbour Lights', 'Tessa Quill', 214, 118), plTrack('p2', 'Saltwater Radio', 'June Ashby', 247, 112),
+    plTrack('p3', 'Kettle Hum', 'Ivo Brandt', 198, 104), plTrack('p4', 'Tin Roof', 'Mae Ostrow', 231, 120, true),
+    plTrack('p5', 'Paper Lanterns', 'Rhea Calloway', 262, 100), plTrack('p6', 'Night Ferry', 'Odile Grant', 225, 108, true),
+    plTrack('w1', 'WALK IN', 'GHOST LINK', 95, null), plTrack('c1', 'DOORS ARE OPEN', 'GHOST LINK', 6, null), plTrack('c2', 'LAST ORDERS', 'GHOST LINK', 5, null)];
+  var PL = { on: PL_ON, playing: PL_ON, paused: false, at: 0, pos: 61000, since: Date.now(), volume: 70, from: 'queue', cueAt: 0, cart: null, cartUntil: 0,
+    queue: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'],
+    cues: [{ track: 'w1', label: 'WALK IN', fadeIn: 2, fadeOut: 3 }, { track: 'p5', label: 'FIRST DANCE', fadeIn: 0, fadeOut: 5 }, { track: 'p2', label: 'CAKE', fadeIn: 1, fadeOut: 3 }],
+    carts: [{ slot: 1, track: 'c1', label: 'DOORS ARE OPEN' }, { slot: 2, track: 'c2', label: 'LAST ORDERS' }] };
+  function plById(id) { for (var i = 0; i < PL_LIB.length; i++) if (PL_LIB[i].id === id) return PL_LIB[i]; return null; }
+  function plCur() { return PL.from === 'cue' ? plById(PL.cueTrack) : plById(PL.queue[PL.at]); }
+  function plPos(now) { return PL.pos + (PL.playing ? now - PL.since : 0); }
+  function plMove(i, keep) { PL.at = (i + PL.queue.length) % PL.queue.length; PL.pos = 0; PL.since = Date.now(); PL.from = 'queue'; if (!keep) { PL.playing = true; PL.paused = false; } }
+  function plTick(now) { // the next track when one ends (the box crossfades; here it simply moves on)
+    var t = plCur();
+    if (PL.playing && t && plPos(now) >= t.secs * 1000) { if (PL.from === 'cue') { PL.playing = false; PL.pos = 0; PL.from = 'queue'; } else plMove(PL.at + 1); }
+    if (PL.cart && now > PL.cartUntil) PL.cart = null;
+  }
+  function plView() {
+    var now = Date.now(); plTick(now);
+    if (!PL.on && !PL.playing) return null;
+    var t = (PL.playing || PL.paused) ? plCur() : null;
+    return { on: PL.on, playing: PL.playing, paused: PL.paused, title: t ? t.title : null, artist: t ? t.artist : null, id: t ? t.id : null,
+      posMs: t ? Math.round(plPos(now)) : 0, secs: t ? t.secs : 0, from: t ? PL.from : null, by: null, cart: PL.cart, cue: PL.cueAt, cues: PL.cues.length,
+      ducked: !!PL.cart, volume: PL.volume, at: PL.at, queue: PL.queue.length, card: 'USB AUDIO (DJM-V10)', net: false, error: null };
+  }
+  function player() {
+    return { now: plView(), config: { on: PL.on, crew: true, xfade: 4, loud: true, repeat: 'all', shuffle: false, output: 'auto', onAnnounce: 'duck', onDeck: 'fade', deadAir: false, deadSecs: 20, deadFrom: 'decks', deadList: '', stopAtOff: true, maxVol: 100, budgetGb: 8, karaokeAuto: false, lyricsTv: true },
+      volume: PL.volume, card: 'USB AUDIO (DJM-V10)', cards: [], decoder: 'ffmpeg', noFfmpeg: null, noCard: null, library: PL_LIB, used: 61e6, budget: 8e9, room: 7.9e9,
+      playlists: [{ id: 'house', name: 'HOUSE BEFORE DOORS', ids: PL.queue.slice() }, { id: 'late', name: 'AFTER THE LAST DJ', ids: ['p6', 'p2', 'p4'] }],
+      queue: PL.queue.slice(), at: PL.at, cues: PL.cues, cueAt: PL.cueAt, carts: PL.carts, sing: {}, deadAir: { armed: false, silentFor: 0, byNet: false, ducked: false } };
+  }
+  function playerPost(path, body) {
+    var b = {}, now = Date.now();
+    try { b = JSON.parse(body || '{}'); } catch (e) {}
+    plTick(now);
+    if (path === 'player/play') { if (typeof b.i === 'number') plMove(b.i); else if (PL.paused) { PL.paused = false; PL.playing = true; PL.since = now; } else if (!PL.playing) plMove(PL.at); PL.on = true; }
+    else if (path === 'player/pause') { if (PL.playing) { PL.pos = plPos(now); PL.playing = false; PL.paused = true; } }
+    else if (path === 'player/next') plMove(PL.at + 1);
+    else if (path === 'player/prev') plMove(plPos(now) > 5000 ? PL.at : PL.at - 1);
+    else if (path === 'player/stop') { PL.playing = false; PL.paused = false; PL.pos = 0; PL.cart = null; }
+    else if (path === 'player/volume') PL.volume = Math.max(0, Math.min(100, +b.v || 0));
+    else if (path === 'player/go' || path === 'player/cues/reset') {
+      if (path === 'player/cues/reset') PL.cueAt = 0;
+      else { var n = typeof b.n === 'number' ? b.n - 1 : PL.cueAt, c = PL.cues[n]; if (c) { PL.from = 'cue'; PL.cueTrack = c.track; PL.pos = 0; PL.since = now; PL.playing = true; PL.paused = false; PL.cueAt = n + 1; } }
+    } else if (path === 'player/cart') { var k = PL.carts.filter(function (x) { return x.slot === +b.slot; })[0]; if (k) { PL.cart = k.label; PL.cartUntil = now + plById(k.track).secs * 1000; } }
+    else { toast(); return json(403, { error: SENT, demo: true }); }
+    return json(200, { ok: true });
+  }
+  API.player = player;
+  // EVENTS OUT (STATUS → MORE): none set up, as on a new box (an empty answer threw on STATUS).
+  API['events-out'] = { hooks: [], max: 8, obs: { on: false }, recent: [], defaults: [] };
+  // ANY SCREEN (#246 SEND TO A SCREEN; #251 TRY IT: live/?as=screens): the box's addresses, so the link reads like a box's.
+  API.addresses = { addresses: [{ url: 'http://192.168.1.50/' }, { url: 'http://ghostlink.local/' }] };
+  if (/[?&]screens=1\b/.test(location.search)) window.addEventListener('load', function () {
+    setTimeout(function () { var d = document.querySelector('#sendScreen details'); if (d && !d.open) { d.open = true; } }, 600);
+  });
+
+  // ---------- #250 ALL MY BOXES (boxes.html) and MOBILE DJ (gig.html), on made-up stages, gear and rooms ----------
+  // ALL MY BOXES: four made-up stages; each "box" answers its own card by its address (the page reads them one by one,
+  // as it does on a real network). THE LOFT never answers (CAN'T REACH), so the page shows that state too.
+  var BOXES = [{ name: 'TENT', address: 'ghostlink-2.local' }, { name: 'COURTYARD', address: 'ghostlink-3.local' }, { name: 'THE LOFT', address: 'ghostlink-4.local' }];
+  function boxCard(host) {
+    var now = Date.now(), el = (now - t0) / MIN;
+    var base = { v: 1, unit: null, mode: 'CLUB NIGHT', state: 'SET', over: false, overMin: null, startsAt: null, music: true, warnings: [], more: 0, stop: false, hold: false, healthy: true, version: 'demo', at: now };
+    function left(m) { return Math.max(0, Math.round(m - el)); }
+    if (!host) return Object.assign(base, { name: 'MAIN STAGE', unit: 'UNIT 01', on: onNow(now) ? onNow(now).dj : null, minsLeft: left(9), next: { dj: 'TICK JR', at: hm(t0 + 9 * MIN) } });
+    if (host === 'ghostlink-2.local') return Object.assign(base, { name: 'TENT', unit: 'UNIT 02', on: 'MARA', minsLeft: left(34), next: { dj: 'JUNO', at: hm(t0 + 34 * MIN) } });
+    if (host === 'ghostlink-3.local') return Object.assign(base, { name: 'COURTYARD', unit: 'UNIT 03', on: 'RHEA', minsLeft: left(4), next: { dj: 'PELL', at: hm(t0 + 4 * MIN) },
+      warnings: ['LOOSE DJ CABLE'], healthy: false });
+    return null;
+  }
+  var GIG = { on: true, gear: ['LAPTOP + CHARGER', 'CONTROLLER', 'USB STICKS', 'HEADPHONES', 'POWER STRIP', 'CABLE BAG', 'MIC', 'SPEAKERS + STANDS', 'GHOST LINK BOX'],
+    in: { 'LAPTOP + CHARGER': ago(70), 'CONTROLLER': ago(70), 'USB STICKS': ago(69), 'HEADPHONES': ago(69), 'POWER STRIP': ago(68), 'CABLE BAG': ago(68), 'GHOST LINK BOX': ago(67) }, out: {},
+    card: { rules: 'Music off by 23:00. No smoke machine.', power: 'Two sockets behind the bar; the long lead reaches.', wifi: 'The guest one works; ask the bar for the code.', notes: 'Load in by the side door. Two steps up.',
+      last: [{ night: 'last month', text: 'Bring the long lead: the near socket is shared with the ice machine.', at: ago(43200) }] }, lastLeft: [] };
+  function gigView() {
+    var left = Object.keys(GIG.in).filter(function (k) { return !(k in GIG.out); });
+    return { on: true, night: today, gear: GIG.gear.map(function (g) { return { name: g, in: GIG.in[g] || null, out: GIG.out[g] || null }; }),
+      ticked: { in: Object.keys(GIG.in).length, out: Object.keys(GIG.out).length, of: GIG.gear.length }, left: left, loadOut: Object.keys(GIG.out).length > 0,
+      lastLeft: GIG.lastLeft, lastNight: null, venue: { id: 'the-made-up-hall', name: 'THE MADE-UP HALL' }, card: GIG.card, back: true, cards: 6,
+      venueCard: { address: '', rooms: 'MAIN ROOM', gear: 'Two speakers on the wall, a mic', contacts: 'The bar manager', notes: '', wifi: ['HALL-GUEST'] } };
+  }
+  function gigPost(path, body) {
+    var b = {};
+    try { b = JSON.parse(body || '{}'); } catch (e) {}
+    if (path === 'mobile/tick') { var m = b.phase === 'out' ? GIG.out : GIG.in; if (b.on) m[b.name] = Date.now(); else delete m[b.name]; }
+    else if (path === 'mobile/reset') { GIG.in = {}; GIG.out = {}; }
+    else if (path === 'mobile/note') GIG.card.last.unshift({ night: today, text: String(b.text || '').slice(0, 280), at: Date.now() });
+    else { toast(); return json(403, { error: SENT, demo: true }); } // the owner's lists: nothing is sent
+    return json(200, gigView());
+  }
+  if (page === 'boxes') API.boxes = { on: true, here: { name: 'MAIN STAGE' }, boxes: BOXES.map(function (b) { return { name: b.name, address: b.address, from: 'list' }; }), max: 24 };
+  if (page === 'gig') API.mobile = gigView;
   // Only on their own screens: the dashboard with STUDIO on would hand the tablet to the studio screen (#231).
   if (page === 'studio') API.studio = studio;
   if (page === 'sing') { API['requests/line/tv'] = lineTv; API['requests/tv'] = { url: 'http://ghostlink.local/sing' }; }
@@ -349,6 +449,12 @@
     if (!m) return /^https?:/.test(url) || !realFetch ? json(404, { error: SENT }) : realFetch(input, init);
     var method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
     if (method === 'POST' && /^studio\/(start|stop|done|name|ready)$/.test(m[1])) return studioPost(m[1], init && init.body); // STUDIO: this tab only
+    if (method === 'POST' && /^player\/(play|pause|next|prev|stop|volume|go|cues\/reset|cart)$/.test(m[1])) return playerPost(m[1], init && init.body); // THE PLAYER: this tab only
+    if (method === 'POST' && page === 'gig' && /^mobile\//.test(m[1])) return gigPost(m[1], init && init.body); // MOBILE DJ: this tab only
+    if (page === 'boxes' && m[1] === 'boxcard') { // ALL MY BOXES: each made-up box answers by its own address
+      var host = (/^https?:\/\/([^/]+)/.exec(url) || [0, ''])[1], card = boxCard(host);
+      return card ? json(200, card) : Promise.reject(new TypeError('no answer'));
+    }
     if (method !== 'GET') { toast(); return json(403, { error: SENT, demo: true }); } // never 401: that opens the lock
     var nd = nightsAnswer(m[1], m[2] || '');
     if (nd) return nd;

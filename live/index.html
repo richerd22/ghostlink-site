@@ -90,6 +90,11 @@ iframe { flex: 1 1 auto; width: 100%; min-height: 0; border: 0; display: block; 
     studio: { src: 'studio.html', say: 'The studio screen: type a name, START, STOP, take your set. Try it.' },
     karaoke: { src: 'sing.html', chip: 'tv', say: 'Karaoke on the TV: who’s singing, who’s up next. Singers join from their phones.' },
     stream: { src: 'stream.html', say: 'Now playing on your stream: build the overlay, copy it into OBS.' },
+    // #251: THE PLAYER (the box plays your own music) and SEND TO A SCREEN (any screen on any display), for their TRY IT.
+    player: { src: 'dash.html?demo=1&notour&calm=1&decks=2&player=1', tab: '#status/player', chip: 'dj', say: 'THE PLAYER: the box plays your own music too. Tap PLAY, NEXT, GO. Anyone can STOP it.' },
+    screens: { src: 'dash.html?demo=1&notour&calm=1&decks=2&screens=1', tab: '#status/screens', chip: 'tv', say: 'SEND TO A SCREEN: pick a screen and a display, get the link and three steps.' },
+    boxes: { src: 'boxes.html', chip: 'crew', say: 'ALL MY BOXES: every stage on one page. Who’s on, time left, any warning.' },
+    gig: { src: 'gig.html', say: 'MOBILE DJ: tick the gear in and out, and the room card from last time. Try it.' },
     all: { src: 'dash.html?demo=1&notour', tab: '', say: 'The whole dashboard: every tab, every card. Tap around.' }
   };
   var cur = null, loaded = '';

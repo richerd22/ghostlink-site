@@ -688,6 +688,7 @@ body.fit-decks main { padding-bottom: 6px; }
 #decks.fit .stack .srow b { font-size: 16px; align-self: center; }
 .stack .srow b.box9, #decks.fit .stack .srow b.box9 { font-size: 11px; letter-spacing: 0; align-self: center; } /* #246 THE PLAYER's BOX row */
 #decks.fit .stack .srow.tall b { font-size: 22px; }
+#decks.fit .stack .srow.tall b.box9 { font-size: 11px; } /* #251: the BOX label fits on a tall row too (it was cut to BO) */
 #decks.fit .stack .srow .st { display: flex; align-items: center; gap: 0; font-size: 11px; line-height: 15px; min-height: 15px; overflow: hidden; }
 #decks.fit .stack .srow.tall .st { flex-wrap: wrap; }
 #decks.fit .stack .srow .sb, #decks.fit .stack .srow .sf, #decks.fit .stack .srow .sn { flex: none; white-space: nowrap; }
@@ -1118,3 +1119,8 @@ button.mini::after, .go-btn::after, .deckbar button::after, .here-gear::after, #
   .roles button { min-height: 34px; padding: 4px 10px; font-size: 12px; }
   .here-bar .want-btn, .here-bar .arcade-door { min-height: 40px; padding: 4px 12px; }
 }
+/* #250 MOBILE DJ on NOW (road.js): BACK AT this room / STILL TO PACK, one line, a link to gig.html */
+a.road-now { display: block; text-align: left; margin: 8px 0 4px; padding: 6px 10px; border-left: 3px solid var(--line); font-size: 13px; letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 0; }
+a.road-now.warn { border-left-color: var(--bad); color: var(--bad); }
+a.road-now[hidden] { display: none !important; }
+body.fit-decks a.road-now { font-size: 12px; padding: 2px 8px; margin: 6px 0 2px; }

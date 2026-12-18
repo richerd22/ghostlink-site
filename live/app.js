@@ -2767,7 +2767,8 @@ function fitRoles() {
     else if (!loadSeen[p].loud) rest.push(d); // a track that's been out loud is on its way out, not next
     if (d.master && d.playing ? !(lead && lead.master) : !lead && audible(d)) lead = d;
   }
-  for (const d of loud) r[d.player] = loud.length > 1 ? 'mix' : 'loud';
+  const djLoud = loud.filter(d => +d.player !== 9).length; // #251: the BOX player is never half of a MIXING
+  for (const d of loud) r[d.player] = djLoud > 1 && +d.player !== 9 ? 'mix' : 'loud';
   if (!loud.length && lead) r[lead.player] = 'lead';
   if (loud.length && rest.length) {
     const newest = list => list.reduce((a, b) => loadSeen[b.player].at > loadSeen[a.player].at ? b : a);
@@ -3147,6 +3148,8 @@ const GOTO = [
   ['WI-FI MODE · hotspot', 'status/wifi', 'wifi hotspot network internet auto'],
   ['STAND BY · Wi-Fi quiet: stay off their Wi-Fi, all Wi-Fi off', 'status/wifi', 'wifi quiet stand by standby off venue network trouble interference radio airplane manager'],
   ['ROOMS · more than one box', 'status/rooms', 'rooms boxes room'],
+  ['ALL MY BOXES · every box on one page', 'status/boxes', 'all my boxes stages festival school rooms overview'],
+  ['MOBILE DJ · gear list, room card', 'status/mobile', 'mobile dj gear list load in load out room card rules power'],
   ['HARD STOP HUB · every panel + the box in one list', 'status/hardstop-hub', 'hard stop panels panel booth spaceship control link tech hub battery firmware'], // Nov 29 ROLES.md: tech
   ['SHOW CONTROL · Link, MIDI clock', 'status/show-control', 'show control ableton link midi clock resolume grandma ma3 qlab lights visuals tempo'],
   ['LIGHTS LISTEN · read the lighting desk\'s colours', 'status/lights-listen', 'lights listen lighting desk console colour color art-net artnet sacn dmx learn rgb gel strobe blackout'], // #169

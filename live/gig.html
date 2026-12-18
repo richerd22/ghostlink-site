@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="../icon-32.png">
+<title>GHOST LINK MOBILE DJ</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="app.css">
+<style>
+/* #250 MOBILE DJ: the gear list (tick at LOAD-IN, tick again at LOAD-OUT: anything not ticked out is named) and the
+   room card for tonight's venue (its rules, power, Wi-Fi notes, notes from last time). Both optional: the night
+   itself never waits for a tick. Crew code or owner; the lists themselves are the owner's. */
+.gg { max-width: 680px; margin: 0 auto; padding: 10px; display: grid; gap: 10px; }
+.gg-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.gg-head h1 { margin: 0; font-size: 18px; letter-spacing: .08em; }
+.gg-head .v { margin-left: auto; font-weight: 600; letter-spacing: .06em; font-size: 13px; }
+.gg-head .v.ok { color: #34c759; } .gg-head .v.warn { color: var(--warn); } .gg-head .v.bad { color: var(--bad); }
+.gg .phase { display: flex; gap: 6px; }
+.gg .phase button { flex: 1; }
+.gg .phase button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.gg ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+.gg li button { width: 100%; text-align: left; display: flex; gap: 8px; align-items: center; padding: 8px 10px; min-height: 40px; }
+.gg li button .bx { width: 1.2em; text-align: center; font-size: 17px; }
+.gg li button .bx::before { content: attr(data-mark); }
+.gg li button .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.gg li button[aria-pressed="true"] { border-color: #34c759; }
+.gg li button[aria-pressed="true"] .bx { color: #34c759; }
+.gg li button.miss { border-color: var(--warn); }
+.gg li button.miss .bx { color: var(--warn); }
+.gg .left { border: 1px solid var(--bad); color: var(--bad); padding: 8px 10px; font-weight: 600; letter-spacing: .04em; overflow-wrap: anywhere; }
+.gg .left.ok { border-color: #34c759; color: #34c759; }
+.gg .lastleft { border: 1px solid var(--warn); padding: 8px 10px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.gg .room { border: 1px solid var(--line); padding: 8px 10px; display: grid; gap: 4px; }
+.gg .room h2 { margin: 0; font-size: 15px; letter-spacing: .08em; }
+.gg .room dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 3px 10px; font-size: 14px; }
+.gg .room dt { color: var(--grey); letter-spacing: .06em; font-size: 12px; padding-top: 2px; }
+.gg .room dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.gg .row { display: flex; gap: 6px; }
+.gg .row input { flex: 1; min-width: 0; }
+.gg textarea { width: 100%; box-sizing: border-box; }
+.gg .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.gg form { display: grid; gap: 6px; }
+@media print { .gg .buttons, .gg .phase, .gg form, .gg .row { display: none !important; } }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="gg">
+  <div class="gg-head"><h1>MOBILE DJ</h1><span class="v" id="ggV" role="status">LOOKING...</span></div>
+  <div class="note" id="ggOff" hidden>MOBILE DJ is off. The owner turns it on in ALL SETTINGS, or with the MOBILE DJ mode.</div>
+  <div class="lastleft" id="ggLast" hidden><span id="ggLastT"></span><button type="button" id="ggLastOk" class="mini">GOT IT</button></div>
+
+  <section class="room" id="ggRoom" aria-label="Room card">
+    <h2 id="ggRoomH">THE ROOM</h2>
+    <dl id="ggRoomDl"></dl>
+    <div class="note" id="ggRoomNone" hidden></div>
+    <div class="row"><input id="ggNote" maxlength="280" placeholder="Note for next time (e.g. power is behind the bar)" aria-label="Note for next time"><button type="button" id="ggNoteSave">SAVE</button></div>
+    <div class="buttons"><button type="button" id="ggCardEdit" class="mini">EDIT THE ROOM CARD</button></div>
+    <form id="ggCardForm" hidden>
+      <textarea id="ggRules" rows="2" maxlength="600" placeholder="House rules (volume, finish time, no smoke machine...)" aria-label="House rules"></textarea>
+      <textarea id="ggPower" rows="2" maxlength="600" placeholder="Power (where the sockets are, how far, shared with the bar...)" aria-label="Power"></textarea>
+      <textarea id="ggWifi" rows="2" maxlength="600" placeholder="Wi-Fi notes (which one works, who to ask; passwords go on the venue)" aria-label="Wi-Fi notes"></textarea>
+      <textarea id="ggNotes" rows="2" maxlength="600" placeholder="Anything else (load-in door, parking, the stairs)" aria-label="Notes"></textarea>
+      <div class="buttons"><button type="submit">SAVE THE ROOM CARD</button><button type="button" id="ggCardCancel">CANCEL</button></div>
+    </form>
+  </section>
+
+  <div class="phase" role="group" aria-label="Load-in or load-out">
+    <button type="button" data-ph="in" aria-pressed="true">LOAD-IN</button>
+    <button type="button" data-ph="out" aria-pressed="false">LOAD-OUT</button>
+  </div>
+  <div class="left" id="ggLeft" role="status" hidden></div>
+  <ul id="ggList" aria-label="Gear list"></ul>
+  <div class="buttons">
+    <button type="button" id="ggEdit" class="mini">EDIT THE GEAR LIST</button>
+    <button type="button" id="ggNew" class="mini">NEW GIG</button>
+    <button type="button" id="ggPrint" class="mini">PRINT</button>
+  </div>
+  <form id="ggGearForm" hidden>
+    <textarea id="ggGear" rows="8" aria-label="Gear list, one thing a line"></textarea>
+    <div class="buttons"><button type="submit">SAVE THE LIST</button><button type="button" id="ggGearCancel">CANCEL</button></div>
+  </form>
+  <div class="note" id="ggNoteLine" role="status"></div>
+  <div class="note">Optional: the night never waits for a tick. Ticks start again by themselves the next day.</div>
+  <div class="buttons"><a class="btn" href="/?full=1#status/mobile">BACK TO THE DASHBOARD</a></div>
+</main>
+<script src="shim.js"></script>
+<script src="gig.js"></script>
+</body>
+</html>

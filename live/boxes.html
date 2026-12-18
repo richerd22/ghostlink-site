@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="../icon-32.png">
+<title>GHOST LINK ALL MY BOXES</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="app.css">
+<style>
+/* #250 ALL MY BOXES: every box the owner has, one card each, read from each box's own open card (/api/boxcard) by this
+   phone. Read-only: a tap opens that box's own dashboard. Fits the small window beside Resolume (480 x 300), a
+   laptop and a 390 px phone; a festival's 12 stages scroll. */
+.bx { max-width: 1100px; margin: 0 auto; padding: 10px; display: grid; gap: 8px; }
+.bx-head { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.bx-head h1 { margin: 0; font-size: 18px; letter-spacing: .08em; }
+.bx-head .sum { margin-left: auto; font-weight: 600; letter-spacing: .06em; font-size: 13px; }
+.bx-head .sum.ok { color: #34c759; } .bx-head .sum.warn { color: var(--warn); } .bx-head .sum.bad { color: var(--bad); }
+.bx-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.bx-card { display: grid; gap: 3px; border: 1px solid var(--line); border-left: 4px solid var(--dim); padding: 7px 9px; color: inherit; text-decoration: none; min-width: 0; }
+.bx-card.ok { border-left-color: #34c759; } .bx-card.warn { border-left-color: var(--warn); } .bx-card.bad, .bx-card.stop { border-left-color: var(--bad); }
+.bx-card.off { opacity: .6; }
+.bx-card .top { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+.bx-card .nm { font-weight: 600; letter-spacing: .08em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.bx-card .st { margin-left: auto; font-size: 12px; letter-spacing: .08em; white-space: nowrap; }
+.bx-card.ok .st { color: #34c759; } .bx-card.warn .st { color: var(--warn); } .bx-card.bad .st, .bx-card.stop .st { color: var(--bad); }
+.bx-card .on { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bx-card .left { font-size: 13px; color: var(--grey); overflow-wrap: anywhere; }
+.bx-card .left.amber { color: var(--warn); } .bx-card .left.red { color: var(--bad); }
+.bx-card .w { font-size: 12px; color: var(--warn); overflow-wrap: anywhere; }
+.bx-card.bad .w, .bx-card.stop .w { color: var(--bad); }
+.bx-card .sm { font-size: 11px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bx .note { font-size: 13px; }
+.bx .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-height: 340px) { .bx { padding: 6px; gap: 6px; } .bx-grid { gap: 6px; } .bx-card { padding: 5px 8px; } }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="bx">
+  <div class="bx-head"><h1>ALL MY BOXES</h1><span class="sum" id="bxSum" role="status">LOOKING...</span></div>
+  <div class="note" id="bxOff" hidden>ALL MY BOXES is off. The owner turns it on in ALL SETTINGS, or with the ALL MY BOXES mode.</div>
+  <div class="bx-grid" id="bxGrid"></div>
+  <div class="note" id="bxEmpty" hidden>Only this box so far. Add your other boxes on the dashboard: STATUS → ALL MY BOXES (a name and an address each).</div>
+  <div class="note">Read-only: each card is that box's own reading. Tap one to open it. Every box must be on the same Wi-Fi as this phone.</div>
+  <div class="buttons"><a class="btn" href="/?full=1#status/boxes">BACK TO THE DASHBOARD</a></div>
+</main>
+<script src="shim.js"></script>
+<script src="boxes.js"></script>
+</body>
+</html>

@@ -12,10 +12,25 @@ const PlayerCard = (() => {
     const name = [v.artist, v.title].filter(Boolean).join(' - ') || 'MUSIC';
     const pos = (v.posMs || 0) + (v.playing ? (elapsedMs || 0) : 0);
     const left = v.secs ? ' · ' + mmss(v.secs - pos / 1000) + ' LEFT' : '';
-    const why = v.net ? ' · DEAD AIR SAFETY NET' : v.from === 'cue' ? ' · CUE ' + v.cue : v.from === 'sing' ? ' · KARAOKE' : '';
+    const why = v.net ? ' · DEAD AIR SAFETY NET' : v.from === 'cue' ? ' · CUE ' + v.cue : v.from === 'sing' ? ' · KARAOKE' : v.from === 'one' && v.what ? ' · ' + v.what : '';
+    const trim = v.trim ? ' · CEILING ' + v.trim + ' dB' : '';
     const cart = v.cart ? ' · CART: ' + v.cart : '';
     if (!v.playing && !v.paused) return 'BOX ▶ CART: ' + v.cart;
-    return 'BOX ' + (v.paused ? '❚❚ ' : '▶ ') + name + left + why + cart + (v.ducked ? ' · DUCKED' : '');
+    return 'BOX ' + (v.paused ? '❚❚ ' : '▶ ') + name + left + why + cart + trim + (v.ducked ? ' · DUCKED' : '');
+  }
+
+  /** #248 CREW REMOTE: the bar shows (with PLAY / PAUSE / NEXT) while the player is on and the remote is on. Pure. */
+  function remoteBar(v, unlocked) {
+    if (!v || !v.on || !v.remote || !unlocked) return null;
+    return { words: v.playing || v.paused ? null : 'BOX · READY', play: !v.playing, pause: !!v.playing, next: true };
+  }
+
+  /** #248 a run-of-show line's sound, in words: "CART 3" / the track's line / "". Pure. */
+  function soundWords(sound, byId) {
+    if (!sound) return '';
+    if (/^c:\d+$/.test(sound)) return 'CART ' + sound.slice(2);
+    const t = byId(sound.slice(2));
+    return t ? trackLine(t) : '(gone)';
   }
 
   /** A track's line in the library: "Artist - Title · 3:41 · 124 BPM". Pure. */
@@ -41,7 +56,32 @@ const PlayerCard = (() => {
     return { music, lrc, base };
   }
 
-  if (typeof document === 'undefined') return { barText, trackLine, splitPicked, mmss };
+  /** #248 the switches on the card (their own section: what plays by itself is turned on here, ALL SETTINGS refuses).
+   *  [key, family, name, options, plays on the PA, top]: top = THE PLAYER's own setting (DEAD AIR, KARAOKE), else a crossover. */
+  const CROSS = [
+    ['deadAir', null, 'DEAD AIR SAFETY NET', null, true, true],
+    ['karaokeAuto', null, "KARAOKE: START THE SINGER'S TRACK", null, true, true],
+    ['line', 'bar', "BAR: GUESTS' SONGS INTO THE PLAYER", [['off', 'OFF'], ['ask', 'I TAP ADD'], ['auto', 'BY ITSELF']], true],
+    ['ceiling', 'bar', 'BAR: THE CEILING TURNS THE PLAYER DOWN', null, false],
+    ['event', 'event', 'PRIVATE EVENT: A SOUND ON THE RUN OF SHOW', [['off', 'OFF'], ['tap', 'WHEN I TAP ▶'], ['time', 'AT ITS TIME']], true],
+    ['walkOn', 'openmic', 'OPEN MIC: WALK-ON MUSIC', 'cart', true],
+    ['playOff', 'openmic', 'OPEN MIC: A SOFT PLAY-OFF AT RED', 'cart', true],
+    ['listen', 'studio', 'STUDIO: LISTEN BACK', null, false],
+    ['radioId', 'radio', 'RADIO: STATION ID ON THE HOUR', 'cart', true],
+    ['radioOver', 'radio', 'RADIO: STATION ID OVER THE MUSIC', null, false],
+    ['comingUp', null, 'COMING UP ON A TV', null, false],
+    ['crew', null, 'PLAYER: CREW REMOTE', null, false],
+  ];
+  /** The switch rows: x = the card's cross, cfg = THE PLAYER's config. A hidden mode's rows are left out. Pure. */
+  function switchList(x, cfg) {
+    const c = (x && x.config) || {}, p = cfg || {}, hid = (x && x.hidden) || [];
+    return CROSS.filter(r => !(r[1] && hid.includes(r[1]))).map(([key, fam, name, opts, pa, top]) => ({
+      key, name, opts, pa: !!pa, top: !!top, value: String((top ? p : c)[key]),
+      options: opts === 'cart' ? [['0', 'OFF']].concat(Array.from({ length: 12 }, (_, i) => [String(i + 1), 'CART ' + (i + 1)])) : opts || [['false', 'OFF'], ['true', 'ON']],
+    }));
+  }
+
+  if (typeof document === 'undefined') return { barText, trackLine, splitPicked, mmss, remoteBar, soundWords, switchList };
 
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -73,7 +113,11 @@ const PlayerCard = (() => {
   const bar = el('div', 'alert pl-bar local-only');
   bar.id = 'plBar'; bar.hidden = true;
   const barWords = el('span');
-  bar.append(barWords, btn('■ STOP', () => tap('/api/player/stop')));
+  // #248 CREW REMOTE: ▶ / ❚❚ and ▶▶ beside STOP for crew codes (when the owner turned it on)
+  const bPlay = btn('▶', () => tap('/api/player/play')), bPause = btn('❚❚', () => tap('/api/player/pause')), bNext = btn('▶▶', () => tap('/api/player/next'));
+  [bPlay, bPause, bNext].forEach(b => { b.hidden = true; });
+  bPlay.setAttribute('aria-label', 'Play'); bPause.setAttribute('aria-label', 'Pause'); bNext.setAttribute('aria-label', 'Next');
+  bar.append(barWords, bPlay, bPause, bNext, btn('■ STOP', () => tap('/api/player/stop')));
   (($('annBar') || $('curfewBar') || $('link'))).insertAdjacentElement('afterend', bar);
   let seenAt = Date.now(), seenKey = '';
   function barTick() {
@@ -81,8 +125,10 @@ const PlayerCard = (() => {
     const k = v ? v.id + '|' + v.posMs + '|' + v.playing : '';
     if (k !== seenKey) { seenKey = k; seenAt = Date.now(); }
     const t = barText(v, Date.now() - seenAt);
-    bar.hidden = !t;
-    if (t) barWords.textContent = t;
+    const rb = remoteBar(v, typeof unlocked !== 'undefined' && unlocked);
+    bar.hidden = !t && !rb;
+    if (t || rb) barWords.textContent = t || rb.words;
+    bPlay.hidden = !rb || !rb.play; bPause.hidden = !rb || !rb.pause; bNext.hidden = !rb;
   }
   setInterval(() => { try { barTick(); } catch (e) { /* never stops the page */ } }, 500);
 
@@ -90,7 +136,7 @@ const PlayerCard = (() => {
     let r;
     try { r = await post(path, body || {}); } catch (e) { return null; }
     const j = await r.clone().json().catch(() => ({}));
-    if (j.ask === 'DECK_ON_AIR' && path === '/api/player/play') { // the DJ wins unless someone here says so
+    if (j.ask === 'DECK_ON_AIR') { // the DJ wins unless someone here says so (PLAY, a run-of-show sound, LISTEN BACK)
       say(j.error, true);
       msg.append(' ', btn('PLAY ANYWAY', () => tap(path, Object.assign({}, body || {}, { over: true }))));
       return r;
@@ -103,7 +149,7 @@ const PlayerCard = (() => {
 
   // ---- the card ----
   const box = $('playerBox');
-  if (!box) return { barText, trackLine, splitPicked, mmss };
+  if (!box) return { barText, trackLine, splitPicked, mmss, remoteBar, soundWords, switchList };
   box.classList.add('pl-card');
   let data = null, filter = '', openParts = {};
   const msg = el('div', 'note');
@@ -291,6 +337,10 @@ const PlayerCard = (() => {
       d.append(grid, row);
     }));
 
+    // #248 CROSSOVERS: the player inside the other modes (each the owner's option in ALL SETTINGS → THE PLAYER)
+    const x = data.cross;
+    if (x) parts.push(part('cross', 'IN YOUR OTHER MODES', d => crossovers(d, x)));
+
     // KARAOKE
     if (data.singing) {
       const sg = data.singing;
@@ -308,8 +358,80 @@ const PlayerCard = (() => {
     const da = data.deadAir || {};
     parts.push(el('div', 'note', c.deadAir
       ? 'DEAD AIR SAFETY NET: ON · after ' + c.deadSecs + ' s of silence' + (da.silentFor ? ' · silent ' + da.silentFor + ' s now' : '') + (da.byNet ? ' · playing now' : '')
-      : 'DEAD AIR SAFETY NET: off (ALL SETTINGS → THE PLAYER). When on, the house music fades in if the room goes silent mid-night.'));
+      : 'DEAD AIR SAFETY NET: off (IN YOUR OTHER MODES → SWITCHES). When on, the house music fades in if the room goes silent mid-night.'));
     box.replaceChildren(...parts);
+  }
+
+  function crossSwitches(x, cfg) {
+    const box = el('details', 'gd-house');
+    box.append(el('summary', null, 'SWITCHES (OWNER)'));
+    switchList(x, cfg).forEach(r => {
+      const s = el('select');
+      r.options.forEach(([v, t]) => { const o = new Option(t, v); if (r.value === v) o.selected = true; s.append(o); });
+      s.setAttribute('aria-label', r.name);
+      s.addEventListener('change', () => {
+        const v = r.opts === 'cart' ? +s.value : r.opts ? s.value : s.value === 'true';
+        tap('/api/player/settings', r.top ? { [r.key]: v } : { x: { [r.key]: v } });
+      });
+      const row = el('div', 'pl-row');
+      row.append(el('span', null, r.name + (r.pa ? ' (PLAYS ON THE PA BY ITSELF)' : '')), s);
+      box.append(row);
+    });
+    return box;
+  }
+
+  function crossovers(d, x) {
+    const c = x.config || {};
+    const any = x.lineOn || x.ceilingOn || x.eventOn || x.actsOn || x.listenOn || x.radioOn || x.comingUpOn || x.crewOn;
+    d.append(el('div', 'note', any ? 'What THE PLAYER does for your other modes tonight. Change them under SWITCHES.'
+      : 'All off. Under SWITCHES (or ALL SETTINGS → THE PLAYER) you can let the player help BAR (guests\' songs, the ceiling), PRIVATE EVENT (a sound on the run of show), OPEN MIC (walk-on, play-off), STUDIO (LISTEN BACK), RADIO (a station ID), a COMING UP TV and a CREW REMOTE.'));
+    d.append(crossSwitches(x, data.config));
+    if (x.lineOn) {
+      d.append(el('b', null, 'BAR: GUESTS\' SONGS ' + (c.line === 'auto' ? '(BY ITSELF)' : '(YOU TAP ADD)')));
+      const ul = el('ul');
+      (x.line || []).forEach(r => {
+        const li = el('li', null, (r.n ? r.n + '. ' : '') + [r.song, r.artist].filter(Boolean).join(' · ') + (r.track ? ' → ON THE BOX' : ' · NOT ON THE BOX'));
+        if (r.queued) li.append(' · IN THE QUEUE');
+        else if (r.track) li.append(btn('ADD', () => tap('/api/player/x/line', { entry: r.id })));
+        ul.append(li);
+      });
+      if (!(x.line || []).length) ul.append(el('li', null, 'No songs waiting in THE LINE.'));
+      d.append(ul);
+    }
+    if (x.ceilingOn) d.append(el('div', 'note', 'BAR: THE CEILING TURNS THE PLAYER DOWN · ' + (x.trim < 0 ? 'down ' + (-x.trim) + ' dB now' : 'at full volume now') + '. Never a DJ\'s decks.'));
+    if (x.eventOn) {
+      d.append(el('b', null, 'PRIVATE EVENT: SOUNDS ON THE RUN OF SHOW ' + (c.event === 'time' ? '(AT THEIR TIME)' : '(WHEN YOU TAP ▶)')));
+      const ol = el('ol');
+      (x.event || []).forEach(r => {
+        const li = el('li', null, r.t + ' ' + r.n + (r.sound ? ' · ' + soundWords(r.sound, byId) : ''));
+        if (r.sound) li.append(btn('▶', () => tap('/api/player/x/event', { id: r.id })));
+        const s = trackSelect(r.sound && r.sound.startsWith('t:') ? r.sound.slice(2) : '', 'NO SOUND');
+        for (let i = 1; i <= 12; i++) { const o = new Option('CART ' + i, 'c:' + i); if (r.sound === 'c:' + i) o.selected = true; s.append(o); }
+        [...s.options].forEach(o => { if (o.value && !o.value.startsWith('c:')) o.value = 't:' + o.value; });
+        s.setAttribute('aria-label', 'Sound for ' + r.n);
+        s.addEventListener('change', () => tap('/api/player/x/eventset', { id: r.id, sound: s.value }));
+        li.append(s);
+        ol.append(li);
+      });
+      if (!(x.event || []).length) ol.append(el('li', null, 'The run of show is empty (STATUS → PRIVATE EVENT).'));
+      d.append(ol);
+    }
+    if (x.actsOn) d.append(el('div', 'note', 'OPEN MIC: ' + (c.walkOn ? 'CART ' + c.walkOn + ' as each act starts' : 'no walk-on') + ' · ' + (c.playOff ? 'CART ' + c.playOff + ' fades in at red' : 'no play-off') + '.'));
+    if (x.listenOn) {
+      const r = x.listen;
+      d.append(el('b', null, 'STUDIO: LISTEN BACK'));
+      const row = el('div', 'pl-row');
+      row.append(el('span', null, r ? (r.dj ? r.dj + ' · ' : '') + (r.night || r.name) : 'Nothing recorded yet.'));
+      if (r) row.append(btn('▶ LISTEN BACK', () => tap('/api/player/x/listen')));
+      d.append(row);
+    }
+    if (x.radioOn) d.append(el('div', 'note', 'RADIO: CART ' + c.radioId + ' at the top of each hour' + (c.radioOver ? ', over the music.' : ', in the first gap with no deck on air.')));
+    if (x.comingUpOn) {
+      const a = el('a', 'btn', 'COMING UP SCREEN'); a.href = 'comingup.html'; a.target = '_blank'; a.rel = 'noopener';
+      d.append(el('div', 'note', 'COMING UP: the queue on any TV. Open this on the TV, or STATUS → SCREENS → SEND TO A SCREEN.'), a);
+    }
+    if (x.crewOn) d.append(el('div', 'note', 'CREW REMOTE: crew codes have ▶ / ❚❚ / ▶▶ on the bar at the top of every view.'));
+    if ((x.hidden || []).length) d.append(el('div', 'note', 'Hidden on this box (HIDE WHAT I DON\'T USE), so their crossovers are off: ' + x.hidden.map(f => ({ bar: 'BAR', event: 'PRIVATE EVENT', openmic: 'OPEN MIC', radio: 'RADIO', studio: 'STUDIO' })[f] || f.toUpperCase()).join(', ') + '.'));
   }
 
   function mb(b) { return b >= 1 << 30 ? (b / (1 << 30)).toFixed(1) + ' GB' : Math.round((b || 0) / (1 << 20)) + ' MB'; }
@@ -364,6 +486,6 @@ const PlayerCard = (() => {
     } catch (e) { /* never stops the page */ }
   }, 3000);
   load();
-  return { barText, trackLine, splitPicked, mmss };
+  return { barText, trackLine, splitPicked, mmss, remoteBar, soundWords, switchList };
 })();
 if (typeof module !== 'undefined') module.exports = PlayerCard;

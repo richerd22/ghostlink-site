@@ -52,7 +52,8 @@ const MixView = (() => {
     const loud = ok.filter(isLoud).sort((x, y) => (s(x.player).loudAt - s(y.player).loudAt) || (y.master ? 1 : 0) - (x.master ? 1 : 0) || x.player - y.player);
     let a = loud[0] || ok.find(d => d.master) || ok[0] || null;
     if (!a) return { a: null, b: null, mixing: false, both: false };
-    if (loud.length >= 2) return { a, b: loud[1], mixing: true, both: true };
+    // #251: the BOX player (deck 9) playing beside a live deck is not a DJ mix: both shown ON AIR, never MIXING
+    if (loud.length >= 2) return { a, b: loud[1], mixing: loud.filter(d => +d.player !== 9).length >= 2, both: true };
     const rest = ok.filter(d => d !== a);
     const fresh = rest.filter(d => !s(d.player).loudAt);
     const rank = d => (d.playing ? 2 : 0) + (d.info && d.info.cued ? 1 : 0);

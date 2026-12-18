@@ -2,7 +2,7 @@
 /*
  * SCREENS EVERYWHERE (DECISIONS #246; docs/ideas/screens-everywhere.md): every house screen ready for any display, a
  * smart TV, a stick, an LED wall's processor, a projector, OBS, a capture card into Resolume. Loaded in the <head> of
- * each screen page (tv, sing, crewtv, stage, crowd, party, onair, studio) and by screen.html. Only the screen's own
+ * each screen page (tv, sing, crewtv, stage, crowd, party, onair, studio, #249 slides, counter) and by screen.html. Only the screen's own
  * link changes anything (nothing is saved; nothing set = the page exactly as before):
  *
  *   ?tv=1       clean: no buttons, links or hints, no pointer (the screen is for looking at)
@@ -29,7 +29,10 @@ const ScreenFit = (() => {
     ['party', 'party.html', 'LISTENING PARTY'],
     ['onair', 'onair.html', 'ON AIR'],
     ['studio', 'studio.html', 'STUDIO'],
+    ['comingup', 'comingup.html', 'COMING UP'],
     ['vis', 'tv.html?vis=1', 'VISUALIZER'],
+    ['house', 'slides.html', 'HOUSE SCREEN'],
+    ['counter', 'counter.html', 'COUNTER CARD'],
   ];
   const OWN_ROTATE = ['stage.html', 'crowd.html']; // these turn themselves (#128): no box needed for rotate alone
   const FRAME_KEYS = ['safe', 'w', 'h', 'x', 'y'];

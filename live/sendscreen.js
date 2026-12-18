@@ -18,7 +18,10 @@ const SendScreen = (() => {
     ['party', 'party.html', 'LISTENING PARTY'],
     ['onair', 'onair.html', 'ON AIR'],
     ['studio', 'studio.html', 'STUDIO'],
+    ['comingup', 'comingup.html', 'COMING UP'],
     ['vis', 'tv.html?vis=1', 'VISUALIZER'],
+    ['house', 'slides.html', 'HOUSE SCREEN'],
+    ['counter', 'counter.html', 'COUNTER CARD'],
   ];
   const KINDS = [
     ['tv', 'SMART TV'],

@@ -32,6 +32,15 @@ const Modes = (() => {
     }
     return null;
   }
+  /** #248 every family a key is in (a CROSSOVER key, player.xLine, is THE PLAYER's and BAR's): hidden if any is. */
+  function familiesOfKey(fams, key) {
+    const out = [];
+    for (const f of fams || []) {
+      if (f.kind !== 'switch') continue;
+      for (const p of (f.map && f.map.settings) || []) if (p.endsWith('.') ? String(key).startsWith(p) : key === p) { out.push(f.id); break; }
+    }
+    return out;
+  }
   /** STATUS sections of the hidden families (GO TO's fixed entries to #status/<k> drop them). */
   function hiddenSections(fams, hidden) {
     const off = new Set(hidden || []), s = new Set();
@@ -43,7 +52,7 @@ const Modes = (() => {
   /** A plan line in words: "LIGHTS MODE: PULSE → CALM" (the real arrow). */
   const lineWords = l => l.name + ': ' + (l.from == null ? '' : l.from + ' → ') + l.to + (l.blocked ? ' (' + l.blocked + ')' : '');
 
-  const pure = { hideCss, familyOfKey, hiddenSections, gotoKeep, lineWords };
+  const pure = { hideCss, familyOfKey, familiesOfKey, hiddenSections, gotoKeep, lineWords };
   if (typeof document === 'undefined') return pure;
 
   // ================= on the page =================
@@ -115,7 +124,7 @@ const Modes = (() => {
         GOTO.length = 0; keep.forEach(e => GOTO.push(e));
       }
     } catch (e) { /* GO TO as it was */ }
-    try { if (typeof Calm !== 'undefined' && Calm.setHideKey) Calm.setHideKey(k => { const f = familyOfKey(data.families, k); return !!f && data.hidden.includes(f); }); } catch (e) {}
+    try { if (typeof Calm !== 'undefined' && Calm.setHideKey) Calm.setHideKey(k => familiesOfKey(data.families, k).some(f => data.hidden.includes(f))); } catch (e) {}
     try { if (typeof Calm !== 'undefined' && Calm.refreshMore) Calm.refreshMore(); } catch (e) {}
   }
   try { // GO TO's page index never lists a control in a hidden family
