@@ -22,6 +22,8 @@ const SendScreen = (() => {
     ['vis', 'tv.html?vis=1', 'VISUALIZER'],
     ['house', 'slides.html', 'HOUSE SCREEN'],
     ['counter', 'counter.html', 'COUNTER CARD'],
+    ['boothcam', 'boothcam.html', 'BOOTH CAM'],
+    ['framing', 'camwall.html', 'FRAMING CHECK'],
   ];
   const KINDS = [
     ['tv', 'SMART TV'],

@@ -33,7 +33,7 @@ const Calm = (() => {
     ['g-box', 'THE BOX', ['controls', 'box', 'updates', 'backup', 'tools', 'setup']], // #174: the everyday ones first
   ];
   // #191: NIGHT DATA and YOUR ACCOUNT moved here from THE BOX (set once, rarely opened); GO and #status/<k> still find them
-  const MORE = ['lights', 'lights-listen', 'show-control', 'osc', 'lights-feed', 'deck-controls', 'announce', 'player', 'api-keys', 'events-out', 'hardstop-hub', 'spare', 'private-event', 'noise-log', 'bar', 'house-screen', 'practice', 'studio', 'radio', 'acts', 'soundcheck', 'battle', 'fitness', 'party', 'share-card', 'rooms', 'boxes', 'mobile', 'nightdata', 'account', 'sell'];
+  const MORE = ['lights', 'lights-listen', 'show-control', 'osc', 'lights-feed', 'deck-controls', 'announce', 'player', 'api-keys', 'events-out', 'hardstop-hub', 'spare', 'private-event', 'noise-log', 'bar', 'house-screen', 'cameras', 'practice', 'studio', 'stems', 'radio', 'acts', 'soundcheck', 'battle', 'fitness', 'party', 'share-card', 'set-videos', 'multicam', 'rooms', 'boxes', 'mobile', 'nightdata', 'account', 'sell'];
   const KNOWN = new Set([...TOP, ...GROUPS.flatMap(g => g[2]), ...MORE]);
 
   /** Where each STATUS section goes: {top, groups: [{id, title, keys}], more}. Unknown keys go in MORE, in page order. */
@@ -64,7 +64,11 @@ const Calm = (() => {
       else if (k === 'player.on') on.add('player'); // #246
       else if (k === 'boxes.on') on.add('boxes'); // #250
       else if (k === 'mobile.on') on.add('mobile');
+      else if (k === 'clips.on') on.add('set-videos'); // #253
+      else if (k === 'multicam.on') on.add('multicam'); // #255
       else if (k === 'slides.on') on.add('house-screen'); // #249
+      else if (k === 'stems.on') on.add('stems'); // #254
+      else if (k === 'cameras.on') on.add('cameras'); // #252
       else if (k.startsWith('showctl.') && x.kind === 'bool') on.add('show-control');
     });
     return on;
@@ -97,10 +101,14 @@ const Calm = (() => {
     ['THE PLAYER', true, k => k.startsWith('player.')], // #246
     ['ALL MY BOXES', true, k => k.startsWith('boxes.')], // #250
     ['MOBILE DJ', true, k => k.startsWith('mobile.')],
+    ['AFTER THE NIGHT: VIDEOS', true, k => k.startsWith('clips.')], // #253
+    ['MULTICAM DIRECTOR', true, k => k.startsWith('multicam.')], // #255
     ['WEATHER', true, k => k.startsWith('weather.')],
     ['PRIVATE EVENT', true, k => k.startsWith('event.')], // #236
     ['NOISE LOG + BAR', true, k => k.startsWith('noise.') || k.startsWith('bar.')], // #236
     ['HOUSE SCREEN', true, k => k.startsWith('slides.')], // #249
+    ['STEMS', true, k => k.startsWith('stems.')], // #254
+    ['CAMERAS', true, k => k.startsWith('cameras.') || k.startsWith('camlive.')], // #252 + #256
     ['HARD STOP', true, k => k.startsWith('goodnight.') || k === 'hsapp.banner'], // #162 USE IN THE HARD STOP APP
     ['ROOMS', true, k => k.startsWith('rooms.')],
     ['RADIO', true, k => k.startsWith('radio.')], // #235

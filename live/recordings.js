@@ -143,6 +143,12 @@ const Recordings = (() => {
       else if (f.levelWarn && f.levelWarn.includes('quiet')) more.appendChild(el('small', 'warn', 'RECORDED QUIET'));
       // #198 CLIP MAP: where it clipped most, in time into the recording; SOFTER MP3: the flat tops rounded off
       try { const w = clipWhere(f.clipMap); if (w) more.appendChild(el('small', null, w)); softerButton(f, more); } catch (e) { console.warn('softer', e); }
+      // #254 STEMS: the channels recorded beside it (each its own file); FILES has them
+      if (f.stems && f.stems.count) {
+        more.appendChild(el('small', f.stems.stopped ? 'warn' : '', 'STEMS: ' + f.stems.names.join(', ') + ' · ' + mb(f.stems.bytes)
+          + (f.stems.where === 'drive' ? ' ON ' + f.stems.drive : '') + (f.stems.stopped ? ' (STOPPED EARLY)' : '')));
+        const fl = el('a', 'btn mini', 'STEMS IN FILES'); fl.href = 'files.html'; more.appendChild(fl);
+      }
       if (s.state === 'failed' && s.error) more.appendChild(el('small', 'warn', s.error));
       if (s.state === 'ready' && t && s.trimSecs) more.appendChild(el('small', null, s.trimSecs + ' s of quiet trimmed'));
       // #116 AUTO MP3 AFTER EACH SET: say when it'll be ready by itself

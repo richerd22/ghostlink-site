@@ -79,6 +79,7 @@
 <dt>LED STRIP WITH WLED</dt><dd>LIGHTS: a strip that flashes and changes colour with the music. <a href="how-to/lights.html">Lights</a>.</dd>
 <dt>USB-A TO USB-B CABLE</dt><dd>The mixer's knobs and faders over USB (FX LEFT ON, GEAR CARE).</dd>
 <dt>CLOCK BATTERY</dt><dd>The right time from the first second, with no internet.</dd>
+<dt>CAMERAS</dt><dd>Video with the set: a USB webcam, an HDMI capture stick, a network camera or a phone. <a href="#cameras">Cameras</a>.</dd>
 </dl>
 <p>Nothing to buy for <b class="ui">ABLETON LINK</b>, <b class="ui">RESOLUME</b>, <b class="ui">GRANDMA3</b>, <b class="ui">QLAB</b> or OSC: they work over the network. Phones need no app: any browser.</p>
 
@@ -102,6 +103,15 @@
 <p><b>Why that's enough:</b> GHOST LINK records at 16-bit, 48 kHz, lossless. A mixer's REC OUT is already a finished, loud mix, so a pricier card makes no better recording here.</p>
 <p><b>When a better card would matter:</b> the Behringer UMC202HD or MOTU M2 have cleaner converters, proper gain knobs and front-panel meters. Worth it only if the same card is also your studio interface. Both have jack inputs, so you'd need RCA to 1/4" cables. Any USB sound card that needs no driver works.</p>
 <p>Set up: <a href="how-to/record-a-set.html">record a set</a>.</p>
+
+<h2 id="stems">FOR STEMS: A MIXER OR INTERFACE WITH MANY CHANNELS</h2>
+<p>Only for <a href="how-to/stems.html">STEMS</a> (each deck and the mic as its own file). You need something that sends more than two channels over USB:</p>
+<ul>
+<li><b>A club mixer with multichannel USB:</b> many newer DJ mixers send each channel over their USB port for recording. Check the manual for its USB channel list.</li>
+<li><b>An audio interface with 4 or more inputs</b> that needs no driver (class compliant), for example the Behringer UMC404HD, the MOTU M4 or a Focusrite Scarlett with 4 or more inputs. Mixer channel outputs (or send outputs) go into its inputs.</li>
+<li><b>A USB drive:</b> stems are about 345 MB an hour each. A USB 3 SSD or a fast USB 3 stick, formatted exFAT, takes a long night easily. Plug it into a blue USB 3 port on the box.</li>
+</ul>
+<p>The small sound card on REC OUT can stay: the box can record the set from it and the stems from the mixer's USB at the same time.</p>
 
 <h2 id="cables-for-the-sound-card">CABLES FOR THE SOUND CARD</h2>
 <ul>
@@ -128,6 +138,17 @@
 
 <h2 id="clock-battery">CLOCK BATTERY</h2>
 <p>A small battery on the box's clock keeps the time while it's unplugged, so the night's times are right with no internet. <b class="ui">STATUS</b> &rarr; <b class="ui">BOOTH CHECK</b> shows <b class="ui">CLOCK BATTERY</b>: GOOD is fine; LOW or FLAT means it's time for a new one. Ask us before fitting one yourself: the official Raspberry Pi battery is rechargeable and needs charging switched on, and a regular coin cell must never be charged.</p>
+
+<h2 id="cameras">CAMERAS</h2>
+<p>For <a href="how-to/cameras.html">CAMERAS</a>. Anything that needs no driver works; the card on STATUS says how each one records.</p>
+<ul>
+<li><b>A camera that sends H.264 is best:</b> the box saves its video as it is, so several are fine. Most network and security cameras do (turn on RTSP in the camera's app). Some USB webcams do too.</li>
+<li><b>USB webcams (UVC):</b> any webcam that works on a computer without installing anything. Most send MJPEG, which the box turns into 720p H.264 itself: one such camera at a time.</li>
+<li><b>HDMI capture sticks:</b> a small USB stick with an HDMI input (look for "UVC, no driver"). Good for a camera with an HDMI out, or the visuals laptop. They send MJPEG, so they count as the one camera the box encodes. Plug it into a blue USB 3 port on the box.</li>
+<li><b>Phones:</b> any phone with a browser. It records on itself and sends the clip after the set, so the Wi-Fi stays free.</li>
+<li><b>Where to put them:</b> a small tripod or a clamp at the back of the booth, away from the DJ's hands and the decks. Power from a wall plug, not from the box, for anything bigger than a webcam.</li>
+</ul>
+<p>The box records video to its own card, up to the size you pick (about an hour of one camera at 2 GB).</p>
 
     </article>
     <p class="stuck">Still stuck? <a href="mailto:hello@thirdpolararch.com">hello@thirdpolararch.com</a> · <a href="index.html">All help</a></p>

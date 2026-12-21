@@ -37,7 +37,7 @@ const HouseSlides = (() => {
 
   /** The loop: the pictures, then TONIGHT (when there is one). Pure. */
   function loop(j) {
-    const l = (j.slides || []).map(s => ({ kind: 'pic', id: s.id, src: s.src, secs: s.secs }));
+    const l = (j.slides || []).map(s => ({ kind: s.cam ? 'cam' : 'pic', id: s.id, src: s.src, secs: s.secs })); // #256 cam: the booth cam's newest still
     if (j.tonight) l.push({ kind: 'tonight', id: 'tonight', t: j.tonight, secs: j.secs || 8 });
     return l;
   }
@@ -103,17 +103,20 @@ const HouseSlides = (() => {
     card.style.fontSize = Math.max(6, Math.min(h / (rows * 1.6), w / 30)) + 'px';
   }
 
+  let camTimer = 0;
   async function show(it) {
     const next = layers[1 - cur];
     let node;
-    if (it.kind === 'pic') {
+    clearInterval(camTimer);
+    if (it.kind === 'pic' || it.kind === 'cam') {
       node = new Image();
       node.alt = '';
-      node.src = it.src;
-      try { await node.decode(); } catch (e) { return false; } // a picture that won't draw is skipped
+      node.src = it.kind === 'cam' ? it.src + '?t=' + Date.now() : it.src;
+      try { await node.decode(); } catch (e) { return false; } // a picture that won't draw is skipped (a camera with no still too)
+      if (it.kind === 'cam') camTimer = setInterval(() => { const n = new Image(); n.onload = () => { node.src = n.src; }; n.src = it.src + '?t=' + Date.now(); }, 2000);
     } else node = tonightCard(it.t);
     next.replaceChildren(node);
-    if (it.kind !== 'pic') fit(node);
+    if (it.kind === 'tonight') fit(node);
     next.classList.add('on');
     layers[cur].classList.remove('on');
     cur = 1 - cur;

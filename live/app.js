@@ -3139,6 +3139,8 @@ const GOTO = [
   ['FITNESS · BPM zone, interval timer', 'status/fitness', 'fitness class gym spin bpm zone target too slow too fast interval work rest timer drop'], // #237
   ['LISTENING PARTY · track reveal on the TV', 'status/party', 'listening party reveal track tv timeline album gallery calm'], // #237
   ['SHARE CARD · a picture of the night to post', 'status/share-card', 'share card story instagram recap picture image night post socials'], // #237
+  ['AFTER THE NIGHT: VIDEOS · set videos, drop clips, the content pack', 'status/set-videos', 'video videos camera cameras clips drop clips reels shorts tiktok youtube podcast mixcloud soundcloud content pack thumbnail after the night'], // #253
+  ['MULTICAM DIRECTOR · camera roles, the cut, layouts, logo, edit the cut, live director, highlights, dj pack', 'status/multicam', 'multicam multi camera cameras angles angle director cut edit the cut roles wide crowd decks hands dj stage singer booth pip picture in picture split screen grid crossfade logo lower third intro outro highlights night in 60 seconds dj pack singer pack act pack sync live director'], // #255
   ['SOUNDCHECK DAY · the load-in checklist', 'status/soundcheck', 'soundcheck load in checklist power cable decks level panels calibrate wifi test print'], // #235
   ['GEAR · DEVICES ON THE DJ NETWORK', 'network', 'devices players network gear tab cdj mixer computers'], // #191: the tab was NETWORK; before VENUE so "gear" opens it
   ['VENUE · address, gear, contacts', 'status/venue', 'venue address gear contacts booth notes'],
@@ -3150,6 +3152,7 @@ const GOTO = [
   ['ROOMS · more than one box', 'status/rooms', 'rooms boxes room'],
   ['ALL MY BOXES · every box on one page', 'status/boxes', 'all my boxes stages festival school rooms overview'],
   ['MOBILE DJ · gear list, room card', 'status/mobile', 'mobile dj gear list load in load out room card rules power'],
+  ['CAMERAS · record video with the set', 'status/cameras', 'cameras camera video webcam film record boothcam phone usb capture'],
   ['HARD STOP HUB · every panel + the box in one list', 'status/hardstop-hub', 'hard stop panels panel booth spaceship control link tech hub battery firmware'], // Nov 29 ROLES.md: tech
   ['SHOW CONTROL · Link, MIDI clock', 'status/show-control', 'show control ableton link midi clock resolume grandma ma3 qlab lights visuals tempo'],
   ['LIGHTS LISTEN · read the lighting desk\'s colours', 'status/lights-listen', 'lights listen lighting desk console colour color art-net artnet sacn dmx learn rgb gel strobe blackout'], // #169

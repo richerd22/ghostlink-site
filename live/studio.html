@@ -40,6 +40,8 @@ body { overflow: hidden; }
 .meter .bar i.hot { background: var(--air); }
 .meter .bar i.low { background: var(--grey); }
 .meter .bar b { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--warn); }
+.meter .micbar { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: 12px; letter-spacing: .08em; } /* #254 STEMS: the MIC channel */
+.meter .micbar .bar { flex: 1; height: 8px; }
 .meter .hint { font-size: clamp(12px, 2.6vmin, 20px); letter-spacing: .06em; min-height: 1.3em; }
 .meter .hint.warn { color: var(--warn); }
 .meter .hint.bad { color: var(--air); }

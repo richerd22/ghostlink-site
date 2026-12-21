@@ -114,6 +114,12 @@ const StudioScreen = (() => {
     i.className = hn.cls === 'bad' ? 'hot' : hn.cls === 'warn' ? 'low' : '';
     h.textContent = hn.text;
     h.className = 'hint ' + hn.cls;
+    // #254 STEMS: a MIC channel (talkover) gets its own small meter
+    let mc = box.querySelector('.micbar');
+    if (lv && lv.mic != null) {
+      if (!mc) { mc = document.createElement('div'); mc.className = 'micbar'; mc.innerHTML = '<span>MIC</span><div class="bar"><i></i></div>'; box.appendChild(mc); }
+      mc.querySelector('i').style.width = fill(lv.mic) + '%';
+    } else if (mc) mc.remove();
   }
 
   function msg(h, t) { $('stMsgH').textContent = h; $('stMsgT').textContent = t; show('stMsg'); }

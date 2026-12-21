@@ -496,8 +496,8 @@ window.GLEarly = (function () {
       <img class="share-qr" id="songIdQr" alt="" hidden>
     </div>
     <h2 data-k="record">RECORD</h2><!-- #174: the recorder lives on GEAR (was NETWORK, #191); this row is the way there from TONIGHT -->
-    <div class="buttons"><a class="btn" href="#network/sound">&#9679; RECORD A SET</a></div>
-    <div class="note">Opens GEAR &rarr; SOUND IN: the meter, RECORD and tonight's set recordings.</div>
+    <div class="buttons"><a class="btn" href="#network/sound">&#9679; RECORD A SET</a><a class="btn local-only" href="files.html">FILES</a></div>
+    <div class="note">Opens GEAR &rarr; SOUND IN: the meter, RECORD and tonight's set recordings. FILES: everything recorded on the box, by night.</div>
     <h2 class="local-only" data-k="night-safety">NIGHT SAFETY</h2><!-- #127, safetyctl.js: CURFEW LADDER, HEARING CARD, SHOW STOP's PA line, DOOR COUNT -->
     <div class="local-only" id="safetyCard"></div>
     <div class="local-only" id="weatherCard"></div><!-- #131 WEATHER (weather.js) -->
@@ -515,10 +515,15 @@ window.GLEarly = (function () {
     <div class="local-only" id="barBox"></div>
     <h2 class="local-only" data-k="house-screen">HOUSE SCREEN</h2><!-- #249 the venue's slides on the TVs while nothing plays, the COUNTER CARD, housescreen.js (owner) -->
     <div class="local-only" id="houseBox"></div>
+    <h2 class="local-only" data-k="cameras">CAMERAS</h2><!-- #252 USB / network / phone cameras recorded with the set, cameras.js (crew code / owner) -->
+    <div class="local-only" id="camBox"></div>
     <h2 class="local-only" data-k="practice">PRACTICE</h2><!-- #224 PRACTICE DECKS / REPLAY A NIGHT, practice.js (owner) -->
     <div class="local-only" id="practiceBox"></div>
     <h2 class="local-only" data-k="studio">STUDIO</h2><!-- #231 STUDIO + YOUR SET TO GO, studioset.js (owner) -->
     <div class="local-only" id="studioBox"></div>
+    <div class="local-only buttons" id="takesLink"><a class="btn" href="takes.html">TAKES</a><a class="btn" href="files.html">FILES</a></div><!-- #254 STUDIO TAKES: list, play, A / B, star, a note -->
+    <h2 class="local-only" data-k="stems">STEMS</h2><!-- #254 RECORDING PLUS: each mixer channel as its own file beside the set, stems.js -->
+    <div class="local-only" id="stemsBox"></div>
     <h2 class="local-only" data-k="radio">RADIO</h2><!-- #235 RADIO: shows, ON AIR, a recording + play log per show, plusmodes.js (owner) -->
     <div class="local-only" id="radioBox"></div>
     <h2 class="local-only" data-k="acts">OPEN MIC</h2><!-- #235 the ACT TIMER over ASK THE DJ's line, plusmodes.js -->
@@ -531,6 +536,10 @@ window.GLEarly = (function () {
     <div class="local-only" id="partyBox"></div>
     <h2 class="local-only" data-k="share-card">SHARE CARD</h2><!-- #237 a story-sized picture of the night (owner) -->
     <div class="local-only" id="shareCardBox"><div class="buttons"><a class="btn" href="sharecard.html">MAKE A SHARE CARD</a></div><div class="note">A tall picture of a night to post: the date, tracks, sets, BPM, the loudest ten minutes and the lineup. No titles while HIDE IDS is on; the venue only if you tick SAY THE VENUE.</div></div>
+    <h2 class="local-only" data-k="set-videos">AFTER THE NIGHT: VIDEOS</h2><!-- #253 set videos, DROP CLIPS, the CONTENT PACK (owner), clips.js -->
+    <div class="local-only" id="setVideosBox"><div class="note">Videos and clips of each set, made slowly after the night. The owner's: unlock with the password.</div></div>
+    <h2 class="local-only" data-k="multicam">MULTICAM DIRECTOR</h2><!-- #255 camera roles, the cut's rules, layouts, overlays, EDIT THE CUT, LIVE DIRECTOR, DJ PACK links (owner), multicam.js -->
+    <div class="local-only" id="multicamBox"><div class="note">Camera roles and a cut that follows the night, made after it. The owner's: unlock with the password.</div></div>
     <h2 class="local-only" data-k="soundcheck">SOUNDCHECK DAY</h2><!-- #235 the load-in checklist, soundcheck.html -->
     <div class="local-only" id="soundcheckBox"><div class="buttons"><a class="btn" href="/soundcheck.html">OPEN THE SOUNDCHECK CHECKLIST</a></div><div class="note">Power, DJ cable, decks, sound in, panels, Wi-Fi, a 10 s recording test and SELF-CHECK: it ticks itself from what the box sees, with a plain fix for anything not ticked. Printable.</div></div>
     <h2 class="local-only" data-k="boxes">ALL MY BOXES</h2><!-- #250 every box you own on one page (boxes.html), road.js -->
@@ -935,9 +944,9 @@ window.GLEarly = (function () {
 <script src="mydash.js"></script><!-- #170 MY DASH: pins, MINE's action blocks, own file -->
 <script src="livegradient.js" data-optional></script><script src="themeedit.js" data-optional></script><script src="venuelook.js" data-optional></script><script src="screenlook.js" data-optional></script><script src="sendscreen.js" data-optional></script><!-- #181 LIVE GRADIENT, the THEMES picker + MAKE YOUR OWN, VENUE LOOK: own files -->
 <script src="eventsout.js" data-optional></script><!-- #227 EVENTS OUT card (owner) -->
-<script src="housescreen.js" data-optional></script><!-- #249 HOUSE SCREEN card --><script src="spare.js" data-optional></script><script src="event.js" data-optional></script><!-- #236 PRIVATE EVENT / NOISE LOG / BAR: cards + booth lines --><!-- #223 SPARE card + the calm SPARE TOOK OVER line -->
+<script src="housescreen.js" data-optional></script><script src="stems.js" data-optional></script><!-- #254 STEMS card --><!-- #249 HOUSE SCREEN card --><script src="cameras.js" data-optional></script><!-- #252 CAMERAS card --><script src="spare.js" data-optional></script><script src="event.js" data-optional></script><!-- #236 PRIVATE EVENT / NOISE LOG / BAR: cards + booth lines --><!-- #223 SPARE card + the calm SPARE TOOK OVER line -->
 <script src="practice.js" data-optional></script><!-- #224 PRACTICE DECKS / REPLAY A NIGHT (owner) -->
-<script src="practicebar.js" data-optional></script><script src="poweroff.js" data-optional></script><script src="studioset.js" data-optional></script><script src="plusmodes.js" data-optional></script><script src="funmodes.js" data-optional></script><script src="road.js" data-optional></script><!-- #237 BATTLE / FITNESS chips + cards, the B2B split --><!-- #235 ON AIR / ACT chips, RADIO + OPEN MIC cards --><!-- #231 STUDIO screen switch, YOUR SET TO GO card, the owner's STUDIO card --><!-- #224 the PRACTICE / REPLAY strip on every screen -->
+<script src="practicebar.js" data-optional></script><script src="poweroff.js" data-optional></script><script src="studioset.js" data-optional></script><script src="plusmodes.js" data-optional></script><script src="funmodes.js" data-optional></script><script src="road.js" data-optional></script><script src="clips.js" data-optional></script><script src="multicam.js" data-optional></script><!-- #237 BATTLE / FITNESS chips + cards, the B2B split --><!-- #235 ON AIR / ACT chips, RADIO + OPEN MIC cards --><!-- #231 STUDIO screen switch, YOUR SET TO GO card, the owner's STUDIO card --><!-- #224 the PRACTICE / REPLAY strip on every screen -->
 <script src="modes.js" data-optional></script><!-- #234 MODES: WHAT'S TONIGHT?, HIDE WHAT I DON'T USE, QR POSTERS; own file (calm.js stays last) -->
 <script src="calm.js"></script><!-- #145 CALM: STATUS order + MORE, ALL SETTINGS sections, NOW hides empty blocks; last, own file -->
 <div id="offScreen" class="off-screen" hidden><pre class="ghost asleep">  .--.

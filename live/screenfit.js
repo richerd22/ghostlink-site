@@ -33,6 +33,8 @@ const ScreenFit = (() => {
     ['vis', 'tv.html?vis=1', 'VISUALIZER'],
     ['house', 'slides.html', 'HOUSE SCREEN'],
     ['counter', 'counter.html', 'COUNTER CARD'],
+    ['boothcam', 'boothcam.html', 'BOOTH CAM'],
+    ['framing', 'camwall.html', 'FRAMING CHECK'],
   ];
   const OWN_ROTATE = ['stage.html', 'crowd.html']; // these turn themselves (#128): no box needed for rotate alone
   const FRAME_KEYS = ['safe', 'w', 'h', 'x', 'y'];
