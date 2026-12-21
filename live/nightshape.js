@@ -41,9 +41,9 @@ const NightShape = (() => {
    * LAST SONG cue: {text, warn} from the on-air track's time left (rem ms), the time to MUSIC OFF (L ms) and a typical
    * track length (avg ms). Pure (tested under Node).
    */
-  function lastSong(rem, L, avg, phase) {
+  function lastSong(rem, L, avg, phase, air) {
     if (L == null) return null;
-    if (rem == null) return { text: 'NOTHING ON AIR', warn: false };
+    if (rem == null) return { text: air || 'NOTHING ON AIR', warn: false }; // #259: with no deck, what IS on (airWords)
     if (rem >= L - 15000) {
       const over = rem - L;
       return over > 30000 ? { text: 'THIS IS THE LAST SONG · IT RUNS ' + mmss(over) + ' PAST MUSIC OFF', warn: true }
@@ -53,6 +53,25 @@ const NightShape = (() => {
     if (after <= avg + 30000) return { text: 'NEXT ONE IS THE LAST SONG · ABOUT ' + mmss(after) + ' FOR IT', warn: phase === 'LAST 15' };
     const n = 1 + Math.round(after / avg);
     return { text: 'ABOUT ' + n + ' TRACKS LEFT', warn: false };
+  }
+
+  const MARKS = { laptop: 'LAPTOP SET', vinyl: 'VINYL SET', controller: 'CONTROLLER SET', mixed: 'DECKS + LAPTOP' };
+  /**
+   * #259 (Dec 20: NOW said NOTHING ON AIR during a laptop set while BY EAR said MUSIC ON): what is on when no deck is,
+   * by what's true. SOUND IN hears music: the set's mark (LAPTOP SET) or MUSIC BY EAR, with the BPM and where it came
+   * from (~124 BPM BY EAR); only the panels' mic hears music: MUSIC IN THE ROOM; else NOTHING ON AIR. Pure.
+   */
+  function airWords(st) {
+    const mu = (st && st.music) || {}, ear = st && st.ear;
+    if (mu.on && mu.src === 'ear') {
+      const k = st.setKind && st.setKind.kind;
+      const bpm = typeof mu.bpm === 'number' ? mu.bpm : ear && typeof ear.bpm === 'number' ? ear.bpm : null;
+      const from = (ear && typeof ear.label === 'string' && ear.label) || 'BY EAR';
+      return (MARKS[k] || 'MUSIC BY EAR') + ' · ' + (bpm ? '~' + Math.round(bpm) + ' BPM ' + from : 'HEARD ON SOUND IN');
+    }
+    if (st && st.roomMusic && st.roomMusic.on) return 'MUSIC IN THE ROOM · NOT ON SOUND IN';
+    if (mu.on) return 'MUSIC ON';
+    return 'NOTHING ON AIR';
   }
 
   /** What the top block says for a phase: {head, sub, kind} (kind: ready / cue / off / card / none). Pure. */
@@ -137,7 +156,7 @@ const NightShape = (() => {
       let cue = null;
       if (b && b.kind === 'cue') {
         const rem = d && d.durationMs ? (d.durationMs - position(d)) / (1 + (d.pitch || 0) / 100) : null;
-        cue = lastSong(rem, st.musicOffAt ? st.musicOffAt - boxNow() : null, typical(S.played), st.phase);
+        cue = lastSong(rem, st.musicOffAt ? st.musicOffAt - boxNow() : null, typical(S.played), st.phase, airWords(st));
       }
       let ready = null;
       if (b && b.kind === 'ready' && typeof Easy !== 'undefined' && Easy.checks) {
@@ -269,6 +288,6 @@ const NightShape = (() => {
     }, 1000);
   }
 
-  return { dashboard, tv, block, lastSong, typical, left, onAir };
+  return { dashboard, tv, block, lastSong, typical, left, onAir, airWords };
 })();
 if (typeof module !== 'undefined') module.exports = NightShape;

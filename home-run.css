@@ -11,3 +11,20 @@
     scroll-snap-type: x mandatory; padding-bottom: 6px; }
   .run-tiles a { scroll-snap-align: start; }
 }
+/* Dec 21, for strangers and returners: the one-line what under the name, a quiet JUMP TO row, WHY and WHO IT'S FOR. */
+.h-sub { grid-column: 1 / -1; color: var(--grey); max-width: 52ch; margin: -4px 0 22px; font-size: 16px; line-height: 1.5; }
+.h-back { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin: 0; font-size: 12px; letter-spacing: .1em; }
+.h-back span { color: var(--dim); }
+.h-back a { color: var(--fg); text-decoration: none; border-bottom: 1px solid #444; padding: 4px 0; }
+.h-back a:hover, .h-back a:focus-visible { border-color: var(--fg); }
+.spec.why > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+@media (min-width: 720px) { .spec.why > div { grid-template-columns: 30ch minmax(0, 1fr); gap: 16px; } }
+.who { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 22px 0 20px; }
+.who > div { border: 1px solid var(--line); padding: 16px 16px 12px; min-width: 0; display: flex; flex-direction: column; }
+.who b { font-size: 14px; letter-spacing: .08em; }
+.who p { margin: 8px 0 0; color: var(--grey); font-size: 14px; line-height: 1.5; }
+.who p.go { margin-top: auto; padding-top: 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; letter-spacing: .08em; }
+.who .go a { color: var(--fg); text-decoration: none; border-bottom: 1px solid #444; padding: 4px 0; }
+.who .go a:hover, .who .go a:focus-visible { border-color: var(--fg); }
+.h-maker { grid-column: 1 / -1; font-size: 13px; }
+.h-maker a { color: var(--fg); }

@@ -16,8 +16,8 @@
 <link rel="stylesheet" href="../show.css">
 
 <!-- tpa-meta-pixel: Meta base code, loaded only after a YES. See the footer note. -->
-<script>(function(){var K='tpa-consent',P='1187380577150008',v=null;try{v=localStorage.getItem(K)}catch(e){}if(navigator.globalPrivacyControl)return;function load(){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',P);fbq('track','PageView')}if(v==='yes'){load();return}if(v==='no')return;function ask(){var d=document.createElement('div');d.className='px-ask';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookies');d.innerHTML='<span>Can a Meta pixel count this visit for our ads? <a href="https://thirdpolararch.com/privacy">What we collect</a></span>'+'<button type="button" data-v="no">NO THANKS</button><button type="button" data-v="yes">OK</button>';d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;try{localStorage.setItem(K,b.dataset.v)}catch(x){}d.remove();if(b.dataset.v==='yes')load()});document.body.appendChild(d)}if(document.body)ask();else document.addEventListener('DOMContentLoaded',ask)})();</script>
-<style>.px-note{display:block;margin-top:.6em;font-size:.82em;opacity:.72}.px-note a{color:inherit}.px-ask{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px;background:#000;color:#fff;border:1px solid #444;font:inherit;font-size:14px}.px-ask span{flex:1 1 220px}.px-ask a{color:inherit}.px-ask button{font:inherit;padding:8px 14px;background:#000;color:#fff;border:1px solid #fff;cursor:pointer}.px-ask button[data-v=yes]{background:#fff;color:#000}</style>
+<script>(function(){var K='tpa-consent',P='1187380577150008',v=null;try{v=localStorage.getItem(K)}catch(e){}if(navigator.globalPrivacyControl)return;function load(){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',P);fbq('track','PageView')}if(v==='yes'){load();return}if(v==='no')return;function ask(){var d=document.createElement('div');d.className='px-ask';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookies');d.innerHTML='<span>Meta pixel: count this visit from our ads? <a href="https://thirdpolararch.com/privacy">More</a></span>'+'<button type="button" data-v="no">NO THANKS</button><button type="button" data-v="yes">OK</button>';d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;try{localStorage.setItem(K,b.dataset.v)}catch(x){}d.remove();if(b.dataset.v==='yes')load()});document.body.appendChild(d)}if(document.body)ask();else document.addEventListener('DOMContentLoaded',ask)})();</script>
+<style>.px-note{display:block;margin-top:.6em;font-size:.82em;opacity:.72}.px-note a{color:inherit}.px-ask{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:50;display:flex;gap:6px;align-items:center;padding:5px 5px 5px 10px;background:#000;color:#fff;border:1px solid #444;font:inherit;font-size:12px;line-height:1.3;max-width:640px;margin:0 auto}.px-ask span{flex:1 1 auto;min-width:0}.px-ask a{color:inherit}.px-ask button{flex:0 0 7em;font:inherit;min-height:32px;padding:4px 6px;background:#000;color:#fff;border:1px solid #fff;cursor:pointer}</style>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GHOST LINK">
 <meta property="og:title" content="YOU&#x27;RE A MOBILE DJ - GHOST LINK">
@@ -80,12 +80,14 @@
 <h3>DURING</h3>
 <ul>
 <li><p><b class="ui">LOAD-IN</b>: tap each thing as it comes in.</p></li>
+<li id="load-in-photos"><p>A camera on the booth? <b class="ui">LOAD-IN PHOTOS</b>: one tap, a picture from every camera, kept in FILES. Turn it on first in ALL SETTINGS. <a href="../../help/how-to/time-lapse.html#photos">How</a>.</p></li>
 <li><p>The night itself is the same as any night: decks, set times, the stage clock. Nothing waits for a tick.</p></li>
 </ul>
 <h3>AFTER</h3>
 <ul>
 <li><p><b class="ui">LOAD-OUT</b>: tap each thing as it goes back in the car. Anything not ticked out shows in red: <b>STILL TO PACK: USB STICKS</b>.</p></li>
 <li><p>A <b class="ui">NOTE FOR NEXT TIME</b>: the stairs, the early finish, where the power is.</p></li>
+<li><p><b class="ui">LOAD-OUT PHOTOS</b>: the same pictures at pack-down, to compare with load-in.</p></li>
 <li><p>Forgot to tick something out? The next day it says so once.</p></li>
 </ul>
 <h2>WORKS WITH WHAT YOU ALREADY USE</h2>
@@ -122,7 +124,7 @@
 <p>No. It is on the box, and your phone talks to the box on its own Wi-Fi.</p>
 <h2>EVERY DETAIL</h2>
 <p>Step by step, every option:</p>
-<div class="solved-links"><a href="../../help/how-to/mobile-dj.html">MOBILE DJ</a> <a href="../../help/how-to/venue-wifi.html">ADD A VENUE'S WI-FI</a> <a href="../../help/how-to/whats-tonight.html">WHAT'S TONIGHT?</a> <a href="../../help/how-to/private-event.html">A PRIVATE EVENT</a></div>
+<div class="solved-links"><a href="../../help/how-to/mobile-dj.html">MOBILE DJ</a> <a href="../../help/how-to/venue-wifi.html">ADD A VENUE'S WI-FI</a> <a href="../../help/how-to/whats-tonight.html">WHAT'S TONIGHT?</a> <a href="../../help/how-to/private-event.html">A PRIVATE EVENT</a> <a href="../../help/how-to/time-lapse.html">LOAD-IN PHOTOS</a></div>
 <div class="send">
   <p><b>SEND THIS PAGE</b> to someone who runs one.</p>
   <p><button type="button" class="btn" data-share hidden>SEND THIS PAGE</button> <span class="send-note" data-share-note>Copy the address from the top of your browser.</span></p>

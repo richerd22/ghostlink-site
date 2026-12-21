@@ -186,7 +186,7 @@ const Practice = (() => {
     const up = el('button', '', '+'); up.type = 'button'; up.setAttribute('aria-label', 'Tempo up'); up.addEventListener('click', () => act({ do: 'tempo', deck: n, step: 1 }));
     const sel = el('select'); sel.setAttribute('aria-label', 'Load on deck ' + n);
     sel.append(el('option', '', 'LOAD…'));
-    for (const t of c.library) { const o = el('option', '', t.title + ' · ' + t.artist + ' · ' + t.bpm); o.value = t.id; sel.append(o); }
+    for (const t of c.library) { const o = el('option', '', t.title + ' · ' + t.artist + ' · ' + t.bpm + ' BPM'); o.value = t.id; sel.append(o); }
     sel.addEventListener('change', () => { if (sel.value) act({ do: 'load', deck: n, id: +sel.value }); sel.selectedIndex = 0; });
     ctl.append(play, cue, mas, dn, up, el('span', 'pr-bpm'), sel);
     root.append(top, sub, bar, ctl);

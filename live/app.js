@@ -319,8 +319,8 @@ function setAlert(p) {
     a.onclick = () => a.classList.toggle('open');
   } else if (p && !gone) {
     a._h = null; a.title = '';
-    a.classList.toggle('oneline', LINK_PROBLEM.test(p.title)); // #174: link trouble is one line off DECKS too; tap for the rest
-    a.innerHTML = `<b>${esc(p.title)}</b><span>${esc(p.fix)}</span>` + (p.sticky ? '' : '<button type="button" class="mini" data-dismiss title="Put this warning away for tonight (this phone)">OK</button>');
+    a.classList.toggle('oneline', true); // #174 link trouble, #259 every booth warning: one quiet line (what + the start of the fix); tap for the rest
+    a.innerHTML = `<b>${esc(p.title)}</b><span>${esc(p.fix)}</span>` + (p.sticky ? '' : '<button type="button" class="mini" data-dismiss title="Fold it away on this phone: it stays counted in NEEDS YOU until it\'s fixed">OK</button>');
     const b = a.querySelector('[data-dismiss]');
     a.onclick = e => { if (!e.target.closest('button')) a.classList.toggle('open'); };
     if (b) b.onclick = () => { try { localStorage.setItem(alertKey(p), '1'); } catch (e) {} if (S.status) renderHeader(); else a.hidden = true; };
@@ -1246,8 +1246,8 @@ function renderPlayed() {
     const head = j < 0 ? '' : j > 0 ? `<li class="dj-sep" data-mark="${list[j].at}"${who}>${esc(setLab(j - 1) + ' → ' + setLab(j))}</li>`
       : `<li class="dj-sep"${who}>${esc(setLab(j))}</li>`;
     lastDj = t.dj;
-    return head + `<li><time>${clock(t.at)}</time><span class="deckno">${t.player}</span>` +
-      `<span class="what">${esc(t.title)} <span>${esc(t.artist)}</span></span><span class="bpm">${t.bpm.toFixed(1)}</span></li>`;
+    return head + `<li data-at="${t.at}" data-p="${t.player}"><time>${clock(t.at)}</time><span class="deckno">${t.player}</span>` +
+      `<span class="what">${esc(t.title)} <span>${esc(t.artist)}</span></span><span class="bpm">${t.bpm.toFixed(1)}<small> BPM</small></span></li>`;
   }).join('') || `<li class="empty-note">${viewNight ? 'Nothing logged that night.' : 'Nothing on air yet tonight.'}</li>`;
   const r = recapOf(list);
   $('recap').innerHTML = r ? [
@@ -1650,7 +1650,7 @@ async function pollRooms() {
 function roomLine(d) {
   const air = (d || []).filter(x => x.load === 'LOADED' && x.onAir && x.playing);
   const t = air.find(x => x.master) || air[0];
-  return t ? `<span class="air">ON AIR</span> ${esc(t.title || '')} · ${t.effectiveBpm ? t.effectiveBpm.toFixed(0) : '--'}` : '<span class="off">quiet</span>';
+  return t ? `<span class="air">ON AIR</span> ${esc(t.title || '')} · ${t.effectiveBpm ? t.effectiveBpm.toFixed(0) + ' BPM' : '--'}` : '<span class="off">quiet</span>';
 }
 function renderRooms() {
   const strip = $('roomsStrip');
@@ -2899,7 +2899,7 @@ function stackCanvas(p, pos) {
       const rate = 1 + (d.pitch || 0) / 100, i = d.info || {};
       const up = DV.time === 'elapsed' || !d.durationMs;
       const key = i.key ? camelot(i.key) || i.key : '';
-      facts = (d.effectiveBpm ? d.effectiveBpm.toFixed(1) : '--') + ' ' + ((d.pitch || 0) >= 0 ? '+' : '') + (d.pitch || 0).toFixed(2) + '%'
+      facts = (d.effectiveBpm ? d.effectiveBpm.toFixed(1) + ' BPM' : '-- BPM') + ' ' + ((d.pitch || 0) >= 0 ? '+' : '') + (d.pitch || 0).toFixed(2) + '%'
         + (key ? ' ' + key : '') + ' ' + (up ? mmss(pos / rate) : '-' + mmss((d.durationMs - pos) / rate));
     }
     if (row._sn.textContent !== facts) row._sn.textContent = facts;
@@ -3102,8 +3102,22 @@ function swipeable(t) {
 // Back to top: a small button once a long tab is scrolled down.
 let toTopShown = false;
 function toTop() {
-  const show = window.scrollY > 700;
+  let show = window.scrollY > 700;
+  // Dec 21: never sit on top of another button (it covered MARK DROP at 480x300): stand aside while one is under it.
+  if (show) show = !toTopCovers();
   if (show !== toTopShown) { toTopShown = show; $('toTop').hidden = !show; }
+}
+function toTopCovers() {
+  const b = $('toTop'), was = b.hidden;
+  b.hidden = false;
+  const r = b.getBoundingClientRect();
+  b.hidden = was;
+  for (const el of document.querySelectorAll('button:not(.to-top), a.btn, input, select')) {
+    if (!el.offsetParent) continue;
+    const q = el.getBoundingClientRect();
+    if (q.right > r.left - 4 && q.left < r.right + 4 && q.bottom > r.top - 4 && q.top < r.bottom + 4) return true;
+  }
+  return false;
 }
 addEventListener('scroll', () => { if (!toTopRaf) toTopRaf = requestAnimationFrame(() => { toTopRaf = 0; toTop(); }); }, { passive: true });
 let toTopRaf = 0;

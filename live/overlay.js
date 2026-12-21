@@ -89,7 +89,7 @@ const Overlay = (() => {
     if (!np) return null;
     if (!np.on) {
       // #128 BY EAR: a laptop night (no DJ Link deck), THE EAR hears the BPM: the chip only, said honestly
-      const ear = typeof np.earBpm === 'number' && np.earBpm > 0 && p.chip && p.bpm ? bpmText(np.earBpm) + ' · BY EAR' : '';
+      const ear = typeof np.earBpm === 'number' && np.earBpm > 0 && p.chip && p.bpm ? bpmText(np.earBpm) + ' · ' + (np.earSrc || 'BY EAR') : ''; // #258 the source
       return ear ? { main: null, prev: [], chip: ear, key: 'ear' } : null;
     }
     const title = s(np.title), artist = s(np.artist), dj = p.dj ? s(np.dj) : '';

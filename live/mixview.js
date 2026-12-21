@@ -490,7 +490,7 @@ const MixView = (() => {
     const title = typeof Views !== 'undefined' && Views.title ? Views.title(x.t, d) : [d.artist, d.title].filter(Boolean).join(' - ');
     if (x.t.textContent !== title) x.t.textContent = title;
     const rate = 1 + (d.pitch || 0) / 100, k = keyOf(d);
-    const f = (d.effectiveBpm ? bpmText(d.effectiveBpm) : '--') + ' ' + ((d.pitch || 0) >= 0 ? '+' : '') + (d.pitch || 0).toFixed(2) + '%'
+    const f = (d.effectiveBpm ? bpmText(d.effectiveBpm) + ' BPM' : '-- BPM') + ' ' + ((d.pitch || 0) >= 0 ? '+' : '') + (d.pitch || 0).toFixed(2) + '%'
       + (k ? ' ' + k : '') + (d.durationMs ? ' -' + mmssOf((d.durationMs - pos) / rate) : '');
     if (x.f.textContent !== f) x.f.textContent = f;
   }

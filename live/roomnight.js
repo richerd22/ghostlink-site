@@ -39,6 +39,20 @@ const RoomNight = (() => {
     return { pts: pts.map(p => ({ x: (p.at - a) / span, y: Math.max(0, Math.min(1, (p.bpm - 60) / 120)) })), lo: Math.round(lo), hi: Math.round(hi), from: a, to: z };
   }
 
+  /** A set's silence: a gap this long or longer starts a new set (a changeover); shorter is a stop inside a set. */
+  const SET_GAP_MS = 120000;
+  /** #259: the by-ear parts joined into sets: [{from, to, dj, parts}]. Pure. */
+  function sets(parts) {
+    const out = [];
+    for (const p of parts || []) {
+      const cur = out[out.length - 1];
+      const fresh = !cur || p.why === 'start' || p.why === 'lineup' || (p.why === 'silence' && (p.gapMs == null || p.gapMs >= SET_GAP_MS));
+      if (fresh) out.push({ from: p.from, to: p.to, dj: p.dj || null, parts: 1 });
+      else { cur.to = p.to; cur.parts++; if (!cur.dj && p.dj) cur.dj = p.dj; }
+    }
+    return out;
+  }
+
   /** What the card says, or null (nothing heard tonight). r = /api/room/night. Pure. */
   function view(r, skew) {
     if (!r || r.none) return null;
@@ -53,13 +67,16 @@ const RoomNight = (() => {
     if (l) out.facts.push(['LOUDEST 10 MIN', r0(l.db) + (l.src === 'line' ? ' LUFS' : ' dB') + ' · ' + hm(l.from, skew) + '-' + hm(l.to, skew)]);
     const parts = r.parts || [];
     const p = parts.length ? parts[parts.length - 1] : null;
+    const ss = sets(parts), cur = ss.length ? ss[ss.length - 1] : null;
     if (p) {
       const bits = [];
       if (p.avgBpm != null) bits.push('~' + Math.round(p.avgBpm) + ' BPM');
       if (p.roomAvg != null) bits.push(r0(p.roomAvg) + ' dB AVG');
       else if (p.lufs != null) bits.push(r0(p.lufs) + ' LUFS');
       if (p.loud10 && p.loud10.db != null) bits.push('LOUDEST ' + r0(p.loud10.db) + (p.loud10.src === 'line' ? ' LUFS' : ' dB'));
-      if (bits.length) out.facts.push([parts.length > 1 ? 'THIS SET (' + parts.length + ')' : 'THIS SET', (p.dj ? p.dj + ' · ' : '') + 'SINCE ' + hm(p.from, skew) + ' · ' + bits.join(' · ')]);
+      // #259 (Dec 20: "THIS SET (11) SINCE 01:43" on one laptop set): a set starts at the start, a new DJ or 2+ minutes of
+      // silence; a tempo move or a short stop is the same set. Its numbers are the part on now (the tempo right now).
+      if (bits.length) out.facts.push([ss.length > 1 ? 'SET ' + ss.length : 'THIS SET', ((cur && cur.dj) || p.dj ? ((cur && cur.dj) || p.dj) + ' · ' : '') + 'SINCE ' + hm(cur ? cur.from : p.from, skew) + ' · ' + bits.join(' · ')]);
     }
     if (room && r.roomPeak != null) out.facts.push(['PEAK', r0(r.roomPeak) + ' dB', true]);
     if (r.clipMinutes >= 3) out.facts.push(['SOUND IN', 'CLIPPED ' + r.clipMinutes + ' MIN' + (r.clipFrom ? ' FROM ' + hm(r.clipFrom, skew) : ''), false, true]);
@@ -79,7 +96,7 @@ const RoomNight = (() => {
     if (!st || st.roomOnNow !== 'byear') return true;
     return !!st.byEarTonight;
   }
-  if (typeof document === 'undefined') return { bars, line, view, shown };
+  if (typeof document === 'undefined') return { bars, line, view, shown, sets };
 
   // ---------- the page ----------
   const NS = 'http://www.w3.org/2000/svg';
@@ -230,6 +247,6 @@ const RoomNight = (() => {
   setInterval(fetchIt, page === 'dash' ? 10000 : 15000);
   setInterval(paintAll, 1000);
   fetchIt();
-  return { bars, line, view, shown };
+  return { bars, line, view, shown, sets };
 })();
 if (typeof module !== 'undefined') module.exports = RoomNight;

@@ -14,8 +14,8 @@
 <link rel="stylesheet" href="help.css">
 
 <!-- tpa-meta-pixel: Meta base code, loaded only after a YES. See the footer note. -->
-<script>(function(){var K='tpa-consent',P='1187380577150008',v=null;try{v=localStorage.getItem(K)}catch(e){}if(navigator.globalPrivacyControl)return;function load(){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',P);fbq('track','PageView')}if(v==='yes'){load();return}if(v==='no')return;function ask(){var d=document.createElement('div');d.className='px-ask';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookies');d.innerHTML='<span>Can a Meta pixel count this visit for our ads? <a href="https://thirdpolararch.com/privacy">What we collect</a></span>'+'<button type="button" data-v="no">NO THANKS</button><button type="button" data-v="yes">OK</button>';d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;try{localStorage.setItem(K,b.dataset.v)}catch(x){}d.remove();if(b.dataset.v==='yes')load()});document.body.appendChild(d)}if(document.body)ask();else document.addEventListener('DOMContentLoaded',ask)})();</script>
-<style>.px-note{display:block;margin-top:.6em;font-size:.82em;opacity:.72}.px-note a{color:inherit}.px-ask{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px;background:#000;color:#fff;border:1px solid #444;font:inherit;font-size:14px}.px-ask span{flex:1 1 220px}.px-ask a{color:inherit}.px-ask button{font:inherit;padding:8px 14px;background:#000;color:#fff;border:1px solid #fff;cursor:pointer}.px-ask button[data-v=yes]{background:#fff;color:#000}</style>
+<script>(function(){var K='tpa-consent',P='1187380577150008',v=null;try{v=localStorage.getItem(K)}catch(e){}if(navigator.globalPrivacyControl)return;function load(){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',P);fbq('track','PageView')}if(v==='yes'){load();return}if(v==='no')return;function ask(){var d=document.createElement('div');d.className='px-ask';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookies');d.innerHTML='<span>Meta pixel: count this visit from our ads? <a href="https://thirdpolararch.com/privacy">More</a></span>'+'<button type="button" data-v="no">NO THANKS</button><button type="button" data-v="yes">OK</button>';d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;try{localStorage.setItem(K,b.dataset.v)}catch(x){}d.remove();if(b.dataset.v==='yes')load()});document.body.appendChild(d)}if(document.body)ask();else document.addEventListener('DOMContentLoaded',ask)})();</script>
+<style>.px-note{display:block;margin-top:.6em;font-size:.82em;opacity:.72}.px-note a{color:inherit}.px-ask{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:50;display:flex;gap:6px;align-items:center;padding:5px 5px 5px 10px;background:#000;color:#fff;border:1px solid #444;font:inherit;font-size:12px;line-height:1.3;max-width:640px;margin:0 auto}.px-ask span{flex:1 1 auto;min-width:0}.px-ask a{color:inherit}.px-ask button{flex:0 0 7em;font:inherit;min-height:32px;padding:4px 6px;background:#000;color:#fff;border:1px solid #fff;cursor:pointer}</style>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GHOST LINK">
 <meta property="og:title" content="GEAR TO BUY - GHOST LINK HELP">
@@ -149,6 +149,28 @@
 <li><b>Where to put them:</b> a small tripod or a clamp at the back of the booth, away from the DJ's hands and the decks. Power from a wall plug, not from the box, for anything bigger than a webcam.</li>
 </ul>
 <p>The box records video to its own card, up to the size you pick (about an hour of one camera at 2 GB).</p>
+
+<h3 id="cameras-more">WHICH CAMERA FOR WHAT</h3>
+<ul>
+<li><b>Webcams:</b> the CAMERAS card says COPY when a webcam sends H.264 (cheapest for the box, and it can record and go live at once) and ENCODING when it sends MJPEG. A webcam with a built-in mic is fine: the box keeps that mic only to line the camera up after the night, never as the mix.</li>
+<li><b>HDMI capture sticks:</b> for a camera with an HDMI out, an action camera with HDMI out, or the visuals laptop. They send MJPEG, so they are the one camera the box encodes.</li>
+<li><b>Network (RTSP) cameras:</b> security and IP cameras, PTZ cameras, and phone apps that serve RTSP. Set the video to H.264 in the camera's app. Their own sound (AAC is best) is kept with the video, so they line up exactly after the night. Wired is steadier than Wi-Fi for a long night.</li>
+<li><b>Action cameras:</b> through an HDMI capture stick, or as a network camera when its app can serve RTSP. Webcam modes that need an app on a computer don't work on the box.</li>
+<li><b>Phones:</b> the CAM page in the browser, no app needed. Or an RTSP camera app, which makes the phone a network camera.</li>
+<li><b>For CROWD MOVING:</b> a camera that sees the floor, high up, with the lights out of the picture as much as you can.</li>
+<li><b>For LOAD-IN PHOTOS:</b> any camera that sees the booth and the gear.</li>
+</ul>
+
+<h2 id="mixer-outputs">WHICH MIXER OUTPUT FOR SOUND IN</h2>
+<ul>
+<li><b>REC OUT first:</b> it doesn't follow the master knob, so the level stays steady all night.</li>
+<li><b>No REC OUT? BOOTH or a second master (MASTER 2):</b> these follow their own knob. Keep them out of the red: the SOUND IN meter on the dashboard says CLIPPING when it's too hot, and a clipped feed also makes the box's ear and tempo worse.</li>
+<li><b>A mixer whose MASTER 2 runs hot</b> (a DJM-S11 did on one night): turn that output down a little (the master knob, or the output level in the mixer's own settings if it has one), or use BOOTH with its knob lower. Then check the meter again.</li>
+<li><b>Music in the room that isn't on the mixer</b> (a phone into the house system before doors) isn't heard by SOUND IN. Play it through the DJ mixer if you want it in the recording.</li>
+</ul>
+
+<h2 id="link-apps">APPS THAT SPEAK LINK</h2>
+<p>Link (Ableton Link) shares the tempo between apps on the same Wi-Fi. DJ software that speaks it: rekordbox, Serato DJ Pro and Traktor. VJ and music apps: Resolume, Ableton Live and many others. Put the laptop on the same network as GHOST LINK and turn Link on in the app. More: <a href="how-to/with-resolume.html">Resolume</a>, <a href="how-to/laptop-djs.html">laptop DJs</a>.</p>
 
     </article>
     <p class="stuck">Still stuck? <a href="mailto:hello@thirdpolararch.com">hello@thirdpolararch.com</a> · <a href="index.html">All help</a></p>

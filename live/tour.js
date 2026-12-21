@@ -58,9 +58,17 @@ const Tour = (() => {
   document.querySelectorAll('[data-tour]').forEach(b => b.addEventListener('click', start));
   document.querySelectorAll('[data-build-dash]').forEach(b => b.addEventListener('click', build));
   const q = new URLSearchParams(location.search);
+  let tries = 0; const st0 = () => tries++ === 0;
   let seen = true;
   try { seen = localStorage.getItem('toured') === '1'; } catch (e) { /* no storage: don't nag */ }
   const viewOnly = document.body.classList.contains('remote') || location.hostname.endsWith('trycloudflare.com');
-  if (!seen && !viewOnly && !q.has('notour') && !q.has('embed') && !q.has('role') && !q.has('layout') && !location.hash) setTimeout(() => { if (document.body.classList.contains('firstrun-on')) return; if (typeof Roles197 !== 'undefined' && Roles197.pick) Roles197.pick(start); else start(); }, 600); // #136: never over FIRST RUN; #197: WHO ARE YOU TONIGHT? instead (JUST THE DECKS skips; this tour stays in HELP)
+  if (!seen && !viewOnly && !q.has('notour') && !q.has('embed') && !q.has('role') && !q.has('layout') && !location.hash) (function later() { // #259: never over the main view while music plays (a phone opened mid-night): it waits for a quiet moment
+    setTimeout(() => {
+      if (document.body.classList.contains('firstrun-on')) return;
+      const st = typeof S !== 'undefined' && S.status;
+      if (!st || (st.music && st.music.on)) return later();
+      if (typeof Roles197 !== 'undefined' && Roles197.pick) Roles197.pick(start); else start();
+    }, st0() ? 600 : 3000);
+  })(); // #136: never over FIRST RUN; #197: WHO ARE YOU TONIGHT? instead (JUST THE DECKS skips; this tour stays in HELP)
   return { start, build, BUILD };
 })();

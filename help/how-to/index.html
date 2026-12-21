@@ -14,8 +14,8 @@
 <link rel="stylesheet" href="../help.css">
 
 <!-- tpa-meta-pixel: Meta base code, loaded only after a YES. See the footer note. -->
-<script>(function(){var K='tpa-consent',P='1187380577150008',v=null;try{v=localStorage.getItem(K)}catch(e){}if(navigator.globalPrivacyControl)return;function load(){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',P);fbq('track','PageView')}if(v==='yes'){load();return}if(v==='no')return;function ask(){var d=document.createElement('div');d.className='px-ask';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookies');d.innerHTML='<span>Can a Meta pixel count this visit for our ads? <a href="https://thirdpolararch.com/privacy">What we collect</a></span>'+'<button type="button" data-v="no">NO THANKS</button><button type="button" data-v="yes">OK</button>';d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;try{localStorage.setItem(K,b.dataset.v)}catch(x){}d.remove();if(b.dataset.v==='yes')load()});document.body.appendChild(d)}if(document.body)ask();else document.addEventListener('DOMContentLoaded',ask)})();</script>
-<style>.px-note{display:block;margin-top:.6em;font-size:.82em;opacity:.72}.px-note a{color:inherit}.px-ask{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px;background:#000;color:#fff;border:1px solid #444;font:inherit;font-size:14px}.px-ask span{flex:1 1 220px}.px-ask a{color:inherit}.px-ask button{font:inherit;padding:8px 14px;background:#000;color:#fff;border:1px solid #fff;cursor:pointer}.px-ask button[data-v=yes]{background:#fff;color:#000}</style>
+<script>(function(){var K='tpa-consent',P='1187380577150008',v=null;try{v=localStorage.getItem(K)}catch(e){}if(navigator.globalPrivacyControl)return;function load(){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',P);fbq('track','PageView')}if(v==='yes'){load();return}if(v==='no')return;function ask(){var d=document.createElement('div');d.className='px-ask';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookies');d.innerHTML='<span>Meta pixel: count this visit from our ads? <a href="https://thirdpolararch.com/privacy">More</a></span>'+'<button type="button" data-v="no">NO THANKS</button><button type="button" data-v="yes">OK</button>';d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;try{localStorage.setItem(K,b.dataset.v)}catch(x){}d.remove();if(b.dataset.v==='yes')load()});document.body.appendChild(d)}if(document.body)ask();else document.addEventListener('DOMContentLoaded',ask)})();</script>
+<style>.px-note{display:block;margin-top:.6em;font-size:.82em;opacity:.72}.px-note a{color:inherit}.px-ask{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:50;display:flex;gap:6px;align-items:center;padding:5px 5px 5px 10px;background:#000;color:#fff;border:1px solid #444;font:inherit;font-size:12px;line-height:1.3;max-width:640px;margin:0 auto}.px-ask span{flex:1 1 auto;min-width:0}.px-ask a{color:inherit}.px-ask button{flex:0 0 7em;font:inherit;min-height:32px;padding:4px 6px;background:#000;color:#fff;border:1px solid #fff;cursor:pointer}</style>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GHOST LINK">
 <meta property="og:title" content="HOW TO - GHOST LINK HELP">
@@ -85,6 +85,7 @@
   <a href="crossovers.html"><b>THE PLAYER IN YOUR OTHER MODES</b><span>Guests' songs at a bar, a first dance on cue, walk-on music, LISTEN BACK, a station ID.</span></a>
   <a href="karaoke-lyrics.html"><b>KARAOKE WITH LYRICS</b><span>The singer's backing track, and the words big on the TV.</span></a>
   <a href="laptop-djs.html"><b>LAPTOP DJS: BPM BY EAR</b><span>No DJ Link? A sound card hears the BPM and the drop.</span></a>
+  <a href="tempo-sources.html"><b>TEMPO SOURCES: A BETTER BPM</b><span>NOT SURE, FIX THE BPM, LINK LISTEN, MIDI CLOCK IN.</span></a>
   <a href="record-a-set.html"><b>RECORD A SET</b><span>With a USB sound card. Only when you choose.</span></a>
   <a href="studio.html"><b>RECORD YOUR OWN SET (STUDIO)</b><span>A box in a studio room: START, STOP, take your set home.</span></a>
   <a href="radio.html"><b>RADIO: SHOWS, ON AIR AND A PLAY LOG</b><span>A show schedule, ON AIR on the screens, each show recorded, a play log.</span></a>
@@ -107,14 +108,20 @@
   <a href="music-at-this-venue.html"><b>SET A VENUE'S MUSIC NOTES</b><span>Usual times, BPM, NOT HERE.</span></a>
   <a href="all-nights.html"><b>LOOK BACK AT EVERY NIGHT</b><span>ALL NIGHTS, by venue, DJ or artist.</span></a>
   <a href="end-of-night.html"><b>THE END OF NIGHT CARD</b><span>One card per night, MUSIC OFF kept or not.</span></a>
+  <a href="the-night-in-order.html"><b>WHAT HAPPENED TONIGHT, IN ORDER</b><span>The night as a list, music in the room, NEEDS YOU.</span></a>
   <a href="spare.html"><b>A SPARE BOX</b><span>A second box takes over by itself if the first goes quiet.</span></a>
   <a href="private-event.html"><b>A PRIVATE EVENT</b><span>Run of show with MC cues, MUST PLAY, DO NOT PLAY.</span></a>
   <a href="noise-log.html"><b>A NOISE LOG</b><span>The level every minute, a limit line, an export.</span></a>
   <a href="bar.html"><b>BAR / BACKGROUND MUSIC</b><span>A sound ceiling, quiet hours, a house clock.</span></a>
+  <a href="my-screen.html"><b>MY SCREEN: THE TILES THAT MATTER TONIGHT</b><span>Tonight's numbers, unused ones hidden, your order. Whole names on a tap, SAVED IDS.</span></a>
+  <a href="holiday-looks.html"><b>HOLIDAY LOOKS</b><span>A knit hat, a party hat, a heart: a small touch on the ghost a few days a year.</span></a>
   <a href="house-screen.html"><b>HOUSE SCREEN: YOUR SLIDES ON THE TVS</b><span>Your pictures while nothing plays, a TONIGHT slide, a calm COUNTER CARD.</span></a>
   <a href="cameras.html"><b>CAMERAS: RECORD VIDEO WITH THE SET</b><span>Webcams, HDMI capture, network cameras and phones, next to the sound. CAMERA WALL, FRAMING CHECK, BOOTH CAM ON THE TV, OBS.</span></a>
   <a href="go-live-camera.html"><b>GO LIVE WITH A CAMERA</b><span>One camera and the mixer's clean sound to YouTube, Twitch or any stream address.</span></a>
   <a href="multicam.html"><b>MULTICAM DIRECTOR: A CUT THAT FOLLOWS THE NIGHT</b><span>Camera roles, layouts, your logo, edit the cut, highlights and DJ packs.</span></a>
+  <a href="replay-buffer.html"><b>REPLAY BUFFER: SAVE THE LAST 2 MIN</b><span>One tap saves the last minutes of every camera into FILES, while the cameras record.</span></a>
+  <a href="crowd-moving.html"><b>CROWD MOVING</b><span>How much the room moves, from a camera pointed at the floor. A rough reading, never who.</span></a>
+  <a href="time-lapse.html"><b>TIME-LAPSE AND LOAD-IN PHOTOS</b><span>A short time-lapse of the night, and a picture from every camera at load-in and load-out.</span></a>
   <a href="events-out.html"><b>EVENTS OUT: WEBHOOKS AND OBS</b><span>Send what happens tonight to Discord, Slack, your own tools or OBS.</span></a>
   <a href="practice.html"><b>PRACTICE</b><span>Pretend decks or a recorded night, to rehearse with every screen.</span></a>
   <a href="whats-tonight.html"><b>WHAT'S TONIGHT?</b><span>One tap sets the box up for tonight. QR posters too.</span></a>

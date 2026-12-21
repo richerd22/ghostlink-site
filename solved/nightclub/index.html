@@ -16,8 +16,8 @@
 <link rel="stylesheet" href="../show.css">
 
 <!-- tpa-meta-pixel: Meta base code, loaded only after a YES. See the footer note. -->
-<script>(function(){var K='tpa-consent',P='1187380577150008',v=null;try{v=localStorage.getItem(K)}catch(e){}if(navigator.globalPrivacyControl)return;function load(){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',P);fbq('track','PageView')}if(v==='yes'){load();return}if(v==='no')return;function ask(){var d=document.createElement('div');d.className='px-ask';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookies');d.innerHTML='<span>Can a Meta pixel count this visit for our ads? <a href="https://thirdpolararch.com/privacy">What we collect</a></span>'+'<button type="button" data-v="no">NO THANKS</button><button type="button" data-v="yes">OK</button>';d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;try{localStorage.setItem(K,b.dataset.v)}catch(x){}d.remove();if(b.dataset.v==='yes')load()});document.body.appendChild(d)}if(document.body)ask();else document.addEventListener('DOMContentLoaded',ask)})();</script>
-<style>.px-note{display:block;margin-top:.6em;font-size:.82em;opacity:.72}.px-note a{color:inherit}.px-ask{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 14px;background:#000;color:#fff;border:1px solid #444;font:inherit;font-size:14px}.px-ask span{flex:1 1 220px}.px-ask a{color:inherit}.px-ask button{font:inherit;padding:8px 14px;background:#000;color:#fff;border:1px solid #fff;cursor:pointer}.px-ask button[data-v=yes]{background:#fff;color:#000}</style>
+<script>(function(){var K='tpa-consent',P='1187380577150008',v=null;try{v=localStorage.getItem(K)}catch(e){}if(navigator.globalPrivacyControl)return;function load(){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init',P);fbq('track','PageView')}if(v==='yes'){load();return}if(v==='no')return;function ask(){var d=document.createElement('div');d.className='px-ask';d.setAttribute('role','dialog');d.setAttribute('aria-label','Cookies');d.innerHTML='<span>Meta pixel: count this visit from our ads? <a href="https://thirdpolararch.com/privacy">More</a></span>'+'<button type="button" data-v="no">NO THANKS</button><button type="button" data-v="yes">OK</button>';d.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;try{localStorage.setItem(K,b.dataset.v)}catch(x){}d.remove();if(b.dataset.v==='yes')load()});document.body.appendChild(d)}if(document.body)ask();else document.addEventListener('DOMContentLoaded',ask)})();</script>
+<style>.px-note{display:block;margin-top:.6em;font-size:.82em;opacity:.72}.px-note a{color:inherit}.px-ask{position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));z-index:50;display:flex;gap:6px;align-items:center;padding:5px 5px 5px 10px;background:#000;color:#fff;border:1px solid #444;font:inherit;font-size:12px;line-height:1.3;max-width:640px;margin:0 auto}.px-ask span{flex:1 1 auto;min-width:0}.px-ask a{color:inherit}.px-ask button{flex:0 0 7em;font:inherit;min-height:32px;padding:4px 6px;background:#000;color:#fff;border:1px solid #fff;cursor:pointer}</style>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="GHOST LINK">
 <meta property="og:title" content="YOU RUN A NIGHTCLUB - GHOST LINK">
@@ -95,6 +95,7 @@
 <ul>
 <li><p><b class="ui">PLAYED</b>: the tracklist, set by set, under the right DJ.</p></li>
 <li><p><b class="ui">END OF NIGHT</b> card: tracks, hours, DJs, and whether MUSIC OFF was kept, to the second.</p></li>
+<li><p><b class="ui">THE NIGHT SO FAR</b>: what happened when, in order. Soundcheck, doors, each DJ on, quiet gaps, clipping, music off.</p></li>
 <li><p><b class="ui">NIGHT REPORT</b>: planned set times next to the real ones, dead air, Wi-Fi drops, notes, the night log. Print it.</p></li>
 <li><p>Royalty setlists per DJ or set, and a SHARE CARD picture to post.</p></li>
 <li><p>A set recording handed to the DJ by QR, if you recorded it.</p></li>
@@ -113,6 +114,13 @@
 
 <h2 id="camera-live">THE BOOTH ON CAMERA, ON THE TVS AND LIVE</h2>
 <p>Put the booth cam on the TVs (in a corner, on its own screen, or between your HOUSE SCREEN slides), check every angle with one FRAMING CHECK before doors, and see all cameras at once on the CAMERA WALL. Want the night out there? GO LIVE sends one camera and the mixer's clean sound to YouTube or Twitch from the box. Each one off until you turn it on. <a href="../../help/how-to/cameras.html#tv">Booth cam</a> · <a href="../../help/how-to/go-live-camera.html">Go live</a>.</p>
+
+<h2 id="my-screen">ONLY THE TILES YOU USE TONIGHT</h2>
+<p>Not counting the door tonight? No lineup? A laptop set? The tiles that mean nothing tonight step aside by themselves, and every screen says how many hid, with SHOW THEM. Put the rest in your own order, PIN one, HIDE one: the TVs, the dashboard and the HARD STOP panels all follow. Big on any TV with MY SCREEN. <a href="../../help/how-to/my-screen.html">How</a>.</p>
+<h2 id="saved-ids">SEE THE WHOLE NAME, UN-SAVE AN ID</h2>
+<p>A long title cut short? One tap shows the whole name, and that tap never saves anything. SAVE ID is a second, clear button. Saved IDs from the panels, phones and the dashboard are one list for tonight, and anyone at the venue can UN-SAVE one. <a href="../../help/how-to/my-screen.html#saved-ids">How</a>.</p>
+<h2 id="holiday-looks">A HAT FOR THE HOLIDAYS</h2>
+<p>A knit hat and a little snow in late December, a party hat on New Year's Eve, a witch's hat at Halloween: a small touch on the ghost, on every screen, only if you pick it. <a href="../../help/how-to/holiday-looks.html">How</a>.</p>
 
 <h2>WORKS WITH WHAT YOU ALREADY USE</h2>
 <ul>

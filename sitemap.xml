@@ -46,6 +46,7 @@
 <url><loc>https://ghostlink.cold.fyi/help/how-to/cameras.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/crew-code.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/crossovers.html</loc></url>
+<url><loc>https://ghostlink.cold.fyi/help/how-to/crowd-moving.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/cues-and-carts.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/dead-air-safety-net.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/drop-in.html</loc></url>
@@ -56,6 +57,7 @@
 <url><loc>https://ghostlink.cold.fyi/help/how-to/get-the-tracklist.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/go-live-camera.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/hide-what-i-dont-use.html</loc></url>
+<url><loc>https://ghostlink.cold.fyi/help/how-to/holiday-looks.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/house-screen.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/karaoke-lyrics.html</loc></url>
@@ -73,6 +75,7 @@
 <url><loc>https://ghostlink.cold.fyi/help/how-to/mobile-dj.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/multicam.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/music-at-this-venue.html</loc></url>
+<url><loc>https://ghostlink.cold.fyi/help/how-to/my-screen.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/name-a-set.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/night-presets.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/night-safety.html</loc></url>
@@ -85,6 +88,7 @@
 <url><loc>https://ghostlink.cold.fyi/help/how-to/radio.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/record-a-set.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/record-with-a-sound-card.html</loc></url>
+<url><loc>https://ghostlink.cold.fyi/help/how-to/replay-buffer.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/restart-reading.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/sell-or-hand-on.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/send-a-crew-call.html</loc></url>
@@ -99,7 +103,10 @@
 <url><loc>https://ghostlink.cold.fyi/help/how-to/stop-at-curfew.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/studio.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/take-your-set.html</loc></url>
+<url><loc>https://ghostlink.cold.fyi/help/how-to/tempo-sources.html</loc></url>
+<url><loc>https://ghostlink.cold.fyi/help/how-to/the-night-in-order.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/themes.html</loc></url>
+<url><loc>https://ghostlink.cold.fyi/help/how-to/time-lapse.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/timecode.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/turn-it-off.html</loc></url>
 <url><loc>https://ghostlink.cold.fyi/help/how-to/update-the-box.html</loc></url>
@@ -149,4 +156,5 @@
 <url><loc>https://ghostlink.cold.fyi/solved/radio/</loc></url>
 <url><loc>https://ghostlink.cold.fyi/solved/studio/</loc></url>
 <url><loc>https://ghostlink.cold.fyi/start-here/</loc></url>
+<url><loc>https://ghostlink.cold.fyi/whats-new/</loc></url>
 </urlset>

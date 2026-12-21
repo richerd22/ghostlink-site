@@ -143,7 +143,7 @@ const Archive = (() => {
       `<span class="what">${esc(t.title)} <span>${esc(t.artist || '')}</span>` +
       `<small>${t.plays ? '' : 'SOUNDCHECK / PRACTICE ONLY · '}LAST ${esc(day(t.lastNight))}${t.lastVenue ? ' · ' + esc(t.lastVenue) : ''}${t.lastDj ? ' · ' + esc(t.lastDj) : ''}` +
       `${t.venues.length > 1 ? ' · ' + t.venues.length + ' VENUES' : ''}${t.djs.length > 1 ? ' · ' + t.djs.length + ' DJS' : ''}</small></span>` +
-      `<span class="bpm">${t.bpm ? t.bpm.toFixed(1) : ''}</span></li>`).join('') || '<li class="empty-note">Nothing on file matches.</li>';
+      `<span class="bpm">${t.bpm ? t.bpm.toFixed(1) + '<small> BPM</small>' : ''}</span></li>`).join('') || '<li class="empty-note">Nothing on file matches.</li>';
   }
 
   function show() {

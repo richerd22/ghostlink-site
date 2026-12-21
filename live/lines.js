@@ -59,6 +59,29 @@ const Lines = (() => {
     const asks = [...new Set(wanted)].filter(k => ASKS.includes(k)).sort((a, b) => rank(a) - rank(b));
     return asks.slice(1);
   }
+  /**
+   * #259 CALM, NEVER MISSING (Richard, Dec 21: "calmer must never mean missing something real"). The safety lines: they
+   * are never folded behind +N MORE by a hint, and whatever of them is not on screen (a second warning, one put away
+   * with OK, a line folded in the corner window) is counted in one NEEDS YOU chip that stays until it's fixed.
+   */
+  const SAFETY = ['hold', 'alert', 'alerts', 'dnp', 'deaf', 'recstop', 'noise', 'weather'];
+  /** Hints that wait while music plays: never over the night (they show at the next quiet moment). */
+  const NIGHT_WAIT = ['tonight', 'sound', 'hsapp', 'milestone'];
+  /**
+   * How many real things need someone, and how many of them aren't on screen now. st = /api/status; shown = the safety
+   * keys on screen (not folded); alertShows = the top banner shows a booth problem (not put away); small = the corner
+   * window (only the first DEAD AIR / USB line shows). Pure.
+   */
+  function needs(st, shown, alertShows, small) {
+    const probs = (st && st.problems) || [], al = (st && st.alerts) || [];
+    const other = (shown.wanted || []).filter(k => SAFETY.includes(k) && k !== 'alert' && k !== 'alerts');
+    const n = probs.length + al.length + other.length;
+    let seen = (alertShows && probs.length ? 1 : 0) + (shown.keys.includes('alerts') ? (small ? Math.min(1, al.length) : al.length) : 0)
+      + other.filter(k => shown.keys.includes(k)).length;
+    return { n, hidden: Math.max(0, n - seen) };
+  }
+  const needsText = n => 'NEEDS YOU · ' + n;
+
   /** Lines tapped away for the night on this phone: [key, the element, the words on its title]. */
   const NIGHT_AWAY = [['mixcloud', 'mixcloudNow', 'Tap to hide for tonight']];
 
@@ -82,7 +105,7 @@ const Lines = (() => {
   }
   const moreText = n => '+' + n + ' MORE';
 
-  if (typeof document === 'undefined') return { ORDER, pick, cap, moreText, SMALL_MAX, MAX, NIGHT_AWAY, ASKS, waiting };
+  if (typeof document === 'undefined') return { ORDER, pick, cap, moreText, SMALL_MAX, MAX, NIGHT_AWAY, ASKS, waiting, needs, needsText, SAFETY, NIGHT_WAIT };
 
   const css = document.createElement('style');
   css.textContent = `
@@ -93,7 +116,11 @@ const Lines = (() => {
     .ln-more[hidden] { display: none !important; }
     body.ln-small .ln-more { margin: 3px 10px 0 auto; padding: 0 8px; min-height: 20px; }
     .deckbar .ln-more { display: inline-block; margin: 0 8px 0 auto; }
-    #mixcloudNow { cursor: pointer; }`;
+    #mixcloudNow { cursor: pointer; }
+    .ln-needs { display: block; margin: 4px 16px 0 auto; font: inherit; font-size: 11px; letter-spacing: .1em; background: none; color: var(--warn, #ffb000);
+      border: 1px solid var(--warn, #ffb000); padding: 2px 10px; min-height: 24px; cursor: pointer; }
+    .ln-needs[hidden] { display: none !important; }
+    body.ln-small .ln-needs { margin: 3px 10px 0 auto; padding: 0 8px; min-height: 20px; }`;
   document.head.appendChild(css);
 
   const more = document.createElement('button');
@@ -101,6 +128,11 @@ const Lines = (() => {
   more.setAttribute('aria-expanded', 'false');
   const anchor = document.getElementById('eonReady') || document.getElementById('boothAsks');
   if (anchor) anchor.insertAdjacentElement('afterend', more);
+  // #259 NEEDS YOU: the real warnings not on screen right now, one tap to STATUS where every one of them is listed
+  const needBtn = document.createElement('button');
+  needBtn.type = 'button'; needBtn.className = 'ln-needs'; needBtn.id = 'needsYou'; needBtn.hidden = true;
+  needBtn.addEventListener('click', () => { location.hash = '#status'; });
+  more.insertAdjacentElement('beforebegin', needBtn);
   let open = false, openAt = 0, lastSig = '';
   const OPEN_MS = 30000; // an opened list folds itself again after 30 s: the corner window goes back to the decks
   more.addEventListener('click', () => { open = !open; openAt = Date.now(); lastSig = ''; tick(); });
@@ -140,6 +172,8 @@ const Lines = (() => {
       }
     }
     const wait = waiting(wanted); // #177: one question at a time
+    const st = typeof S !== 'undefined' && S.status;
+    if (st && st.music && st.music.on) for (const k of NIGHT_WAIT) if (wanted.includes(k) && !wait.includes(k)) wait.push(k); // #259: hints wait for a quiet moment
     wait.forEach(k => { wanted.splice(wanted.indexOf(k), 1); delete extra[k]; });
     const fitted = document.body.classList.contains('fit-decks') && document.body.dataset.view === 'decks';
     // beside the decks the button sits in the DECKS bar (no extra row taken from the decks); elsewhere under the lines
@@ -162,10 +196,20 @@ const Lines = (() => {
       more.setAttribute('aria-expanded', String(open));
       more.title = open ? 'Fold the lower lines again' : 'Folded: ' + real.fold.concat(Object.keys(extra)).map(k => (ORDER.find(o => o[0] === k) || [])[2]).join(' · ');
     }
-    if (sig !== lastSig) { lastSig = sig; if (typeof FIT !== 'undefined') FIT.sig = ''; } // the corner window refits round it
+    // #259 NEEDS YOU: counted from the box's own lists, so a warning put away (OK) or folded stays counted until it's fixed
+    const alertEl = document.getElementById('alert');
+    const nd = st && !S.demo ? needs(st, { keys: real.show.filter(k => !fold.includes(k)), wanted }, !!(alertEl && !alertEl.hidden && !alertEl.classList.contains('compact')), small) : { n: 0, hidden: 0 };
+    needBtn.hidden = !nd.hidden || (stop && !stop.hidden) || document.body.dataset.view === 'status';
+    if (!needBtn.hidden) {
+      const t = needsText(nd.n);
+      if (needBtn.textContent !== t) needBtn.textContent = t;
+      needBtn.title = nd.hidden + ' not on screen now: tap for the list (STATUS). It stays until each one is fixed.';
+      if (needBtn.parentElement !== more.parentElement) more.insertAdjacentElement('beforebegin', needBtn);
+    }
+    if (sig + nd.hidden !== lastSig) { lastSig = sig + nd.hidden; if (typeof FIT !== 'undefined') FIT.sig = ''; } // the corner window refits round it
   }
   setInterval(() => { try { tick(); } catch (e) { /* never break the dashboard */ } }, 500);
   addEventListener('resize', () => { try { tick(); } catch (e) {} });
-  return { ORDER, pick, cap, moreText, tick, SMALL_MAX, MAX, NIGHT_AWAY, ASKS, waiting };
+  return { ORDER, pick, cap, moreText, tick, SMALL_MAX, MAX, NIGHT_AWAY, ASKS, waiting, needs, needsText, SAFETY, NIGHT_WAIT };
 })();
 if (typeof module !== 'undefined') module.exports = Lines;

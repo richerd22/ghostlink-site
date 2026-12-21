@@ -64,7 +64,7 @@ const NoDecks = (() => {
     const conf = e && e.conf != null ? ' Sure: ' + Math.round(e.conf * 100) + '%.' : '';
     if (bpmNow) out.facts.push(['BPM', bpmNow, false, 'by ear from the sound card, a comb over the last ' + (s.earMode === 'fast' ? '8' : '12')
       + ' s of kicks; one decimal once 8+ readings agree within 0.3 BPM, else ~.' + conf]);
-    if (b.bpmLow != null) out.facts.push(['RANGE', Math.round(b.bpmLow) === Math.round(b.bpmHigh) ? String(Math.round(b.bpmLow)) : Math.round(b.bpmLow) + '-' + Math.round(b.bpmHigh), !!bpmNow,
+    if (b.bpmLow != null) out.facts.push(['RANGE', (Math.round(b.bpmLow) === Math.round(b.bpmHigh) ? String(Math.round(b.bpmLow)) : Math.round(b.bpmLow) + '-' + Math.round(b.bpmHigh)) + ' BPM', !!bpmNow,
       'the steady minutes tonight' + (b.avgBpm != null ? ', average ' + b.avgBpm : '') + '. Unsure minutes never count.']);
     out.facts.push(['DROPS', String(b.drops || 0) + (b.lastDrop ? ' · last ' + hm(b.lastDrop.at) : ''), false,
       'big drops: the low end back after 8+ bars without it (' + (b.dropsAll || 0) + ' drops of any length).'

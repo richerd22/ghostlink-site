@@ -35,6 +35,7 @@ const ScreenFit = (() => {
     ['counter', 'counter.html', 'COUNTER CARD'],
     ['boothcam', 'boothcam.html', 'BOOTH CAM'],
     ['framing', 'camwall.html', 'FRAMING CHECK'],
+    ['myscreen', 'myscreen.html', 'MY SCREEN'], // #260 the tiles that matter tonight
   ];
   const OWN_ROTATE = ['stage.html', 'crowd.html']; // these turn themselves (#128): no box needed for rotate alone
   const FRAME_KEYS = ['safe', 'w', 'h', 'x', 'y'];

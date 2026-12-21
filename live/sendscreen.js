@@ -24,6 +24,7 @@ const SendScreen = (() => {
     ['counter', 'counter.html', 'COUNTER CARD'],
     ['boothcam', 'boothcam.html', 'BOOTH CAM'],
     ['framing', 'camwall.html', 'FRAMING CHECK'],
+    ['myscreen', 'myscreen.html', 'MY SCREEN'], // #260 the tiles that matter tonight
   ];
   const KINDS = [
     ['tv', 'SMART TV'],

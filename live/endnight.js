@@ -56,7 +56,7 @@ const EndNight = (() => {
   const ear = c => c.source === 'ear';
   /** The four big numbers: decks (TRACKS ...) or by ear (MUSIC, BPM BY EAR, AVG, BIG DROPS). */
   const numbers = c => ear(c)
-    ? [['MUSIC', c.hours], ['BPM BY EAR', bpm(c)], ['AVG', c.avgBpm == null ? '--' : c.avgBpm], ['DROPS', c.byEar && c.byEar.drops != null ? c.byEar.drops : '--']]
+    ? [['MUSIC', c.hours], ['BPM BY EAR', bpm(c)], ['AVG BPM', c.avgBpm == null ? '--' : c.avgBpm], ['DROPS', c.byEar && c.byEar.drops != null ? c.byEar.drops : '--']]
     : [['TRACKS', c.tracks], ['HOURS', c.hours], ['BPM', bpm(c)], ['AVG BPM', c.avgBpm == null ? '--' : c.avgBpm]];
   const clock = ms => { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
     return h + ':' + String(m).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
