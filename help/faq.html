@@ -68,7 +68,7 @@
 <h2 id="do-i-need-an-app">DO I NEED AN APP?</h2>
 <p>No. Everything works in any browser, on any phone, tablet, laptop or TV. Guests and crew never need an app. Apps if you want them: GHOST LINK for Mac and the HARD STOP app. See <a href="../apps/">APPS</a>.</p>
 <h2 id="is-there-a-mac-app">IS THERE A MAC APP?</h2>
-<p>Yes, free and optional: <a href="desktop.html">GHOST LINK for Mac</a>. It shows every box side by side, brings a night's files home, and on a night with no box runs GHOST LINK on the Mac itself. <a href="../download/">Download</a>.</p>
+<p>Yes, free and optional: <a href="desktop.html">GHOST LINK for Mac</a>. It shows every box side by side, brings a night's files home, and on a night with no box runs GHOST LINK on the Mac itself. It can also fill a TV or projector plugged into the Mac with a GHOST LINK screen (SCREEN OUT), and send music from the Mac to the box (SEND A PLAYLIST). <a href="../download/">Download</a>.</p>
 <h2 id="without-the-box">CAN I USE GHOST LINK WITHOUT THE BOX?</h2>
 <p>Yes, on a Mac. In GHOST LINK for Mac, turn on <b class="ui">NO BOX TONIGHT</b>: the Mac runs GHOST LINK itself, with an address phones open. It starts in <b class="ui">LISTEN ONLY</b> (beats and tempo, never a player number) until you <b class="ui">JOIN</b>. Best on a separate Mac on the DJ network. It also plays <b class="ui">PRACTICE DECKS</b> and <b class="ui">REPLAY A NIGHT</b> with no DJ gear at all. See <a href="desktop.html#no-box-tonight">NO BOX TONIGHT</a> and <a href="../solved/no-box/">no box, just a Mac</a>.</p>
 <h2 id="does-it-work-with-hard-stop">DOES IT WORK WITH HARD STOP?</h2>
@@ -96,6 +96,8 @@
 <p>GHOST LINK reads the DJ network. Players in laptop or controller mode (Serato, rekordbox over USB to a laptop) don't talk on it, so those decks don't show. DJs playing from USB on the other decks still do. Nothing to change for the laptop DJ. With a USB sound card on the mixer, the box still hears their BPM, the beat and the drop, marked BY EAR (<a href="how-to/laptop-djs.html">LAPTOP DJS: BPM BY EAR</a>; for laptop and touring DJs: <a href="../solved/laptop-dj/">what it does for you</a>). A mixer with no network port (a DJM-S9, for example) doesn't show either; the decks still do if they're linked to each other.</p>
 <h2 id="the-bpm-by-ear-is-wrong">THE BPM BY EAR READS 132 (OR 176) AND THE SONG IS 88.</h2>
 <p>A half-time beat (hip hop, R&amp;B, trap) can fool any ear: the hats and the snare fit more than one tempo. GHOST LINK now checks the kick and the snare apart to tell them apart, and when it still can't, it shows the number with a question mark (<b class="ui">~88?</b>) and <b class="ui">NOT SURE</b> instead of a wrong number that looks sure. To be exact every time, turn on <b class="ui">FIX THE BPM</b> (one tap: x2, /2, x2/3, x3/2 or TAP) or take the tempo from the DJ software with <b class="ui">LINK LISTEN</b> or <b class="ui">MIDI CLOCK IN</b>. <a href="how-to/tempo-sources.html">TEMPO SOURCES</a>.</p>
+<h2 id="the-bpm-is-slow-to-change">THE NEW TRACK IS PLAYING BUT THE BPM STILL SHOWS THE OLD ONE.</h2>
+<p>The ear now notices a new track at a new tempo within a few seconds and listens to it alone: the new BPM shows in about 10 seconds. If the new tempo could be the old one heard another way (100 after 150), it says <b class="ui">NOT SURE</b> for a short while first. A breakdown with no kick keeps the BPM; that isn't a new track. Each fix you make (and LINK LISTEN or MIDI CLOCK IN) also teaches the box which tempos this room plays, for the next night here. <a href="how-to/tempo-sources.html#new-track">TEMPO SOURCES</a>.</p>
 <h2 id="where-did-the-bpm-come-from">WHERE DID THAT BPM COME FROM?</h2>
 <p>It says, right next to the number: <b class="ui">BY EAR</b> (the sound card), <b class="ui">FROM LINK</b> (the DJ software over Ableton Link), <b class="ui">MIDI CLOCK</b>, <b class="ui">FIXED BY HAND</b> (the crew), or the deck's own when a DJ Link deck plays. LINK LISTEN and MIDI CLOCK IN only listen: GHOST LINK never sends a tempo to the DJ's laptop, and they never drive the lights. <a href="how-to/tempo-sources.html">TEMPO SOURCES</a>.</p>
 <h2 id="my-sound-card-clips">THE SOUND CARD CLIPS. DOES THE BPM STILL WORK?</h2>
@@ -160,6 +162,8 @@
 <p>No. Copied cameras cost almost nothing, and the one encoded camera runs at low priority and gets smaller or stops if the box is busy or warm. The decks, the DJ network and the sound recording always come first. <a href="how-to/cameras.html#busy">More</a>.</p>
 <h2 id="cameras-privacy">WHAT ABOUT PEOPLE'S PRIVACY?</h2>
 <p>The room is told: the TVs show CAMERAS ON and there's a poster to print. The video stays on the box; nothing is streamed or sent anywhere unless the owner taps GO LIVE, and only the owner can download or delete it. <a href="how-to/cameras.html#people">More</a>.</p>
+<h2 id="camera-password">IS MY CAMERA'S PASSWORD SAFE ON THE BOX?</h2>
+<p>Yes. A network camera's password stays on the box: pages show it as stars, and the box's logs and downloads hide it, along with stream keys and Wi-Fi passwords. <a href="how-to/cameras.html">How cameras work</a>.</p>
 <h2 id="go-live">CAN I STREAM A CAMERA LIVE FROM THE BOX?</h2>
 <p>Yes. GO LIVE sends one camera and the mixer's clean sound to YouTube, Twitch or any rtmp:// address, with no laptop in the booth. The camera must already send H.264 (most network cameras and many webcams); the box passes it on as it is. The stream key stays on the box and is never shown again. If the box gets busy or hot, the stream stops and the night carries on. Off until the owner sets it up. <a href="how-to/go-live-camera.html">How</a> · <a href="../solved/content/">More</a>.</p>
 <h2 id="camera-hub">CAN I USE THE BOX'S CAMERAS IN OBS OR RESOLUME?</h2>
@@ -235,8 +239,9 @@
 <footer>
   <div class="wrap">
     <a class="tpa" href="https://thirdpolararch.com" aria-label="Third Polar Arch"><img src="../tpa-lockup-on-dark.svg" alt="Third Polar Arch" width="160" height="22"></a>
-    <p class="main">GHOST LINK is a Third Polar Arch device. Boston.</p>
-    <p><a href="mailto:hello@thirdpolararch.com">hello@thirdpolararch.com</a> · <a href="../apps/">Apps</a></p>
+    <p class="main">GHOST LINK is made by <a href="https://thirdpolararch.com">Third Polar Arch</a>, a music and arts collective in Boston.</p>
+    <p><a href="mailto:hello@thirdpolararch.com">hello@thirdpolararch.com</a> · <a href="../apps/">Apps</a> · <a href="../whats-new/">What's new</a></p>
+    <p>Also by Third Polar Arch: <a href="https://hardstop.cold.fyi">HARD STOP</a> / <a href="https://club.cold.fyi">club.cold.fyi</a> / <a href="https://map.cold.fyi">map.cold.fyi</a></p>
     <p>Built on <a href="https://github.com/Deep-Symmetry/beat-link">beat-link</a> by Deep Symmetry (EPL-2.0). Type is JetBrains Mono (OFL).</p>
     <p>Works with PRO DJ LINK players such as the CDJ-3000. Not affiliated with, certified or endorsed by Pioneer DJ or AlphaTheta. PRO DJ LINK, rekordbox and CDJ are trademarks of their respective owners. Raspberry Pi is a trademark of Raspberry Pi Ltd.</p>
     <p>made with &lt;3 in Boston by <a href="https://thirdpolararch.com">Third Polar Arch</a> · <a href="https://thirdpolararch.com/terms">Terms</a> · <a href="https://thirdpolararch.com/privacy">Privacy</a></p>

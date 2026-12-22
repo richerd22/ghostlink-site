@@ -9,11 +9,11 @@
   "url": "https://github.com/richerd22/ghostlink-site/releases/latest/download/GHOST-LINK-for-Mac.dmg",
   "tag": "mac-1.0.1083",
   "notes": [
-    "The first download.",
+    "SCREEN OUT: a GHOST LINK screen (stage clock, now playing, karaoke, the crew screen ...) fills a TV, projector or LED wall plugged into the Mac.",
+    "SEND A PLAYLIST: music files from the Mac onto the box's THE PLAYER, as one playlist.",
     "BOXES: every box on your network side by side, with OPEN DASHBOARD and PULL THE NIGHT.",
     "NO BOX TONIGHT: GHOST LINK itself on the Mac, LISTEN ONLY until you JOIN.",
     "PRACTICE DECKS and REPLAY A NIGHT, to rehearse with every screen.",
-    "A ghost in the menu bar. START AT LOGIN is off unless you turn it on.",
-    "Tells you when a newer version is out (it asks this site once a day; turn off CHECK FOR A NEWER VERSION and it never asks). It never downloads anything by itself."
+    "Tells you when a newer version is out. It never downloads anything by itself."
   ]
 }

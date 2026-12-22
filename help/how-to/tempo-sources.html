@@ -68,6 +68,12 @@
 <p>Sometimes two tempos fit the music (88 and 132 often do). Then the number shows with a question mark, like <b class="ui">~88?</b>, and <b class="ui">NOT SURE</b> with the other one it might be. A NOT SURE number is never called steady, so nothing that waits for a steady BPM uses it. It goes when the box is sure again.</p>
 <p>The ear also copes with a line that's too hot: when the sound card clips, the flattened peaks are redrawn before it listens, so the beat still reads.</p>
 
+<h2 id="new-track">A NEW TRACK, A NEW NUMBER</h2>
+<p>When the DJ drops a new track at a different tempo, the box notices within a few seconds and listens to the new track alone, so the new BPM shows in about 10 seconds instead of up to half a minute. If the new tempo could just be the old one heard another way (100 after 150, say), it shows as NOT SURE for a little while, until it's had a proper listen. A breakdown with no kick is not a new track: the BPM holds through it.</p>
+
+<h2 id="learns">IT LEARNS THE ROOM</h2>
+<p>Every fix, and every minute of LINK LISTEN or MIDI CLOCK IN, teaches the box what this room really plays. On the next night there, when two tempos fit the music equally well, it picks the one this room plays far more often (88 in a hip hop room, 174 in a drum and bass room). It still says NOT SURE when it isn't: the room only picks which number goes first. What the ear heard on its own never decides between 87 and 174, only what you or the DJ software told it.</p>
+
 <h2 id="fix">FIX THE BPM</h2>
 <ol class="how">
   <li><p>Owner, once: <b class="ui">ALL SETTINGS</b> &rarr; <b class="ui">FIX THE BPM</b> &rarr; <b class="ui">ON</b>.</p></li>
@@ -75,7 +81,7 @@
   <li><p>Reading 133 and it's really 89? Tap <b class="ui">x2/3</b>. Reading 176 and it's 88? Tap <b class="ui">/2</b>. Or tap <b class="ui">TAP</b> on the beat four times or more.</p></li>
   <li><p>The number now says <b class="ui">FIXED BY HAND</b>. It follows small changes and holds until the music changes (a new track), then goes back to <b class="ui">BY EAR</b> by itself. <b class="ui">BY EAR</b> ends it now.</p></li>
 </ol>
-<p>Each fix is kept on the box, so the ear learns what this room plays.</p>
+<p>Each fix is kept on the box, so the ear learns what this room plays (see <a href="#learns">IT LEARNS THE ROOM</a>).</p>
 
 <h2 id="link">LINK LISTEN</h2>
 <p>rekordbox, Serato, Traktor, Ableton Live and Resolume can share their tempo over Ableton Link. If the DJ's laptop is on the same network as the box with Link turned on, the box can read it.</p>
@@ -114,8 +120,9 @@
 <footer>
   <div class="wrap">
     <a class="tpa" href="https://thirdpolararch.com" aria-label="Third Polar Arch"><img src="../../tpa-lockup-on-dark.svg" alt="Third Polar Arch" width="160" height="22"></a>
-    <p class="main">GHOST LINK is a Third Polar Arch device. Boston.</p>
-    <p><a href="mailto:hello@thirdpolararch.com">hello@thirdpolararch.com</a> · <a href="../../apps/">Apps</a></p>
+    <p class="main">GHOST LINK is made by <a href="https://thirdpolararch.com">Third Polar Arch</a>, a music and arts collective in Boston.</p>
+    <p><a href="mailto:hello@thirdpolararch.com">hello@thirdpolararch.com</a> · <a href="../../apps/">Apps</a> · <a href="../../whats-new/">What's new</a></p>
+    <p>Also by Third Polar Arch: <a href="https://hardstop.cold.fyi">HARD STOP</a> / <a href="https://club.cold.fyi">club.cold.fyi</a> / <a href="https://map.cold.fyi">map.cold.fyi</a></p>
     <p>Built on <a href="https://github.com/Deep-Symmetry/beat-link">beat-link</a> by Deep Symmetry (EPL-2.0). Type is JetBrains Mono (OFL).</p>
     <p>Not affiliated with Pioneer DJ or AlphaTheta.</p>
     <p>made with &lt;3 in Boston by <a href="https://thirdpolararch.com">Third Polar Arch</a> · <a href="https://thirdpolararch.com/terms">Terms</a> · <a href="https://thirdpolararch.com/privacy">Privacy</a></p>
