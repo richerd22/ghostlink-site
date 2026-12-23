@@ -341,7 +341,7 @@ const SetInsights = (() => {
       const list = Array.isArray(ns) ? ns.slice().sort().reverse() : [];
       if (cur && !list.includes(cur)) list.unshift(cur);
       const day = (n, year) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(n || ''); if (!m) return n || ''; const d = new Date(+m[1], +m[2] - 1, +m[3], 12);
-  return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()] + ' ' + ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][+m[2] - 1] + ' ' + (+m[3]) + (year || +m[1] !== new Date().getFullYear() ? ' ' + m[1] : ''); }
+  return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()] + ' ' + ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][+m[2] - 1] + ' ' + (+m[3]) + (year || +m[1] !== new Date(Date.now() - 432e5).getFullYear() ? ' ' + m[1] : ''); }
       p.replaceChildren(...list.slice(0, 120).map(n => new Option(day(n), n, n === cur, n === cur))); // #174: FRI DEC 4
     } catch (e) { p.hidden = true; }
     p.onchange = () => { location.search = '?night=' + encodeURIComponent(p.value); };

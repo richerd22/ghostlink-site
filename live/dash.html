@@ -550,6 +550,8 @@ window.GLEarly = (function () {
     <div class="local-only" id="mobileBox"><div class="buttons"><a class="btn" href="gig.html">OPEN MOBILE DJ</a></div><div class="note" id="mobileLine">A gear list to tick at load-in and again at load-out (anything not ticked out is named), and a card for each room you've played: rules, power, Wi-Fi notes, notes from last time. Optional: the night never waits for a tick.</div></div>
     <h2 class="local-only" data-k="my-screen">MY SCREEN</h2><!-- #260 the tiles that matter tonight, tiles.js; myscreen.html for a TV -->
     <div class="local-only" id="myScreenBox"></div>
+    <h2 class="local-only" data-k="midnight-countdown">MIDNIGHT COUNTDOWN</h2><!-- #267 New Year's Eve or any moment: the DJ's line, the TVs' last seconds, countdown.js -->
+    <div class="local-only" id="countdownBox"></div>
     <h2 class="local-only" data-k="holiday-looks">HOLIDAY LOOKS</h2><!-- #260 a small touch on the ghost a few days a year (owner pick, off by default), holiday.js -->
     <div class="local-only" id="holidayBox"></div>
     <h2 class="local-only" data-k="wantlist">WANTLIST</h2>
@@ -726,7 +728,7 @@ window.GLEarly = (function () {
     <h2 data-k="box">BOX DETAILS</h2>
     <dl class="facts" id="facts"></dl>
     <h2 data-k="tools">TOOLS</h2>
-    <div class="buttons"><button type="button" data-demo>DEMO</button><button type="button" data-tour>SHOW THE TOUR</button><a class="btn" href="arcade.html" id="arcadeLink" onclick="if(/[?&]embed/.test(location.search))this.href='arcade.html?embed=1'">BOO'S ARCADE</a><a class="btn" href="wrapped.html?night=all">GHOST WRAPPED</a><!-- #146 --></div>
+    <div class="buttons"><button type="button" data-demo>DEMO</button><button type="button" data-tour>SHOW THE TOUR</button><a class="btn" href="arcade.html" id="arcadeLink" onclick="if(/[?&]embed/.test(location.search))this.href='arcade.html?embed=1'">BOO'S ARCADE</a><a class="btn" href="wrapped.html?night=all">GHOST WRAPPED</a><!-- #146 --><a class="btn local-only" href="year.html" title="The box's own year on one page, and a picture to post">YOUR YEAR</a><!-- #268 --></div>
     <div class="note">DEMO: made-up tracks on empty players, only on this phone. The ghost, theme and text size: <a href="#help/display">HELP &rarr; DISPLAY</a>. <button type="button" class="q" data-tip aria-label="More">?</button></div>
     <div class="note tip" hidden>DEMO plays made-up tracks on any empty player so you can show someone everything with nothing plugged in. Nothing is saved or sent. TEST RUN is for setting up a box at a new venue: each line ticks itself as that part works.</div>
     <details class="testrun" id="testRun">
@@ -953,7 +955,7 @@ window.GLEarly = (function () {
 <script src="housescreen.js" data-optional></script><script src="stems.js" data-optional></script><!-- #254 STEMS card --><!-- #249 HOUSE SCREEN card --><script src="cameras.js" data-optional></script><!-- #252 CAMERAS card --><script src="cammore.js" data-optional></script><!-- #261 REPLAY BUFFER, CROWD MOVING, TIME-LAPSE, LOAD-IN PHOTOS on the CAMERAS card --><script src="spare.js" data-optional></script><script src="event.js" data-optional></script><!-- #236 PRIVATE EVENT / NOISE LOG / BAR: cards + booth lines --><!-- #223 SPARE card + the calm SPARE TOOK OVER line -->
 <script src="practice.js" data-optional></script><!-- #224 PRACTICE DECKS / REPLAY A NIGHT (owner) -->
 <script src="practicebar.js" data-optional></script><script src="poweroff.js" data-optional></script><script src="studioset.js" data-optional></script><script src="plusmodes.js" data-optional></script><script src="funmodes.js" data-optional></script><script src="road.js" data-optional></script><script src="clips.js" data-optional></script><script src="multicam.js" data-optional></script><!-- #237 BATTLE / FITNESS chips + cards, the B2B split --><!-- #235 ON AIR / ACT chips, RADIO + OPEN MIC cards --><!-- #231 STUDIO screen switch, YOUR SET TO GO card, the owner's STUDIO card --><!-- #224 the PRACTICE / REPLAY strip on every screen -->
-<script src="holiday.js" data-optional></script><script src="tiles.js" data-optional></script><script src="saved.js" data-optional></script><!-- #260 HOLIDAY LOOKS, MY SCREEN, SAVED IDS + whole names on a tap -->
+<script src="countdown.js" data-optional></script><script>if (typeof Countdown !== 'undefined') Countdown.start('dash');</script><!-- #267 MIDNIGHT COUNTDOWN: the DJ's line + the owner's card --><script src="holiday.js" data-optional></script><script src="tiles.js" data-optional></script><script src="saved.js" data-optional></script><!-- #260 HOLIDAY LOOKS, MY SCREEN, SAVED IDS + whole names on a tap -->
 <script src="modes.js" data-optional></script><!-- #234 MODES: WHAT'S TONIGHT?, HIDE WHAT I DON'T USE, QR POSTERS; own file (calm.js stays last) -->
 <script src="calm.js"></script><!-- #145 CALM: STATUS order + MORE, ALL SETTINGS sections, NOW hides empty blocks; last, own file -->
 <div id="offScreen" class="off-screen" hidden><pre class="ghost asleep">  .--.

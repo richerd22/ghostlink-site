@@ -1558,9 +1558,10 @@ const inMin = ms => { const m = Math.max(0, Math.ceil(ms / 60000)), h = Math.flo
 
 /** A lineup line typed without a time is stored as 12:00, the start of the night: "all night" on screen. */
 const untimed = s => !s.start || s.start === '12:00';
-/** #174 one date everywhere: "FRI DEC 4" (the year only when it isn't this one). File names and links keep 2026-12-04. */
-function glDay(n, year) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(n || ''); if (!m) return n || ''; const d = new Date(+m[1], +m[2] - 1, +m[3], 12);
-  return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()] + ' ' + ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][+m[2] - 1] + ' ' + (+m[3]) + (year || +m[1] !== new Date().getFullYear() ? ' ' + m[1] : ''); }
+/** #174 one date everywhere: "FRI DEC 4" (the year only when it isn't this one). File names and links keep 2026-12-04.
+ *  #271 "this one" = the night's year (noon to noon): at 1 am on Jan 1 tonight is still THU DEC 31, not DEC 31 2026. */
+function glDay(n, year, now) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(n || ''); if (!m) return n || ''; const d = new Date(+m[1], +m[2] - 1, +m[3], 12);
+  return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()] + ' ' + ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][+m[2] - 1] + ' ' + (+m[3]) + (year || +m[1] !== new Date((now == null ? Date.now() : now) - 432e5).getFullYear() ? ' ' + m[1] : ''); }
 function nightLabel(d) { return glDay(d); }
 function openNightForm(n) {
   if (!unlocked) return needUnlock();

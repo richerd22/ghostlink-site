@@ -17,7 +17,7 @@
   'use strict';
   var MIN = 60000;
   var VENUE = { id: 'the-roller-rink', name: 'THE ROLLER RINK', notes: '', players: 4, address: '', rooms: '', gear: '', contacts: '', wifi: [], home: false };
-  var today = new Date(Date.now() - 12 * 3600 * 1000).toISOString().slice(0, 10); // a night runs noon to noon
+  var today = (function (d) { return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); })(new Date(Date.now() - 12 * 3600 * 1000)); // a night runs noon to noon, local (#271: not the UTC date)
   var t0 = Date.now();
   function ago(min) { return t0 - min * MIN; }
   function two(n) { return (n < 10 ? '0' : '') + n; }

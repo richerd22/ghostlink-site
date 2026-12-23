@@ -18,7 +18,10 @@ const Holiday = (() => {
     if (m) return IDS.includes(m[1]) ? m[1] : null;
     return boxLook && IDS.includes(boxLook.id) ? boxLook.id : null;
   }
-  if (typeof document === 'undefined') return { pick, IDS };
+  /** #270 HOLIDAY LOOKS: HOW MUCH (the box's `motion`): full (as #260 shipped), still, or hat (the hat only). Pure. */
+  const MOTIONS = ['full', 'still', 'hat'];
+  function motion(boxAnswer) { const m = boxAnswer && boxAnswer.motion; return MOTIONS.includes(m) ? m : 'full'; }
+  if (typeof document === 'undefined') return { pick, IDS, motion };
 
   const svg = s => 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" ' + s + '</svg>') + '")';
   // Drawings: small, few colours, muted. (viewBox units; the CSS sizes them in em, so they scale with each ghost.)
@@ -52,6 +55,8 @@ const Holiday = (() => {
     ${Object.keys(HAT).map(k => `pre[data-hol="${k}"]:not(.backed-off)::before { background-image: ${HAT[k]}; }`).join('\n')}
     ${Object.keys(AROUND).map(k => `pre[data-hol="${k}"]:not(.backed-off)::after { background-image: ${AROUND[k]};${TILE[k] ? ' background-repeat: repeat; background-size: 3em 3em;' : ''}${MOVE[k] ? ' animation: ' + MOVE[k] + ';' : ''} }`).join('\n')}
     html.still pre[data-hol]::after { animation-play-state: paused; }
+    pre[data-hol][data-hol-x="still"]::after { animation: none !important; }
+    pre[data-hol][data-hol-x="hat"]::after { display: none; }
     @media (prefers-reduced-motion: reduce) { pre[data-hol]::after { animation: none !important; } }
     .hol-looks { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
     .hol-looks button.on { border-color: var(--fg, #fff); }
@@ -64,10 +69,11 @@ const Holiday = (() => {
   const ghosts = () => document.querySelectorAll('pre.ghost, .top > pre, #idle pre, pre[data-hol-me]');
   let box = null; // the box's answer
   function apply() {
-    const id = pick(location.search, box && box.look);
+    const id = pick(location.search, box && box.look), x = motion(box);
     ghosts().forEach(p => {
       if (p.closest('.hol-try')) return;
       if (id) { if (p.dataset.hol !== id) p.dataset.hol = id; } else if (p.dataset.hol) delete p.dataset.hol;
+      if (x !== 'full') { if (p.dataset.holX !== x) p.dataset.holX = x; } else if (p.dataset.holX) delete p.dataset.holX; // #270
     });
   }
   async function load() {
@@ -128,6 +134,6 @@ const Holiday = (() => {
   load();
   setInterval(() => { try { apply(); } catch (e) {} }, 3000); // pages redraw their ghost; put the look back
   setInterval(load, 10 * 60000);
-  return { pick, apply, IDS };
+  return { pick, apply, IDS, motion };
 })();
 if (typeof module !== 'undefined') module.exports = Holiday;

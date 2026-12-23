@@ -50,7 +50,7 @@ const DjPage = (() => {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   function num(host, label, value) { const d = el('div'); d.append(el('small', null, label), el('b', null, value)); host.append(d); }
   function row(host, a, b, href) { const r = el(href ? 'a' : 'div', 'row'); if (href) r.href = href; r.append(el('span', null, a), el('b', null, b)); host.append(r); return r; }
-  const year = new Date().getFullYear();
+  const year = new Date(Date.now() - 432e5).getFullYear(); // #271 the night's year: after midnight on New Year's Eve, DEC 31 is still this year
 
   function list(j) {
     const c = $('card');

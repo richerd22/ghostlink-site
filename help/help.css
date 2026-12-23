@@ -119,3 +119,7 @@ table.mx td span { display: block; color: var(--grey); font-size: 12px; }
   table.mx td:nth-of-type(3)::before { content: "THEN "; color: var(--grey); font-size: 12px; }
   table.mx td span { display: inline; margin-left: 6px; }
 }
+/* #270 FAQ in sections: a jump list, section headings, the questions under them */
+.doc h3.q { margin: 26px 0 8px; font-size: clamp(15px, 3.8vw, 17px); letter-spacing: .05em; }
+.faq-jump { margin: 8px 0 4px; }
+.faq-jump span { color: var(--grey); }

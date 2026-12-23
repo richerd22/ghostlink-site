@@ -99,7 +99,7 @@
       const nameShow = check('SHOW THAT CLIP TOO', o.nameShow !== 'off', form);
       inputs.textPath = input(o.textPath, F.textPath, 'Text path', form);
       const g1 = el('div', 'lf-grid'); g1.append(field('RESYNC', resync), num('dropColumn', 'DROP: COLUMN'), num('dropLayer', 'OR LAYER'), num('dropClip', 'AND CLIP'));
-      const g2 = el('div', 'lf-grid'); g2.append(num('nameLayer', 'DJ NAME: LAYER'), num('nameClip', 'CLIP'), num('trackLayer', 'ON AIR TRACK: LAYER'), num('trackClip', 'CLIP'), num('singLayer', 'NOW SINGING: LAYER'), num('singClip', 'CLIP')); // #246 KARAOKE's singer
+      const g2 = el('div', 'lf-grid'); g2.append(num('nameLayer', 'DJ NAME: LAYER'), num('nameClip', 'CLIP'), num('trackLayer', 'ON AIR TRACK: LAYER'), num('trackClip', 'CLIP'), num('singLayer', 'NOW SINGING: LAYER'), num('singClip', 'CLIP'), num('countLayer', 'COUNTDOWN: LAYER'), num('countClip', 'CLIP')); // #246 KARAOKE's singer
       const g3 = el('div', 'lf-grid'); g3.append(num('holdColumn', 'HOLD: COLUMN', 'a black one'), num('afterHoldColumn', 'HOLD ENDS: COLUMN'), num('changeoverColumn', 'CHANGEOVER: COLUMN'));
       box.append(tempo, g1, g2, nameShow, field('TEXT PATH ({layer} {clip}: check it in Resolume\'s Edit OSC)', inputs.textPath), g3,
         el('div', 'note', 'The track line follows HIDE IDS (an unreleased track goes as ID - ID).'));

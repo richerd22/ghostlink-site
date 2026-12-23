@@ -33,7 +33,7 @@ const Calm = (() => {
     ['g-box', 'THE BOX', ['controls', 'box', 'updates', 'backup', 'tools', 'setup']], // #174: the everyday ones first
   ];
   // #191: NIGHT DATA and YOUR ACCOUNT moved here from THE BOX (set once, rarely opened); GO and #status/<k> still find them
-  const MORE = ['lights', 'lights-listen', 'show-control', 'osc', 'lights-feed', 'deck-controls', 'announce', 'player', 'api-keys', 'events-out', 'hardstop-hub', 'spare', 'private-event', 'noise-log', 'bar', 'house-screen', 'my-screen', 'holiday-looks', 'cameras', 'practice', 'studio', 'stems', 'radio', 'acts', 'soundcheck', 'battle', 'fitness', 'party', 'share-card', 'set-videos', 'multicam', 'rooms', 'boxes', 'mobile', 'nightdata', 'account', 'sell'];
+  const MORE = ['lights', 'lights-listen', 'show-control', 'osc', 'lights-feed', 'deck-controls', 'announce', 'player', 'api-keys', 'events-out', 'hardstop-hub', 'spare', 'private-event', 'noise-log', 'bar', 'house-screen', 'my-screen', 'holiday-looks', 'midnight-countdown', 'cameras', 'practice', 'studio', 'stems', 'radio', 'acts', 'soundcheck', 'battle', 'fitness', 'party', 'share-card', 'set-videos', 'multicam', 'rooms', 'boxes', 'mobile', 'nightdata', 'account', 'sell'];
   const KNOWN = new Set([...TOP, ...GROUPS.flatMap(g => g[2]), ...MORE]);
 
   /** Where each STATUS section goes: {top, groups: [{id, title, keys}], more}. Unknown keys go in MORE, in page order. */
@@ -88,7 +88,8 @@ const Calm = (() => {
     ['NIGHT SAFETY', false, k => k.startsWith('safety.')], // ladder, hearing card, door, WHO SEES SHOW STOP / HOLD (#152)
     ['THE EAR + RECORDING', false, k => k === 'ear' || k.startsWith('ear.') || k.startsWith('tempo.') || k.startsWith('rec.')], // the sound card's two jobs (#159, #195); #258 TEMPO SOURCES
     ['ON THE DECKS', false, k => k.startsWith('hints.')], // #147 deck tags: SAME TRACK TONIGHT, PLAYED HERE BEFORE, OFTEN NEXT
-    ['SCREENS', false, k => k.startsWith('screens.') || ['fun.tvGhost', 'fun.tvFaces', 'asides.screens', 'room.onNow'].includes(k)], // #204 SCREENS LOOK + the TV's extras
+    ['SCREENS', false, k => k.startsWith('screens.') || k.startsWith('tv.') || ['fun.tvGhost', 'fun.tvFaces', 'asides.screens', 'room.onNow', 'myscreen.autoHide'].includes(k)], // #204 SCREENS LOOK + the TV's extras; #270 TV: WHERE THE BPM CAME FROM, MY SCREEN's tiles
+    ['CALM', false, k => k.startsWith('calm.')], // #270 how much pops up (never whether a warning shows)
     ['WHO SEES WHAT', false, k => ['stream.hideIds', 'watch.olderNights', 'asides.on'].includes(k) || k.startsWith('transitions.')],
     ['FOR THE CROWD', false, k => ['songid', 'wantlist', 'fun.spot'].includes(k) || k.startsWith('requests.')], // #191; #199 SPOT THE CAST
     ['THIS VENUE', false, k => k === 'wifi.mode'],
@@ -108,6 +109,7 @@ const Calm = (() => {
     ['NOISE LOG + BAR', true, k => k.startsWith('noise.') || k.startsWith('bar.')], // #236
     ['HOUSE SCREEN', true, k => k.startsWith('slides.')], // #249
     ['HOLIDAY LOOKS', true, k => k.startsWith('holiday.')], // #260
+    ['MIDNIGHT COUNTDOWN', true, k => k.startsWith('countdown.')], // #267
     ['STEMS', true, k => k.startsWith('stems.')], // #254
     ['CAMERAS', true, k => k.startsWith('cameras.') || k.startsWith('camlive.') || k.startsWith('replay.') || k.startsWith('crowdmove.') || k.startsWith('timelapse.')], // #252 + #256 + #261
     ['HARD STOP', true, k => k.startsWith('goodnight.') || k === 'hsapp.banner'], // #162 USE IN THE HARD STOP APP

@@ -35,6 +35,7 @@ const Lines = (() => {
     ['autostop', '#curfewBar', 'AUTO-STOP armed at MUSIC OFF'],
     ['asks', '#boothAsks', 'BOOTH ASKS from HARD STOP'],
     ['settime', '#setTimeNow, #setTimeDecks', 'SET TIME: fits / runs over / past MUSIC OFF / running late'],
+    ['countdown', '#countdownNow', 'MIDNIGHT COUNTDOWN: MIDNIGHT IN 9:59, then HAPPY NEW YEAR (#267, owner switch)'],
     ['moment', '#momentNow', 'MOMENTS: SPEECHES IN 12'],
     ['setkind', '#setKindAsk', 'WHAT KIND OF SET? music with no decks on the link: LAPTOP / VINYL / CONTROLLER / NOT NOW (#197; an ask)'],
     ['venue', '#venueHintLine', "VENUE FROM WI-FI: YOU'RE AT X - SWITCH TONIGHT? (#160, nodecks.js)"],
@@ -86,7 +87,9 @@ const Lines = (() => {
   const NIGHT_AWAY = [['mixcloud', 'mixcloudNow', 'Tap to hide for tonight']];
 
   /** How many lines may show: 2 in the corner window, else 4. Pure. */
-  function cap(w, h, fitted) { return (h <= 480 || fitted) ? SMALL_MAX : MAX; }
+  function cap(w, h, fitted, want) { return (h <= 480 || fitted) ? SMALL_MAX : (want > 0 ? want : MAX); }
+  /** #270 YOUR WAY: the owner's choice from /api/status `way` (null or missing = the default, today's behaviour). Pure. */
+  function way(st, key, dflt) { const w = st && st.way; return w && w[key] != null ? String(w[key]) : dflt; }
 
   /**
    * Which of the wanted lines show and which fold. wanted = keys wanting to show (any order); extra = key → lines
@@ -105,7 +108,7 @@ const Lines = (() => {
   }
   const moreText = n => '+' + n + ' MORE';
 
-  if (typeof document === 'undefined') return { ORDER, pick, cap, moreText, SMALL_MAX, MAX, NIGHT_AWAY, ASKS, waiting, needs, needsText, SAFETY, NIGHT_WAIT };
+  if (typeof document === 'undefined') return { ORDER, pick, cap, moreText, SMALL_MAX, MAX, NIGHT_AWAY, ASKS, waiting, needs, needsText, SAFETY, NIGHT_WAIT, way };
 
   const css = document.createElement('style');
   css.textContent = `
@@ -173,7 +176,7 @@ const Lines = (() => {
     }
     const wait = waiting(wanted); // #177: one question at a time
     const st = typeof S !== 'undefined' && S.status;
-    if (st && st.music && st.music.on) for (const k of NIGHT_WAIT) if (wanted.includes(k) && !wait.includes(k)) wait.push(k); // #259: hints wait for a quiet moment
+    if (st && st.music && st.music.on && way(st, 'calm.tips', 'wait') !== 'anytime') for (const k of NIGHT_WAIT) if (wanted.includes(k) && !wait.includes(k)) wait.push(k); // #259: hints wait for a quiet moment
     wait.forEach(k => { wanted.splice(wanted.indexOf(k), 1); delete extra[k]; });
     const fitted = document.body.classList.contains('fit-decks') && document.body.dataset.view === 'decks';
     // beside the decks the button sits in the DECKS bar (no extra row taken from the decks); elsewhere under the lines
@@ -182,7 +185,7 @@ const Lines = (() => {
     else if (!lb && anchor && more.previousElementSibling !== anchor) anchor.insertAdjacentElement('afterend', more);
     const small = cap(innerWidth, innerHeight, fitted) === SMALL_MAX;
     document.body.classList.toggle('ln-small', small);
-    const real = pick(wanted, cap(innerWidth, innerHeight, fitted), small ? extra : null);
+    const real = pick(wanted, cap(innerWidth, innerHeight, fitted, +way(st, 'calm.lines', String(MAX))), small ? extra : null); // #270 CALM: LINES AT ONCE
     if (!real.more || Date.now() - openAt > OPEN_MS) open = false; // nothing folded, or 30 s gone: folded again
     const fold = open ? [] : real.fold.slice();
     if (stop && !stop.hidden) fold.splice(0, fold.length, ...wanted); // SHOW STOP covers it all: nothing else competes
@@ -199,17 +202,18 @@ const Lines = (() => {
     // #259 NEEDS YOU: counted from the box's own lists, so a warning put away (OK) or folded stays counted until it's fixed
     const alertEl = document.getElementById('alert');
     const nd = st && !S.demo ? needs(st, { keys: real.show.filter(k => !fold.includes(k)), wanted }, !!(alertEl && !alertEl.hidden && !alertEl.classList.contains('compact')), small) : { n: 0, hidden: 0 };
-    needBtn.hidden = !nd.hidden || (stop && !stop.hidden) || document.body.dataset.view === 'status';
+    const always = way(st, 'calm.needs', 'hidden') === 'always'; // #270 CALM: NEEDS YOU COUNT (ALWAYS = whenever anything needs you)
+    needBtn.hidden = !(nd.hidden || (always && nd.n)) || (stop && !stop.hidden) || document.body.dataset.view === 'status';
     if (!needBtn.hidden) {
       const t = needsText(nd.n);
       if (needBtn.textContent !== t) needBtn.textContent = t;
-      needBtn.title = nd.hidden + ' not on screen now: tap for the list (STATUS). It stays until each one is fixed.';
+      needBtn.title = (nd.hidden ? nd.hidden + ' not on screen now: tap' : 'Tap') + ' for the list (STATUS). It stays until each one is fixed.';
       if (needBtn.parentElement !== more.parentElement) more.insertAdjacentElement('beforebegin', needBtn);
     }
     if (sig + nd.hidden !== lastSig) { lastSig = sig + nd.hidden; if (typeof FIT !== 'undefined') FIT.sig = ''; } // the corner window refits round it
   }
   setInterval(() => { try { tick(); } catch (e) { /* never break the dashboard */ } }, 500);
   addEventListener('resize', () => { try { tick(); } catch (e) {} });
-  return { ORDER, pick, cap, moreText, tick, SMALL_MAX, MAX, NIGHT_AWAY, ASKS, waiting, needs, needsText, SAFETY, NIGHT_WAIT };
+  return { ORDER, pick, cap, moreText, tick, SMALL_MAX, MAX, NIGHT_AWAY, ASKS, waiting, needs, needsText, SAFETY, NIGHT_WAIT, way };
 })();
 if (typeof module !== 'undefined') module.exports = Lines;

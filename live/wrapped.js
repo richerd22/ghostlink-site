@@ -22,7 +22,7 @@ const Wrapped = (() => {
   const name = (t, a) => (t || '') + (a ? ' - ' + a : '');
   /** #174 one date: "SAT NOV 21 2026" (a picture to post keeps its year). */
   const nightWord = n => { const year = true; return (n => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(n || ''); if (!m) return n || ''; const d = new Date(+m[1], +m[2] - 1, +m[3], 12);
-    return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()] + ' ' + ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][+m[2] - 1] + ' ' + (+m[3]) + (year || +m[1] !== new Date().getFullYear() ? ' ' + m[1] : ''); })(n); };
+    return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()] + ' ' + ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][+m[2] - 1] + ' ' + (+m[3]) + (year || +m[1] !== new Date(Date.now() - 432e5).getFullYear() ? ' ' + m[1] : ''); })(n); };
 
   /**
    * The cards, as plain words: [{id, kicker, big, lines: [[label, value], ...], eyes?}]. A card with nothing to say
