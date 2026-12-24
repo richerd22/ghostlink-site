@@ -32,6 +32,7 @@
     ["../solved/no-box/index.html", "NO BOX, JUST A MAC", "SOLVED"],
     ["../solved/mobile-dj/index.html", "YOU'RE A MOBILE DJ", "SOLVED"],
     ["../solved/one-night/index.html", "ONE NIGHT, START TO FINISH", "SOLVED"],
+    ["how-to/new-venue.html", "FIRST NIGHT AT A NEW VENUE: WHAT HAPPENS, WHAT TO CHECK", "HOW TO"],
     ["how-to/venue-wifi.html", "ADD A VENUE'S WI-FI", "HOW TO"],
     ["how-to/wifi-mode.html", "PICK THE WI-FI MODE", "HOW TO"],
     ["how-to/plan-a-night.html", "PLAN A NIGHT", "HOW TO"],
