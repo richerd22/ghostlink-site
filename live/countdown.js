@@ -10,6 +10,8 @@
  *                            CREW SCREEN. 'line': a small box at the top left (any other page). The crew keeps its calls in sight.
  * The box's clock counts, never the screen's own: each answer carries the box's `now`, and the page keeps the skew.
  * ?countdown=test on any of these pages runs a pretend one (13 s) on that screen only; ?countdown=0 = never here.
+ * #274 BARS TO GO (owner's pick, off by default): the DJ's line adds "· 32 BARS" at the tempo playing now (dash only).
+ * ?countdown=test&bars=124 tries it (a pretend 63 s at 124 BPM).
  * Text nodes only. Own file: if it fails, every page carries on without it. Pure parts run under Node.
  */
 const Countdown = (() => {
@@ -27,14 +29,22 @@ const Countdown = (() => {
   function secs(at, now) { const l = at - now; return l > 0 ? Math.ceil(l / 1000) : -Math.floor(-l / 1000); }
   /** "MIDNIGHT IN 9:59". Pure. */
   function leadLine(name, s) { s = Math.max(0, s); return name + ' IN ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  /** #274 BARS TO GO: whole 4-beat bars left at this tempo (rounded up, the box's Countdown.bars); null = none. Pure. */
+  function bars(s, bpm) { return typeof bpm === 'number' && bpm > 0 && s > 0 ? Math.ceil(s * bpm / 240 - 1e-9) : null; }
+  /** The DJ's line: + " · 32 BARS" when the owner turned BARS TO GO on and a tempo is playing. Pure. */
+  function djLine(v, s) {
+    const n = v && v.barsOn ? bars(s, v.bpm) : null;
+    return leadLine(v.name, s) + (n == null ? '' : ' \u00b7 ' + n + (n === 1 ? ' BAR' : ' BARS'));
+  }
   /** What a screen shows now: {kind: 'none'|'line'|'big'|'words', text}. mode = dash | tv | line. Pure. */
   function show(v, now, mode) {
     const p = phase(v, now);
     if (p === 'off' || p === 'wait' || p === 'past') return { kind: 'none', text: '' };
     const s = secs(v.at, now);
     if (p === 'done') return { kind: mode === 'tv' ? 'words' : 'line', text: v.label || '' };
-    if (p === 'big') return mode === 'tv' ? { kind: 'big', text: String(Math.max(1, s)) } : { kind: 'line', text: leadLine(v.name, s) };
-    return mode === 'tv' ? { kind: 'none', text: '' } : { kind: 'line', text: leadLine(v.name, s) };
+    const line = mode === 'dash' ? djLine(v, s) : leadLine(v.name, s); // #274: bars only on the DJ's own screen
+    if (p === 'big') return mode === 'tv' ? { kind: 'big', text: String(Math.max(1, s)) } : { kind: 'line', text: line };
+    return mode === 'tv' ? { kind: 'none', text: '' } : { kind: 'line', text: line };
   }
   /** A font size (in vmin-free px) so `text` fits one line of a w x h screen. Pure. */
   function fit(text, w, h, big) {
@@ -50,10 +60,10 @@ const Countdown = (() => {
     const size = Math.max(12, Math.floor(Math.min((w * 0.92) / (n * 0.62), (h * 0.8) / (words.length * 1.15))));
     return size > one ? { text: words.join('\n'), size } : { text: String(text), size: one };
   }
-  if (typeof document === 'undefined') return { phase, secs, leadLine, show, fit, layout };
+  if (typeof document === 'undefined') return { phase, secs, leadLine, bars, djLine, show, fit, layout };
 
   const q = location.search;
-  if (/[?&]countdown=0\b/.test(q)) return { phase, secs, leadLine, show, fit, layout, start() {} };
+  if (/[?&]countdown=0\b/.test(q)) return { phase, secs, leadLine, bars, djLine, show, fit, layout, start() {} };
   const testing = /[?&]countdown=test\b/.test(q);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const css = document.createElement('style');
@@ -94,7 +104,10 @@ const Countdown = (() => {
       if (!testing) v = j;
     } catch (e) { /* keep the last reading */ }
   }
-  if (testing) v = { on: true, at: Date.now() + 13000, name: 'MIDNIGHT', label: 'HAPPY NEW YEAR', big: 10, hold: 15, lead: 10 };
+  if (testing) {
+    const tb = /[?&]bars=(\d{2,3})\b/.exec(q); // #274: ?countdown=test&bars=124 tries BARS TO GO at 124 BPM
+    v = { on: true, at: Date.now() + (tb ? 63000 : 13000), name: 'MIDNIGHT', label: 'HAPPY NEW YEAR', big: 10, hold: 15, lead: 10, barsOn: !!tb, bpm: tb ? Number(tb[1]) : null };
+  }
 
   function every(fn, owner) {
     load(owner).then(() => { try { fn(); } catch (e) {} });
@@ -146,7 +159,7 @@ const Countdown = (() => {
     const host = document.getElementById('countdownBox');
     if (!host) return;
     let built = false, note = null, lines = null, sw = null;
-    const ids = { when: null, label: null, big: null, hold: null, lead: null, hs: null };
+    const ids = { when: null, label: null, big: null, hold: null, lead: null, hs: null, bars: null };
     async function send(body) {
       let r;
       try { r = typeof post === 'function' ? await post('/api/countdown', body) : await fetch('/api/countdown', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
@@ -187,8 +200,11 @@ const Countdown = (() => {
       const r3 = el('div', 'cd-row');
       ids.hs = el('button', 'mini', "USE HARD STOP'S TIME: ON"); ids.hs.type = 'button';
       ids.hs.addEventListener('click', () => send({ useHardStop: !(ov.pick && ov.pick.useHardStop) }));
+      ids.bars = el('button', 'mini', 'BARS TO GO: OFF'); ids.bars.type = 'button'; ids.bars.id = 'cdBars'; // #274
+      ids.bars.title = "The DJ's line also says how many bars are left at the tempo playing now.";
+      ids.bars.addEventListener('click', () => send({ bars: !(ov.pick && ov.pick.bars) }));
       const tryIt = el('a', 'btn mini', 'TRY IT ON A SCREEN'); tryIt.href = 'tv.html?countdown=test'; tryIt.target = '_blank'; tryIt.rel = 'noopener';
-      r3.append(ids.hs, tryIt); host.appendChild(r3);
+      r3.append(ids.hs, ids.bars, tryIt); host.appendChild(r3);
       lines = el('div', 'note'); lines.id = 'cdLines'; host.appendChild(lines);
       note = el('div', 'note'); note.id = 'cdNote'; note.setAttribute('role', 'status'); host.appendChild(note);
     }
@@ -199,6 +215,7 @@ const Countdown = (() => {
       sw.textContent = 'MIDNIGHT COUNTDOWN: ' + (p.on ? 'ON' : 'OFF');
       sw.classList.toggle('on', !!p.on);
       ids.hs.textContent = "USE HARD STOP'S TIME: " + (p.useHardStop ? 'ON' : 'OFF');
+      ids.bars.textContent = 'BARS TO GO: ' + (p.bars ? 'ON' : 'OFF');
       if (document.activeElement !== ids.when && ids.when.value !== p.when) ids.when.value = p.when;
       if (document.activeElement !== ids.label && ids.label.value !== p.label) ids.label.value = p.label;
       [['big', ids.big], ['hold', ids.hold], ['lead', ids.lead]].forEach(([k, s]) => { if (document.activeElement !== s && s.value !== String(p[k])) s.value = String(p[k]); });
@@ -249,6 +266,6 @@ const Countdown = (() => {
       }
     } catch (e) { /* the page carries on */ }
   }
-  return { phase, secs, leadLine, show, fit, layout, start };
+  return { phase, secs, leadLine, bars, djLine, show, fit, layout, start };
 })();
 if (typeof module !== 'undefined') module.exports = Countdown;
