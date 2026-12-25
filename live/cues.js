@@ -39,10 +39,10 @@ const Cues = (() => {
     switch (c.st) {
       case 'plan': return null;
       case 'prep': return { t: 'PREP ' + c.n + ' · ' + when, sub: 'IN ' + mins(left) + ' MIN', tone: '', acts: [['CONFIRM', 'ok'], ['NOT TONIGHT', 'skip'], push] };
-      case 'soon': return { t: c.n + ' IN ' + mins(left) + ' · CONFIRM?', sub: when, tone: 'soon', acts: [['CONFIRM', 'ok'], ['NOT TONIGHT', 'skip'], push] };
+      case 'soon': return { t: c.n + ' IN ' + mins(left) + ' MIN · CONFIRM?', sub: when, tone: 'soon', acts: [['CONFIRM', 'ok'], ['NOT TONIGHT', 'skip'], push] };
       case 'ok': {
         const a = c.how === 'at' ? [['NOT TONIGHT', 'skip'], push] : c.how === 'around' ? calls.concat([['NOT TONIGHT', 'skip'], push]) : [['NOT TONIGHT', 'skip'], push];
-        return { t: c.n + (c.how === 'around' ? ' AROUND ' + mins(left) + ' MIN' : ' IN ' + mins(left)) + ' · CONFIRMED', sub: when + (c.by ? ' · ' + c.by : '') + (c.how === 'at' ? ' · COUNTS IN BY ITSELF' : c.how === 'drop' ? ' · AT THE FIRST DROP AFTER' : ''), tone: '', acts: a };
+        return { t: c.n + (c.how === 'around' ? ' AROUND ' + mins(left) + ' MIN' : ' IN ' + mins(left) + ' MIN') + ' · CONFIRMED', sub: when + (c.by ? ' · ' + c.by : '') + (c.how === 'at' ? ' · COUNTS IN BY ITSELF' : c.how === 'drop' ? ' · AT THE FIRST DROP AFTER' : ''), tone: '', acts: a };
       }
       case 'now': return { t: c.n + ' NOW', sub: when, tone: 'now', acts: [] };
       case 'due': return { t: c.n + ' · CALL IT', sub: (c.why || (c.ok ? 'CONFIRMED' : 'NOT CONFIRMED')) + ' · ' + when, tone: 'now', acts: calls.concat([['NOT TONIGHT', 'skip'], push]) };

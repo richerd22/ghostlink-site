@@ -18,7 +18,7 @@ const Moments = (() => {
     if (!m || !m.n || typeof m.at !== 'number') return '';
     const left = m.at - now;
     if (left > SOON_MS || left <= -NOW_KEEP_MS) return '';
-    return left <= 0 ? m.n + ' NOW' : m.n + ' IN ' + Math.ceil(left / 60000);
+    return left <= 0 ? m.n + ' NOW' : m.n + ' IN ' + Math.ceil(left / 60000) + ' MIN'; // #278: with its unit
   }
   if (typeof document === 'undefined') return { say, SOON_MS, NOW_KEEP_MS };
 

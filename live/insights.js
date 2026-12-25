@@ -124,7 +124,8 @@ const Insights = (() => {
   function transCard() {
     const t = tr;
     if (!t || !t.count) return '';
-    const c = t.cleanest, l = t.longest, m = t.mostDecks, w = t.worstDrift || t.worst;
+    const c = t.cleanest && t.cleanest.cleanPct > 0 ? t.cleanest : null, l = t.longest, // #281: no "cleanest" at 0% clean
+      m = t.mostDecks, w = t.worstDrift || t.worst;
     const head = `<div class="ins-row"><span><pre style="margin:0;font-size:9px;line-height:9px;color:var(--fg)">${boo(FACE(t.gallopIndex))}</pre></span>` +
       `<b>${t.gallopIndex != null ? 'GALLOP INDEX ' + t.gallopIndex + ' / 10' : t.graded ? 'NOT ENOUGH TO SCORE YET' : 'NOTHING RATED YET'}</b></div>`; // #144: rated but too short / noisy to score
     return card('TRANSITIONS', head + rows([
@@ -200,7 +201,7 @@ const Insights = (() => {
       const long = held.reduce((a, b) => b[0] > a[0] ? b : a), short = held.reduce((a, b) => b[0] < a[0] ? b : a);
       out.push(card('PACE', rows([
         // #144: an hour's rate from the first few minutes read like 54.8 an hour; wait for 20 minutes of music.
-        ['Tracks an hour', span >= 20 * 60000 ? (list.length / (span / 3600000)).toFixed(1) : 'after 20 min'],
+        ['Tracks an hour', span >= 20 * 60000 ? (list.length / (span / 3600000)).toFixed(1) : 'shows after 20 min of music'], // #281: said why it's empty
         ['Typical track on air', mmss(med)],
         held.length > 1 ? ['Longest on air', mmss(long[0]) + ' · ' + name(long[1])] : null,
         // #144: this is the shortest time a track held the air, not a mix (MIXING's "Quickest" is the mix).

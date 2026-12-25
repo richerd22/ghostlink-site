@@ -194,7 +194,7 @@
     const on = check('ON', c.on, form);
     const nets = select([['', 'ANY BUT THE DJ CABLE']].concat((T.networks || []).map(n => [n.name, n.name + ' · ' + n.address + (n.dj ? ' (DJ CABLE)' : '')])), c.iface || '', 'Network');
     nets.addEventListener('change', () => dirty.add(form));
-    const to = input(c.to === 'broadcast' ? '' : c.to, 'everyone on it (broadcast)', 'Send to', form);
+    const to = input(c.to === 'broadcast' ? '' : c.to, 'broadcast (everyone)', 'Send to', form);
     const dj = check('USE THE DJ CABLE (only if the desk is on it)', c.allowDj, form);
     const fps = select([['25', '25 FPS'], ['30', '30 FPS']], String(c.fps), 'Frames a second'); fps.addEventListener('change', () => dirty.add(form));
     const start = select([['set', '00:00:00:00 AT EACH SET START'], ['day', 'TIME OF DAY']], c.start, 'Runs from'); start.addEventListener('change', () => dirty.add(form));

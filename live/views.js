@@ -123,11 +123,26 @@ const Views = (() => {
     const wv = waveCap(cw, role, wave) + (wantsOv(role, show) ? ovH(cw) + 2 : 0);
     return wv + (wv + LINE + PAD >= TALL ? 2 * LINE : LINE) + PAD;
   }
-  /** fitSpec(r) plus a max (app.js fitGeometry). Width from the row: the number column and padding come off. */
-  function spec(r, s) {
-    const cw = Math.max(60, r.clientWidth - 44);
-    return Object.assign({}, s, { max: Math.max(s.min, maxFor(roleOf(r), cw, DV.wave, DV.show)) });
+  // #278 DECKS IN A PART WINDOW (Dec 24: "text cropping with SO much blank space on the screen"): in a tall window the
+  // height the caps above leave over goes to the decks too, up to a second, roomier cap: the waveform at most this
+  // share of its width and never past the max (CSS px), plus a second line for a long title. S stays small (no stretch).
+  const ROOM = { s: [.3, 80], m: [.6, 340], l: [.75, 400], xl: [.9, 440], giant: [1, 480] }; // a narrow window stays calm (#90's "waveforms r massive")
+  /** The most a row may grow to when the window has height to spare (>= maxFor). */
+  function roomFor(role, cw, wave, show) {
+    if (role === 'empty') return 0;
+    const [k, mx] = ROOM[wave] || ROOM.m;
+    const f = BIG[role] ? 1 : role === 'next' ? .85 : .6; // the deck cued next gets most of the room too
+    const wv = Math.max(18, Math.round(Math.min(mx, k * cw) * f)) + (wantsOv(role, show) ? ovH(cw) + 2 : 0);
+    return Math.max(maxFor(role, cw, wave, show), wv + 3 * LINE + PAD);
   }
+  /** fitSpec(r) plus a max and the roomier max (app.js fitGeometry). Width from the row: the number column and padding come off. */
+  function spec(r, s) {
+    const cw = Math.max(60, r.clientWidth - 44), role = roleOf(r);
+    const max = Math.max(s.min, maxFor(role, cw, DV.wave, DV.show));
+    return Object.assign({}, s, { max, room: Math.max(max, roomFor(role, cw, DV.wave, DV.show)) });
+  }
+  /** The row's title gets two lines when the row is this tall (its waveform keeps the rest). */
+  const ROOMY = 110;
   /** After the height is set: the whole-track strip shows when the row has room for it beside a usable waveform. */
   function sized(r, h) {
     const cw = Math.max(60, r.clientWidth - 44), oh = ovH(cw);
@@ -168,7 +183,9 @@ const Views = (() => {
     // made the browser recompute the page's styles mid-frame (the phone's biggest cost after the canvases)
     const tx = e.closest ? e.closest('[data-text]') : null, fk = (row ? row.className : '') + '|' + (tx ? tx.dataset.text : '') + '|' + innerWidth;
     if (e._fk !== fk || !e._cw) { e._fk = fk; e._cw = wpx ? charWidth(e) : 0; }
-    const n = wpx ? Math.floor(wpx / e._cw) : 999;
+    let n = wpx ? Math.floor(wpx / e._cw) : 999;
+    // #278: a roomy row wraps the title onto a second line instead of cutting it (a word's worth kept spare for the wrap)
+    if (row && row.classList && row.classList.contains('roomy') && wpx) n = 2 * n - Math.min(12, Math.ceil(n / 4));
     e._lk = k; e._la = now;
     e._lt = label(show ? d.artist : '', d.title || '', n);
     return e._lt;
@@ -182,6 +199,6 @@ const Views = (() => {
     return 'classic';
   }
 
-  return { label, parse, windowS, waveCap, maxFor, spec, sized, after, title, auto };
+  return { label, parse, windowS, waveCap, maxFor, roomFor, ROOMY, spec, sized, after, title, auto };
 })();
 if (typeof module !== 'undefined') module.exports = Views;

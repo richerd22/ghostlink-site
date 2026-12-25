@@ -31,6 +31,8 @@ const EndNight = (() => {
 
   function highlights(c) {
     const out = [];
+    // #282 FIRST TRACK OF THE YEAR (MIDNIGHT COUNTDOWN's pick): the time and the deck; a title only when the box sent one
+    if (c.firstTrack && c.firstTrack.label) { const f = c.firstTrack; out.push([String(f.label), (f.at ? hm(f.at) : '') + ' · DECK ' + f.player + (f.title ? ' · ' + f.title + (f.artist ? ' - ' + f.artist : '') : '')]); }
     if (c.cues) { // #163 CUES: what went, and what didn't
       const q = c.cues, bits = [];
       if (q.fired) bits.push(q.fired + ' GONE');
@@ -43,9 +45,11 @@ const EndNight = (() => {
     (c.records || []).forEach(r => out.push(['NEW BOX RECORD', r.name + ': ' + r.text + (r.title ? ' (' + r.title + ')' : '') + (r.dj ? ' · ' + r.dj : '')]));
     const t = c.transitions;
     if (t && t.count) {
-      out.push(['TRANSITIONS', t.count + ' mixes' + (t.clean ? ', ' + t.clean + ' clean' : '') + (t.gallopIndex != null ? ' · GALLOP INDEX ' + t.gallopIndex : '')]);
-      if (t.cleanest) out.push(['CLEANEST BLEND', Math.round(t.cleanest.bars) + ' bars, ' + t.cleanest.cleanPct + '% clean' + (t.cleanest.dj ? ' · ' + t.cleanest.dj : '') + (t.cleanest.sync ? ' · SYNC' : '')]);
-      if (t.longest && (!t.cleanest || t.longest.at !== t.cleanest.at)) out.push(['LONGEST BLEND', Math.round(t.longest.bars) + ' bars' + (t.longest.dj ? ' · ' + t.longest.dj : '')]);
+      out.push(['TRANSITIONS', t.count + (t.count === 1 ? ' mix' : ' mixes') + (t.clean ? ', ' + t.clean + ' clean' : '') + (t.gallopIndex != null ? ' · GALLOP INDEX ' + t.gallopIndex : '')]);
+      // #281: a "cleanest" blend that was 0% clean read as a contradiction; with none clean, LONGEST BLEND says it
+      const best = t.cleanest && t.cleanest.cleanPct > 0 ? t.cleanest : null;
+      if (best) out.push(['CLEANEST BLEND', Math.round(best.bars) + ' bars, ' + best.cleanPct + '% clean' + (best.dj ? ' · ' + best.dj : '') + (best.sync ? ' · SYNC' : '')]);
+      if (t.longest && (!best || t.longest.at !== best.at)) out.push(['LONGEST BLEND', Math.round(t.longest.bars) + ' bars' + (t.longest.dj ? ' · ' + t.longest.dj : '')]);
       if (t.worst) out.push(['WILDEST RIDE', Math.round(t.worst.bars) + ' bars' + (t.worst.dj ? ' · ' + t.worst.dj : '')]);
     }
     (c.asides || []).slice(0, 6).forEach(t => out.push(['THE BOX SAID', String(t).slice(0, 60)])); // #180 ASIDES: the night's best few, last (never a title)

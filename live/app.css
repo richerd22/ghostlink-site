@@ -696,6 +696,8 @@ body.fit-decks main { padding-bottom: 6px; }
 #decks.fit .stack .srow .sf:empty { margin-right: 0; }
 #decks.fit .stack .srow .stt { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #decks.fit .stack .srow.tall .stt { order: 10; flex: 1 0 100%; font-size: 12px; color: var(--fg); }
+/* #278 a roomy row (a tall part window): the title wraps onto a second line instead of being cut */
+#decks.fit .stack .srow.roomy .stt { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 15px; }
 #decks.fit .stack .srow .sn { margin-left: auto; padding-left: .6em; color: var(--fg); font-weight: 600; word-spacing: .3em; }
 #decks.fit .stack .srow.tall .sn { font-size: 13px; }
 .stack .srow .sb, .stack .srow .sn { display: none; }
@@ -732,6 +734,12 @@ body.fit-decks main { padding-bottom: 6px; }
 #decks.fit .stack .srow.empty .st { font-size: 10px; line-height: 12px; min-height: 12px; }
 /* Nothing out loud: the MASTER deck leads (bigger, white edge). */
 #decks.fit .stack .srow.lead:not(.air) { border-left-color: var(--fg); }
+/* #278 a tall part window: the DECKS bar's words (the night line, an aside, the cast) wrap onto two lines instead of
+   being cut; the short corner window keeps one line (every pixel there is the decks') */
+@media (min-height: 640px) {
+  #decks .deckbar .deck-night:not([hidden]), #decks .deckbar .aside-bar:not([hidden]), #decks .deckbar .cast-bar:not([hidden]) { white-space: normal; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.35; }
+}
 
 /* CREW CALLS beside the decks: one thin bar (the soonest call; +1 / +2 says more are waiting), never three boxes. */
 body.fit-decks[data-view=decks] .crew-calls { margin: 4px 10px 0; gap: 0; }
@@ -1115,6 +1123,11 @@ html.fun-off .boo-empty::before { display: none; }
 .go-btn { min-height: 32px; min-width: 40px; }
 button.mini, .go-btn, .deckbar button, .here-gear, #soundChip button { position: relative; }
 button.mini::after, .go-btn::after, .deckbar button::after, .here-gear::after, #soundChip button::after { content: ""; position: absolute; inset: -10px -4px; }
+/* #281 POLISH: the ? buttons (17 px), OTHER ADDRESSES and the small folds' headings were the last tiny targets on STATUS
+   (measured at 390 px). Same trick: the look stays, the finger gets about 40 px. */
+button.q, .addr-more { position: relative; }
+button.q::after, .addr-more::after { content: ""; position: absolute; inset: -12px -6px; }
+@media (pointer: coarse) { #status details:not(.sect):not(.calm-more) > summary { min-height: 32px; } }
 @media (max-height: 480px) {
   .roles button { min-height: 34px; padding: 4px 10px; font-size: 12px; }
   .here-bar .want-btn, .here-bar .arcade-door { min-height: 40px; padding: 4px 12px; }

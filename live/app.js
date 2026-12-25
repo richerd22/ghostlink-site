@@ -142,7 +142,7 @@ function handle({ type, data }) {
     case 'devices': S.devices = data; renderNetwork(); renderDecks(); renderVenue(); break;
     case 'deck': setDeck(data); renderDeck(data.player); renderGhostDeck(); break;
     case 'waveform': setWave(data.player, data.waveform); break;
-    case 'beat': onBeat(data.p, data.b); break;
+    case 'beat': onBeat(data.p, data.b, data.at); break;
     case 'audio': S.audioLv = data; if (typeof Sound !== 'undefined') Sound.levels(data); break;
     case 'structure': S.structs[data.player] = data.structure; nowShape = null; break;
     case 'grid': S.grids[data.player] = data.grid; break; // #84: beat lines on the waveforms
@@ -200,8 +200,9 @@ function glide(prev, d) {
   // loop jumps). Each update says when the box read it (updatedAt, box clock), so work out where the deck is NOW:
   // the phone-to-box offset is the smallest delay seen (the least-delayed update), drifting up only slowly.
   if (d.updatedAt > 0) {
-    const o = Date.now() - d.updatedAt;
-    if (S.off == null || o < S.off || o - S.off > 5000) S.off = o; else S.off += (o - S.off) * 0.02;
+    // #284 ON TIME: the smallest delay over the last 20 s (it used to creep up 2 % a message towards the average, so
+    // on uneven Wi-Fi the playhead ran ~20 ms late); a box clock set forward or back is followed within 20 s.
+    S.off = offFold(S.offs || (S.offs = []), Date.now() - d.updatedAt, Date.now());
     if (d.playing) d.positionMs += Math.max(0, Math.min(2000, Date.now() - S.off - d.updatedAt)) * (1 + d.pitch / 100) * (i.reverse ? -1 : 1);
   }
   d.raw = d.positionMs;
@@ -392,6 +393,7 @@ function renderHeader() {
   const addr = s.link === 'LINKED' && !(s.djCable && s.djCable.problem);
   link.classList.toggle('addr', addr);
   link.title = addr ? 'This box\'s address. Joined the DJ network as device ' + s.deviceNumber + '. Tap for the QR.' : (s.djCable && s.djCable.waiting) || '';
+  if (typeof LinkWhy !== 'undefined' && LinkWhy.tick) LinkWhy.tick(); // #278 LINK: WHY on hover / tap (linkwhy.js)
   // #176 BY EAR TONIGHT: no DJ gear all night and SOUND IN hearing the music is a laptop night, said calmly.
   if (s.byEarTonight && !s.players && s.link !== 'LISTEN_ONLY' && s.link !== 'BACKED_OFF') { link.textContent = 'BY EAR'; link.className = 'link'; }
   const view = curView();
@@ -612,12 +614,44 @@ function mixHint(d) {
 
 // ---------- beats + phrases (shared by deck tiles and the NOW view) ----------
 
-/** Exact beat packets: the player says "beat 3 of 4" the moment it happens. Anchor the counter to it. */
+/**
+ * Exact beat packets: the player says "beat 3 of 4" the moment it happens. Anchor the counter to it. #284 ON TIME: the
+ * box stamps when the packet came in (at, box ms), so a beat that waited on the Wi-Fi is put back where it really was.
+ */
 const beats = {};
-function onBeat(p, b) { beats[p] = { b, at: performance.now() }; const d = S.decks[p]; if (d && d.load === 'LOADED') Waves.beat(d, b, position(d)); }
+/** #284: fold one delay (phone now - box stamp) in; the offset is the smallest of the last 20 s (pure: tests). */
+function offFold(l, o, now) {
+  if (l.length && o - Math.min(...l.map(x => x[1])) > 5000) l.length = 0; // the box clock was set back: start again
+  l.push([now, o]);
+  while (l.length > 1 && (now - l[0][0] > 20000 || l.length > 400)) l.shift();
+  let m = Infinity;
+  for (const x of l) if (x[1] < m) m = x[1];
+  return m;
+}
+function lateBy(at) { return at > 0 && S.off != null ? Math.max(0, Math.min(1000, Date.now() - S.off - at)) : 0; }
+function onBeat(p, b, at) {
+  const late = lateBy(at);
+  beats[p] = { b, at: performance.now() - late };
+  const d = S.decks[p];
+  if (d && d.load === 'LOADED') Waves.beat(d, b, position(d) - (d.playing ? late * (1 + d.pitch / 100) : 0));
+}
+
+/** #284: the beat the playhead is in, from the track's own grid: {n (1 = first beat), inBar}, or null (no grid here). */
+function gridBeat(d, pos) {
+  const g = (S.grids || {})[d.player], t = g && g.trackKey === d.trackKey ? g.beatMs : null;
+  if (!t || !t.length || pos < t[0]) return null;
+  let lo = 0, hi = t.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (t[m] <= pos) lo = m; else hi = m - 1; }
+  if (lo === t.length - 1 && t.length > 1 && pos - t[lo] > 2 * (t[lo] - t[lo - 1])) return null;
+  return { n: lo + 1, inBar: ((lo - (g.firstDownbeat || 0)) % 4 + 4) % 4 + 1 };
+}
 
 /** Beat in bar (1-4) and beat number now. Anchored to the last beat packet when fresh, else counted from the last status. */
 function beatNow(d) {
+  // #284 ON TIME: with a beat grid the light follows the playhead itself (stamped, smoothed, the same clock the
+  // waveform's beat lines use), so it can never sit a Wi-Fi hop behind them.
+  const gb = d.load === 'LOADED' ? gridBeat(d, position(d)) : null;
+  if (gb) return gb;
   const i = d.info;
   if (!i || !i.beatNumber || !d.effectiveBpm) return null;
   const beatMs = 60000 / d.effectiveBpm;
@@ -677,6 +711,7 @@ let frameFast = true;
 function frame() {
   try { frameTiles(); } catch (e) { oops(e); }
   try { if (!$('now').hidden) frameNow(); } catch (e) { oops(e); }
+  try { if (typeof Overview !== 'undefined') Overview.frame(); } catch (e) { oops(e); } // #279 OVERVIEW (overview.js)
   let fast = true;
   try { fast = moving(); } catch (e) { /* draw at full speed */ }
   if (fast !== frameFast) { frameFast = fast; document.documentElement.classList.toggle('still', !fast); }
@@ -1841,7 +1876,7 @@ $('gdHsMay').addEventListener('click', async () => {
 function renderCurfew() {
   const a = (S.status && S.status.autoStop) || {}, gd = !!(S.status && S.status.ghostDeck);
   const now = Date.now() - (S.skew || 0);
-  $('gdCurfewText').textContent = !a.label ? 'Tonight has no MUSIC OFF time. Add one under NIGHTS (PLAN A NIGHT), or in HARD STOP.'
+  $('gdCurfewText').textContent = !a.label ? 'Tonight has no MUSIC OFF time. Add one under STATUS → NIGHTS → PLAN TONIGHT, or in HARD STOP.'
     : a.firedAt ? 'Stopped the decks at ' + a.label + '.'
     : a.armed ? 'ARMED · every deck stops at ' + a.label + ' (in ' + mmss(a.at - now) + '). Phones warn at 10, 5 and 1 min.'
     : 'Off tonight. MUSIC OFF is ' + a.label + '. ARM to stop every deck then (resets tomorrow).';
@@ -2598,7 +2633,7 @@ applyDisplay();
 // Everything about how DECKS looks is a choice on this phone: tiles or stacked waveforms (all decks' scrolling
 // waveforms in one block, playheads lined up), how many across, waveform height and zoom, text size, and which
 // parts show. Saved in this browser only.
-const DV_EXTRA = { color: 'rgb', sec: 'grey', time: 'remain', dim: '0', hide: [], fit: 'auto' }; // #209 sec: SECTIONS GREY / COLOURS
+const DV_EXTRA = { color: 'rgb', sec: 'grey', time: 'remain', dim: '0', hide: [], fit: 'auto', room: 'fill' }; // #278 room: SPARE HEIGHT IN A TALL WINDOW (BIGGER DECKS / KEEP IT EMPTY) // #209 sec: SECTIONS GREY / COLOURS
 // #90 (Nov 21): VIEW presets first (CORNER beside Resolume, SIDE in a tall window beside a console, BOOTH, TV);
 // the older ones stay for bookmarks. show.artist: the artist beside the title on STACKED rows.
 const SHOW_ALL = { art: 1, meta: 1, nums: 1, overview: 1, phrase: 1, artist: 1 };
@@ -2650,7 +2685,7 @@ function cleanDV(v) {
     show: Object.fromEntries(Object.keys(base.show).map(k => [k, v.show && k in v.show ? (v.show[k] ? 1 : 0) : 1])),
     color: ok('color', ['rgb', 'blue', 'mono', '3band']), sec: ok('sec', ['grey', 'colour']), time: ok('time', ['remain', 'elapsed']), dim: ok('dim', ['0', '1']),
     hide: Array.isArray(v.hide) ? [...new Set(v.hide.map(Number).filter(n => n >= 1 && n <= 6))].sort() : [],
-    fit: ok('fit', ['auto', 'off', 'always']),
+    fit: ok('fit', ['auto', 'off', 'always']), room: ok('room', ['fill', 'calm']),
   };
 }
 function presetOf(v) {
@@ -2835,21 +2870,33 @@ function fitHeights(specs, avail) {
 function fitGeometry() {
   const root = $('stack');
   let sig = innerWidth + 'x' + innerHeight;
-  for (const r of root.children) sig += r.hidden ? '-' : r.className;
+  // #278: only the deck rows share the height; anything else in or around the stack (a strip above or below the
+  // decks) is measured with the rest of the page, so it never pushes a deck off
+  const all = [...root.children].filter(r => r.classList.contains('srow'));
+  for (const r of all) sig += r.hidden ? '-' : r.className.replace(/ roomy\b/, '');
   const now = performance.now();
   if (sig === FIT.sig && now - FIT.at < 500) return;
   FIT.sig = sig; FIT.at = now;
-  const rows = [...root.children].filter(r => !r.hidden);
+  const rows = all.filter(r => !r.hidden);
   if (!rows.length) return;
   const cur = rows.reduce((a, r) => a + r.getBoundingClientRect().height, 0);
   let avail = Math.floor(innerHeight - (document.body.getBoundingClientRect().height - cur)) - 1;
   if (!$('layoutPanel').hidden) avail = Math.max(avail, Math.round(innerHeight * .6)); // LAYOUT open: the page scrolls anyway
-  const hs = fitHeights(rows.map(r => Views.spec(r, fitSpec(r))), avail);
+  const specs = rows.map(r => Views.spec(r, fitSpec(r)));
+  const hs = fitHeights(specs, avail);
+  // #278 (Dec 24, a tall part window: half the page empty while titles were cut): what the caps leave over goes to
+  // the decks too, by the same weights, up to each row's roomier cap (taller waveforms, two-line titles)
+  const spare = avail - hs.reduce((a, b) => a + b, 0);
+  if (spare > 8 && DV.room !== 'calm') { // LAYOUT, SPARE HEIGHT IN A TALL WINDOW: KEEP IT EMPTY = the calm space below (#90)
+    const more = fitHeights(specs.map((s, i) => { const r = (s.room || 0) - hs[i]; return { w: r > 0 ? s.w : 0, min: 0, floor: 0, max: Math.max(1, r) }; }), spare);
+    more.forEach((x, i) => { if (x > 0 && hs[i] + x <= (specs[i].room || 0)) hs[i] += x; });
+  }
   for (let k = 0; k < rows.length; k++) {
     const r = rows[k], h = hs[k];
     const px = h + 'px';
     if (r.style.height !== px) r.style.height = px;
     r.classList.toggle('tall', h >= 76); // room for the title on its own line
+    r.classList.toggle('roomy', h >= Views.ROOMY && !r.classList.contains('empty')); // #278: and for a second line of it
     r.classList.toggle('slim', h < 36 && !r.classList.contains('empty')); // one line: number, waveform, facts
     Views.sized(r, h); // the whole-track strip under the deck out loud, when there's room (#90)
   }
@@ -3161,7 +3208,7 @@ const GOTO = [
   ['VENUE · address, gear, contacts', 'status/venue', 'venue address gear contacts booth notes'],
   ['MUSIC AT THIS VENUE · BPM, not here', 'status/venue', 'bpm not here repeat usual start notes music'],
   ['VENUE WI-FI · saved passwords', 'status/venue', 'wifi password ssid venue'],
-  ['WHICH NETWORK · PRIVATE, HIDE THE NAME, SCREENS', 'status/which-network', 'private guest public wifi staff production network hide name ghostlink.local beacon screen tv link let in secure lock'],
+  ['WHICH NETWORK · PRIVATE, HIDE THE NAME, SCREENS', 'status/which-network', 'private guest public wifi staff production network hide name ghostlink.local beacon screen tv link let in secure lock security safe it firewall venue network'], // #281: words a venue's owner / IT types
   ['WI-FI MODE · hotspot', 'status/wifi', 'wifi hotspot network internet auto'],
   ['STAND BY · Wi-Fi quiet: stay off their Wi-Fi, all Wi-Fi off', 'status/wifi', 'wifi quiet stand by standby off venue network trouble interference radio airplane manager'],
   ['ROOMS · more than one box', 'status/rooms', 'rooms boxes room'],
@@ -3172,7 +3219,7 @@ const GOTO = [
   ['SHOW CONTROL · Link, MIDI clock', 'status/show-control', 'show control ableton link midi clock resolume grandma ma3 qlab lights visuals tempo'],
   ['LIGHTS LISTEN · read the lighting desk\'s colours', 'status/lights-listen', 'lights listen lighting desk console colour color art-net artnet sacn dmx learn rgb gel strobe blackout'], // #169
   ['OSC OUT', 'status/osc', 'osc lights visuals touchdesigner madmapper'],
-  ['LIGHTS FEED · Resolume, lighting desks, Luma, timecode, MIDI', 'status/lights-feed', 'lights feed resolume desk luma timecode art-net mtc midi clock notes learn drop osc'], // #229 (was FOR LUMA #226)
+  ['LIGHTS FEED · Resolume, lighting desks, Luma, timecode, MIDI', 'status/lights-feed', 'lights feed resolume desk luma timecode art-net artnet sacn dmx mtc midi clock notes learn drop osc'], // #229 (was FOR LUMA #226); #281 artnet / sacn / dmx
   ['FOR LUMA · 0 to 1 controls for the Luma lighting app', 'status/lights-feed', 'luma lighting light osc learn drop controls ai'], // #226, inside LIGHTS FEED
   ['SCREENS · TV, stream overlay, sticker', 'status/screens', 'tv screen projector stream obs overlay sticker print song page'],
   ['THE PIECE · the night as one picture, a poster, every night', 'played/piece', 'piece art poster print picture wall hang svg png image drawing artwork'], // #183
@@ -3206,12 +3253,13 @@ const GOTO = [
   ['GHOST SMELLS RIPS · on / off', 'help/display', 'ghost rips smells stink rip'],
   ['HELP', 'help', 'help how manual guide'],
   // #174: words people typed that found nothing
+  ['THE NIGHT AFTERWARDS · END OF NIGHT, NIGHT REPORT, THE BOX\'S NOTE', 'played', 'morning report last night how did it go yesterday went fine box report after the night what happened'], // #281: the venue owner's question
   ['OPEN ON A PHONE · the box\'s address, QR', 'status/openPhone', 'address ip url qr link open on a phone browser where find'],
   ['READY FOR TONIGHT · what to fix first', 'status/ready', 'why broken not working problem fix wrong issue dead air offline help'],
   ["IF SOMETHING'S WRONG · plain fixes", 'help/wrong', 'why broken not working problem fix wrong issue trouble offline dead air no decks'],
   ['+ CUES · CO2, confetti, pyro', 'status/nights', 'cue cues confetti co2 pyro laser sparklers streamers fx moment moments'],
   ['ASK THE DJ · requests', 'status/ask-dj', 'requests request ask the dj song votes crowd'],
-  ['STAGE CLOCK · the time, set time left', 'status/screens', 'clock time date stage clock timezone'],
+  ['STAGE CLOCK · the time, set time left', 'status/screens', 'clock time date stage clock timezone booth screen monitor dj screen'], // #281 booth screen
   ['NIGHT SAFETY · curfew ladder, door count', 'status/night-safety', 'curfew night safety ladder hearing door count weather wind'],
   ['COPY · SAVE · setlist, CSV, playlist', 'played/playedMore', 'export download save copy csv json playlist text mixcloud'],
   ['SOUND IN · level, meter', 'network/sound', 'volume level loud quiet meter too hot gain'],
@@ -3408,7 +3456,7 @@ function renderBoothCheck(s) {
     ['WI-FI', s.wifiQuiet ? ['look', s.wifiQuiet.words + (s.wifiQuiet.until ? ' UNTIL ' + clock(s.wifiQuiet.until) : ' UNTIL YOU END IT')] // #104
       : typeof WifiQuiet !== 'undefined' && WifiQuiet.afterLine && WifiQuiet.afterLine(s) && w.state !== 'client' ? ['look', 'STAND BY JUST ENDED · BACK TO NORMAL WI-FI'] // #134
       : w.state === 'hotspot' ? ['look', 'ON ITS OWN HOTSPOT · venue Wi-Fi saved?'] : w.ssid ? ['ok', w.ssid] : ['none', 'NONE']],
-    ['DJ CABLE', s.djCable && s.djCable.problem ? ['look', s.djCable.head] /* #160 */ : s.djCable && s.djCable.waiting ? ['ok', 'OK · WAITING TO JOIN'] /* a club Dec 12 */ : s.cable === false ? ['look', 'UNPLUGGED'] : s.cable && s.djAddress ? ['ok', 'IN'] : s.cable ? ['look', 'IN, NO ADDRESS YET'] : ['none', '--']],
+    ['DJ CABLE', s.djCable && s.djCable.problem ? ['look', s.djCable.head] /* #160 */ : s.djCable && s.djCable.waiting ? ['ok', 'OK · WAITING TO JOIN'] /* a club Dec 12 */ : s.cable === false ? ['look', 'UNPLUGGED'] : s.cable && s.djAddress ? ['ok', 'IN'] : s.cable ? ['look', 'IN, NO ADDRESS YET'] : ['none', 'NOT READ HERE']], // #281: a Mac or test box can't read its port; '--' read as broken
     ['JOINED', s.link === 'LINKED' ? ['ok', 'AS DEVICE ' + s.deviceNumber] : s.link === 'LISTENING' ? ['look', 'LISTENING'] : ['look', s.link || '--']],
     ['PLAYERS', !players ? ['none', 'NONE YET'] : want && players < want ? ['look', players + ' OF ' + want] : ['ok', players + (want ? ' OF ' + want : '')]],
     ['MIXER', mixer ? ['ok', 'ON THE NETWORK'] : players ? ['look', 'NONE · PLAYED GUESSES'] : ['none', '--']],

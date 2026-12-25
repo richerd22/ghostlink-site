@@ -1,0 +1,24 @@
+/* #279 OVERVIEW: every loaded deck's whole track in one strip, at the top or bottom of DECKS (overview.js). */
+.ov-strip { display: grid; grid-template-columns: 14px minmax(0, 1fr) 26px; align-items: stretch; border: 1px solid var(--line);
+  background: var(--bg); margin: 0 0 8px; }
+.ov-strip[hidden] { display: none; }
+.ov-strip.bottom { position: sticky; bottom: 0; z-index: 6; margin: 8px 0 0; } /* stays in sight when DECKS scrolls */
+.ov-strip.dragging { opacity: .85; z-index: 40; position: relative; outline: 1px dashed var(--grey); }
+.ov-grip { cursor: grab; touch-action: none; border-right: 1px solid var(--line);
+  background: radial-gradient(circle, var(--grey) 1px, transparent 1.5px) center / 6px 6px; }
+.ov-strip.dragging .ov-grip { cursor: grabbing; }
+.ov-rows { display: grid; min-width: 0; }
+.ov-row { display: grid; grid-template-columns: 2.6ch minmax(0, 1fr) 6ch; align-items: center; column-gap: 6px; padding: 2px 4px 2px 3px;
+  height: clamp(18px, 3.4vh, 32px); border-left: 3px solid transparent; border-bottom: 1px solid var(--line); box-sizing: border-box; }
+.ov-row:last-child { border-bottom: 0; }
+.ov-row.air { border-left-color: var(--air); }
+.ov-row.stopped canvas { opacity: .6; }
+.ov-row .ov-n { font-size: 13px; line-height: 1; text-align: center; }
+.ov-row canvas { width: 100%; height: 100%; min-height: 0; display: block; background: #050505; contain: size; }
+.ov-row .ov-t { font-size: 12px; line-height: 1; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ov-row .ov-t.end { color: #ffb000; }
+.ov-x { border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--grey); font-size: 16px; line-height: 1;
+  padding: 0; min-width: 0; cursor: pointer; }
+.ov-x:hover { color: var(--fg); }
+@media (min-height: 700px) { .ov-row .ov-n { font-size: 16px; } .ov-row .ov-t { font-size: 14px; } }
+:root[data-theme="day"] .ov-row canvas { background: #050505; }

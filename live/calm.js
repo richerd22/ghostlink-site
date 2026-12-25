@@ -109,6 +109,7 @@ const Calm = (() => {
     ['NOISE LOG + BAR', true, k => k.startsWith('noise.') || k.startsWith('bar.')], // #236
     ['HOUSE SCREEN', true, k => k.startsWith('slides.')], // #249
     ['HOLIDAY LOOKS', true, k => k.startsWith('holiday.')], // #260
+    ['THE GHOST', true, k => k.startsWith('ghost.')], // #280 GHOST DANCES: CHANGE MOVES, GHOST SMELLS RIPS: WHERE
     ['MIDNIGHT COUNTDOWN', true, k => k.startsWith('countdown.')], // #267
     ['STEMS', true, k => k.startsWith('stems.')], // #254
     ['CAMERAS', true, k => k.startsWith('cameras.') || k.startsWith('camlive.') || k.startsWith('replay.') || k.startsWith('crowdmove.') || k.startsWith('timelapse.')], // #252 + #256 + #261

@@ -24,7 +24,19 @@ const Tiles = (() => {
     a.splice(i, 1); a.splice(j, 0, id);
     return a;
   }
-  if (typeof document === 'undefined') return { visible, quietLine, move };
+  /** #278 (Dec 24: "without unit it can be confusing"): the box's hours:minutes spans (ON AIR, RECORDING, MUSIC OFF's
+   *  IN 2:50) said with units on this screen: "1 H 15 MIN", "IN 2 H 50 MIN". The box's feed stays as it is (HARD STOP
+   *  reads the same list). A copy, pure. */
+  const hm = t => { const m = /^(\d+):(\d\d)$/.exec(t || ''); if (!m) return null; const h = +m[1], n = +m[2];
+    return h ? h + ' H' + (n ? ' ' + n + ' MIN' : '') : n + ' MIN'; };
+  function spans(x) {
+    if (!x) return x;
+    const y = Object.assign({}, x);
+    if ((x.id === 'onair' || x.id === 'rec') && hm(x.value)) y.value = hm(x.value);
+    if (x.id === 'musicoff' && typeof x.sub === 'string' && /^IN \d+:\d\d$/.test(x.sub)) y.sub = 'IN ' + hm(x.sub.slice(3));
+    return y;
+  }
+  if (typeof document === 'undefined') return { visible, quietLine, move, spans };
 
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const css = document.createElement('style');
@@ -46,7 +58,7 @@ const Tiles = (() => {
     const o = opt || {};
     host.textContent = '';
     const grid = el('div', 'gl-tiles');
-    visible(t, o.all).forEach(x => {
+    visible(t, o.all).map(spans).forEach(x => {
       const d = el('div', 'gl-tile' + (x.show ? '' : ' quiet')); d.dataset.tile = x.id;
       d.appendChild(el('small', null, x.name + (x.pinned ? ' · PINNED' : '')));
       const b = el('b', null, x.value == null ? '--' : x.value);
@@ -122,6 +134,6 @@ const Tiles = (() => {
     load();
     setInterval(() => { if (!editing && !host.closest('[hidden]')) load(); }, 10000);
   }
-  return { visible, quietLine, move, draw };
+  return { visible, quietLine, move, spans, draw };
 })();
 if (typeof module !== 'undefined') module.exports = Tiles;

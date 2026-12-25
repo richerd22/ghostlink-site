@@ -80,15 +80,20 @@ const Fun = (() => {
   //   repeat  one eyebrow up, 6 s in every 30, while the MASTER track was already played earlier tonight
   //   wreck   a wince while two playing decks are both ON AIR (needs a mixer) more than 1% apart in tempo, unsynced
   //   blend   sparkle eyes for 4 s once two decks have been on air together, in tempo, for 30 s
+  // #280 SEEN LIVE: with no mixer on the DJ network (Dec 12-24: every night but one) the players never say ON AIR, so the
+  // blend sparkle never came. Then a playing deck counts as heard, as the box does (Hub.decksOnAir). The wince still
+  // needs the mixer's word: without it a DJ beatmatching in the headphones would look like a train wreck.
+  const mixerHere = () => (S.devices || []).some(x => x.kind === 'MIXER');
   let blendSince = 0, blendShown = '', phraseKey = '', phraseAt = 0;
   function readRoom(decks, m) {
     if (!m) return null;
     const now = performance.now();
-    const air = decks.filter(d => d.onAir && d.playing && d.load === 'LOADED');
+    const mixer = mixerHere();
+    const air = decks.filter(d => d.playing && d.load === 'LOADED' && (d.onAir || !mixer));
     if (air.length === 2) {
       const [a, b] = air, off = Math.abs(a.effectiveBpm - b.effectiveBpm) / Math.max(1, b.effectiveBpm);
       const synced = (a.info && a.info.synced) || (b.info && b.info.synced);
-      if (off > 0.01 && !synced) return 'wreck';
+      if (off > 0.01 && !synced && mixer) return 'wreck';
       if (off < 0.003) {
         blendSince = blendSince || now;
         const k = a.trackKey + '|' + b.trackKey;
@@ -99,7 +104,9 @@ const Fun = (() => {
     try {
       const ph = typeof phraseNow === 'function' ? phraseNow(m, position(m)) : null;
       if (ph && ph.cur && /CHORUS|UP/.test(ph.cur.kind)) {
-        const k = m.trackKey + '|' + ph.cur.startMs;
+        // #280: one pair of shades per section. rekordbox splits a long chorus into many phrases (13 in a row on Dec 24),
+        // and each split put the shades back on: the section starts where the run of the same kind starts.
+        const k = m.trackKey + '|' + sectionStart(m, ph.cur);
         if (k !== phraseKey) { phraseKey = k; phraseAt = now; }
         if (now - phraseAt < 8000) return 'chorus';
       }
@@ -111,6 +118,16 @@ const Fun = (() => {
     return null;
   }
   let blendUntil = 0;
+  /** Where the run of phrases of this one's kind starts (CHORUS, CHORUS, CHORUS = one section). */
+  function sectionStart(m, cur) {
+    const st = S.structs && S.structs[m.player], ph = st && st.trackKey === m.trackKey && Array.isArray(st.phrases) ? st.phrases : null;
+    if (!ph) return cur.startMs;
+    const fam = k => Dance.sectionOf(k);
+    let i = ph.findIndex(p => p.startMs === cur.startMs);
+    if (i < 0) return cur.startMs;
+    while (i > 0 && fam(ph[i - 1].kind) === fam(cur.kind)) i--;
+    return ph[i].startMs;
+  }
 
   // EASTER EGGS (#63). All quiet, all inside the same 5 lines. Timed ones show once per trigger:
   //   Konami code (keyboard)  party hat + ** for 8 s        10 taps on him in 5 s   dizzy @@ for 3 s
@@ -197,7 +214,10 @@ const Fun = (() => {
     // already played (the playhead is in the middle), sized to about half its height. Under 16 px: he stays home.
     // a club, Nov 28 ("little ghost over waveform"): the played half is where the DJ checks phase, loops and cues while
     // beatmatching. In FIT he stays home again; the corner of the window is his.
-    if (row && FIT.on) { if (roverFit !== 1) { roverFit = 1; applySize(); } return null; }
+    // #278 (Dec 24, a part window: "the little deck ghost doesn't load"): staying home meant he never came out in
+    // the window people actually use. Now he sits in a free gap of the DECKS bar (left of LAYOUT), sized to the bar,
+    // covering no waveform, no title and no time; no gap wide enough: he stays home as before.
+    if (row && FIT.on) return barSpot();
     if (row && !row.hidden && row.offsetParent) { // STACKED with its waveform row showing
       // Bottom right of its row, sitting on the status line under the waveform. a club Nov 8 (small desktop window):
       // at the top right it covered the waveform. In a short row it shrinks so it overlaps the waveform by <= 8 px.
@@ -216,6 +236,27 @@ const Fun = (() => {
     if (!t || t.root.hidden || !t.root.offsetParent) return null;
     const r = t.root.getBoundingClientRect();
     return { left: r.left + scrollX + r.width / 2 - w / 2, top: r.top + scrollY + 4 };
+  }
+  /** #278: the first free gap in the DECKS bar for the little one (page coordinates, he's shrunk to the bar), or null. */
+  function barSpot() {
+    const bar = document.querySelector('#decks .deckbar');
+    if (!bar || !bar.offsetParent) return null;
+    const br = bar.getBoundingClientRect();
+    const fit = Math.max(0.3, Math.min(1, (br.height - 2) / (40 * SIZES[size])));
+    if (br.height < 16) return null;
+    const f = 8 * SIZES[size] * fit, w = Math.ceil(f * 0.62 * 9) + 8, h = f * 5;
+    // the ink, not the boxes: a text line in the bar stretches across the room it may take
+    const ink = e => { if (e.tagName === 'BUTTON') return e.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+    const blocks = [...bar.children].filter(c => !c.hidden && c.getClientRects().length && (c.tagName === 'BUTTON' || c.textContent.trim()))
+      .map(ink).filter(r => r.width > 0 && r.height > 0).sort((a, b) => a.left - b.left);
+    let x = br.left + 4;
+    for (const r of blocks) {
+      if (r.left - x >= w + 8) break; // this gap fits
+      x = Math.max(x, r.right + 6);
+    }
+    if (x + w > Math.min(br.right, innerWidth) - 4) return null;
+    if (Math.abs(fit - roverFit) > 0.02) { roverFit = fit; applySize(); }
+    return { left: x + 2 + scrollX, top: br.top + (br.height - h) / 2 + scrollY };
   }
   function home() { const r = g.getBoundingClientRect(); return { left: r.left + scrollX + 4, top: r.top + scrollY + 4 }; }
   // THE VISIT (#106, a club Nov 21: "small ghost is going behind the GHOST LINK logo text when popping up to the top").
@@ -339,28 +380,41 @@ const Fun = (() => {
     applySize(); roamLabel();
   }));
   roamLabel(); applySize();
-  // SMELLS RIPS (off unless switched on, STATUS → TOOLS): when the MASTER track looks ripped (free-download tags,
-  // YouTube / SoundCloud rip sites, "official video" titles), he goes unimpressed for 6 s every 30 s while it plays.
-  // About the file, never the DJ, and never in words. Only what the player reports: title, artist, album, label, genre,
-  // the file's comment tag, and its bitrate.
-  let rips = false;
-  try { rips = localStorage.getItem('rips') === '1'; } catch (e) {}
-  const RIP = /free\s*(download|dl)\b|\[free\]|\(free\)|klickaud|y2mate|ytmp3|yt1s|mp3juice|sclouddownloader|soundcloud(mp3|downloader)|savefrom|snapsave|ssyoutube|onlymp3|flvto|320kbps|\bkbps\b|\(official (music |lyric )?(video|audio)\)|\[official (music |lyric )?(video|audio)\]|\(lyrics?\)|\[lyrics?\]|\(audio\)|\bvisuali[sz]er\b|www\.|\.com\b/i;
-  function sniff(d) {
-    if (!rips) return false;
+  // SMELLS RIPS (STATUS → TOOLS, or the owner's GHOST SMELLS RIPS: WHERE = EVERY SCREEN): when the MASTER track looks
+  // ripped he goes unimpressed for 6 s in every 20 while it plays. About the file, never the DJ, never in words. Only
+  // what the player reports: title, artist, album, label, genre, the file's comment tag, and its bitrate. ripLooks is
+  // pure (src/test/js/seenlive280.test.js reads it from this file).
+  // #280 SEEN LIVE: it never fired live because it was only ever on per phone (the booth's browser never had it on), and
+  // ".com" / "www." in a comment also counted, so a store's own "Purchased at ..." note looked like a rip. Now the
+  // converter and download sites are named (the Dec 24 night: 52 of 127 tracks carried one in their comment tag), the
+  // owner can turn it on for every screen, and a phone's own switch still wins.
+  // ripLooks: begin
+  const RIP_SITES = /spotisongdownloader|spoti(fy)?[- ]?down(loader)?|spotdl|spotimate|soundloaders|mediahuman|4kdownload|klickaud|y2mate|ytmp3|yt1s|yt5s|ytbmp3|320ytmp3|mp3juices?|tubidy|notube|cnvmp3|ezmp3|savefrom|snapsave|ssyoutube|onlymp3|flvto|loader\.to|yout\.com|convert2mp3|mp3convert|sclouddownloader|soundcloud(mp3|downloader)|scdownloader|sc-?downloader/i;
+  const RIP_WORDS = /free\s*(download|dl)\b|\[free\]|\(free\)|320\s?kbps|\bkbps\b|[(\[]official (music |lyrics? )?(video|audio)( video)?[)\]]|[(\[]lyrics?( video)?[)\]]|\(audio\)|\bvisuali[sz]er\b/i;
+  function ripLooks(d) {
+    if (!d) return false;
     const i = d.info || {};
     // Very low quality counts too: 160 kbps or less (a 128 kbps rip). Lossless files report 1411 and up.
-    const low = i.bitRate > 0 && i.bitRate <= 160;
-    if (!low && !RIP.test([d.title, d.artist, i.album, i.label, i.genre, i.comment].filter(Boolean).join(' | '))) return false;
-    return (performance.now() / 1000) % 30 < 6;
+    if (i.bitRate > 0 && i.bitRate <= 160) return true;
+    const text = [d.title, d.artist, i.album, i.label, i.genre, i.comment].filter(Boolean).join(' | ');
+    return RIP_SITES.test(text) || RIP_WORDS.test(text);
   }
-  function ripLabel() { document.querySelectorAll('[data-rips]').forEach(b => { b.textContent = 'GHOST SMELLS RIPS: ' + (rips ? 'ON' : 'OFF'); }); }
+  // ripLooks: end
+  let ripsPhone = null; // '1' on, '0' off on this phone, null = follow the box
+  try { ripsPhone = localStorage.getItem('rips'); } catch (e) {}
+  const ripsOn = () => ripsPhone === '1' || (ripsPhone !== '0' && !!(S.status && S.status.way && S.status.way['ghost.rips'] === 'all'));
+  function sniff(d) {
+    if (!ripsOn() || !ripLooks(d)) return false;
+    return (performance.now() / 1000) % 20 < 6;
+  }
+  function ripLabel() { document.querySelectorAll('[data-rips]').forEach(b => { b.textContent = 'GHOST SMELLS RIPS: ' + (ripsOn() ? 'ON' : 'OFF'); }); }
   document.querySelectorAll('[data-rips]').forEach(b => b.addEventListener('click', () => {
-    rips = !rips;
-    try { localStorage.setItem('rips', rips ? '1' : '0'); } catch (e) {}
+    ripsPhone = ripsOn() ? '0' : '1';
+    try { localStorage.setItem('rips', ripsPhone); } catch (e) {}
     ripLabel(); face();
   }));
   ripLabel();
+  setInterval(ripLabel, 5000); // the owner's EVERY SCREEN arrives with the box's status
 
   /** #174: one short face from outside this file (Fun.flash('^^', 2000)). Faces only; nothing with GHOST MOODS off. */
   let flashEyes = '', flashUntil = 0;
@@ -425,13 +479,12 @@ const Fun = (() => {
     seen = n;
   };
 
-  // GHOST DANCES (#92, dances.js): on every beat of the MASTER deck a pose from the move he's on; a new move every 4
-  // bars or when the section changes, never the same twice in a row. The little one on the decks dances along.
+  // GHOST DANCES (#92, dances.js): on every beat of the MASTER deck a pose from the move he's on; a new move every 8
+  // bars (#280, the owner's choice) or when a new section has settled, never the same twice in a row. The little one on
+  // the decks dances along.
   const dancer = Dance.make();
-  function tierNow(m) {
-    let kind = null;
-    try { const ph = phraseNow(m, position(m)); kind = ph && ph.cur ? ph.cur.kind : null; } catch (e) { /* no phrases */ }
-    return Dance.tierOf(kind, m.effectiveBpm);
+  function sectionNow(m) {
+    try { const ph = phraseNow(m, position(m)); return ph && ph.cur ? ph.cur.kind : null; } catch (e) { return null; /* no phrases */ }
   }
   function strike(t, ms) {
     const k = SIZES[size];
@@ -443,11 +496,15 @@ const Fun = (() => {
   onBeat = function (p, b) {
     origBeat.apply(this, arguments);
     if (!on || still) return;
-    const m = Object.values(S.decks).find(d => d.master && d.playing);
+    // #280: the steady master (face() holds it through the XZ's flips), so two decks' sections don't take turns
+    const held = heldP && S.decks[heldP] && S.decks[heldP].playing ? S.decks[heldP] : null;
+    const m = held || Object.values(S.decks).find(d => d.master && d.playing);
     if (!m || m.player !== p) return;
     lastBeat = performance.now();
     g.style.animation = 'none';
-    const next = dancer.step(b, tierNow(m), m.effectiveBpm);
+    Dance.setHold(S.status && S.status.way && S.status.way['ghost.dance']); // #280 the owner's GHOST DANCES: CHANGE MOVES
+    const kind = sectionNow(m);
+    const next = dancer.step(b, Dance.tierOf(kind, m.effectiveBpm), m.effectiveBpm, kind);
     if (!next) return; // half time, or waiting for the downbeat
     pose = next;
     const ms = Dance.ease(m.effectiveBpm);

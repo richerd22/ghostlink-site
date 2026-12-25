@@ -3,8 +3,14 @@
 // we should stockpile a ton." Nov 21: "gotta expand. Make em repeat less and less. Always more haha."
 // A library of small on-beat moves for the B SHEET ghost, picked by the music: the master deck's section (rekordbox
 // phrases: CHORUS = high, UP / VERSE / BRIDGE = mid, INTRO / DOWN / OUTRO = low; no phrases = by BPM) and its tempo
-// (some moves only fit slow or fast music). A new move every 4 bars (or as soon as the section changes), always on a
-// downbeat. When the section changes kind (the drop lands, the breakdown starts) he does a one-bar flourish first.
+// (some moves only fit slow or fast music). Always on a downbeat. #280 SEEN LIVE (Richard, Dec 24: the dancers "change
+// dance moves VERY frequently ... should stick with for longer"): a move holds 8 bars (the owner's YOUR WAY choice
+// GHOST DANCES: CHANGE MOVES, status.way['ghost.dance']: 4 = before #280, 8, 16, or phrase = on the song's own section
+// changes, at most 32 bars). A new section only cuts a move short once it has lasted a bar (rekordbox's flickers and
+// a master that hops between decks don't count) and the move has run 4 bars (2 for the drop); only the drop (into a
+// CHORUS) gets the one-bar flourish. On the Dec 24 night (r196): 5.8 moves a minute before (median 9 s), 3.4 at 8 bars
+// (median 17 s); DECISIONS #280.
+// With 4 (the old way) every rule is exactly as before: 4 bars, any section change at once, a flourish each time.
 // REPEATS (#106): one shuffle bag per kind, kept on this phone / laptop across reloads (localStorage 'ghostDances'):
 // every move of a kind plays once before any comes round again, never the one dancing now, never one of the last
 // three, and among the rest the ones he hasn't done in longest are likelier (new moves come up soon after an update).
@@ -210,11 +216,19 @@ const Dance = (() => {
     return out;
   }
 
-  /** One dancer: step() on every beat of the master deck. rand and store are for the tests. */
-  function make(rand, store) {
+  // #280 how long a move holds: the owner's choice (pages call setHold with status.way['ghost.dance']); 8 bars until told.
+  const HOLDS = ['4', '8', '16', 'phrase'];
+  let HOLD = '8';
+  function setHold(v) { const k = String(v == null ? '' : v); if (HOLDS.includes(k)) HOLD = k; return HOLD; }
+  /** A section's family: VERSE 1 / VERSE 2 are one VERSE, CHORUS 2 is CHORUS (the box's DropFinder.sameSection rule). */
+  const sectionOf = kind => kind ? String(kind).split(' ')[0].replace(/[0-9]+[A-Z]?$/, '') : '';
+
+  /** One dancer: step() on every beat of the master deck. rand and store are for the tests; opts.hold overrides the box. */
+  function make(rand, store, opts) {
     rand = rand || Math.random;
     store = store || (typeof localStorage !== 'undefined' ? localStore() : memoryStore());
     let cur = null, tier = '', beats = 0;
+    let curKey = '', cand = '', candN = 0; // #280: what the move started on, and a new section waiting to last a bar
     const byName = Object.fromEntries(ALL.map(x => [x.name, x]));
     function pool(t, bpm) {
       const all = ALL.filter(x => x.tiers.includes(t));
@@ -243,14 +257,35 @@ const Dance = (() => {
       store.save(st);
       return byName[m];
     }
-    /** b = beat in bar (1-4). Returns the pose for this beat, or null to hold (half time). */
-    function step(b, t, bpm) {
+    const holdNow = () => { const h = opts && opts.hold != null ? String(typeof opts.hold === 'function' ? opts.hold() : opts.hold) : HOLD; return HOLDS.includes(h) ? h : '8'; };
+    /** b = beat in bar (1-4), kind = the section's name when known. Returns the pose for this beat, or null to hold. */
+    function step(b, t, bpm, kind) {
       bpm = bpm || 120;
-      const half = bpm > 150, len = (cur && cur.flourish ? 4 : 16) * (half ? 2 : 1);
-      if (b === 1 && (!cur || beats >= len || t !== tier)) {
-        // a new kind of section (not the first move of the night): one bar of flourish, then the move
-        cur = cur && t !== tier && !cur.flourish ? pick('enter', bpm) : pick(t, bpm);
-        tier = t; beats = 0;
+      const half = bpm > 150, hold = holdNow();
+      if (hold === '4') { // before #280, rule for rule
+        const len = (cur && cur.flourish ? 4 : 16) * (half ? 2 : 1);
+        if (b === 1 && (!cur || beats >= len || t !== tier)) {
+          // a new kind of section (not the first move of the night): one bar of flourish, then the move
+          cur = cur && t !== tier && !cur.flourish ? pick('enter', bpm) : pick(t, bpm);
+          tier = t; beats = 0;
+        }
+      } else {
+        // #280: a section counts once it has lasted a bar; a move runs 4 bars (2 into the drop) before a section may end it
+        const key = hold === 'phrase' ? (sectionOf(kind) || t) : t;
+        if (key !== cand) { cand = key; candN = 0; }
+        candN++;
+        const k = half ? 2 : 1, bars = hold === 'phrase' ? 32 : +hold;
+        const len = (cur && cur.flourish ? 4 : bars * 4) * k;
+        if (b === 1) {
+          const drop = t === 'high' && tier !== 'high'; // the drop may end a move after 2 bars, anything else after 4
+          const moved = cand !== curKey && candN >= 4 * k && beats >= (drop ? 8 : 16) * k;
+          if (!cur) { cur = pick(t, bpm); curKey = key; tier = t; beats = 0; }
+          else if (moved) {
+            // only the drop gets the one-bar flourish; any other section change goes straight to a fresh move
+            cur = drop && !cur.flourish ? pick('enter', bpm) : pick(t, bpm);
+            curKey = cand; tier = t; beats = 0;
+          } else if (beats >= len) { cur = pick(tier === t || cur.flourish ? t : tier, bpm); beats = 0; if (cur.tiers.includes(t)) tier = t; }
+        }
       }
       if (!cur) return null; // joined mid-bar: wait for the downbeat
       const n = beats++;
@@ -258,7 +293,7 @@ const Dance = (() => {
       const i = half ? n / 2 : n;
       return Object.assign({ move: cur.name }, cur.poses[i % cur.poses.length]);
     }
-    return { step, get move() { return cur && cur.name; }, reset() { cur = null; tier = ''; beats = 0; } };
+    return { step, get move() { return cur && cur.name; }, reset() { cur = null; tier = ''; beats = 0; curKey = ''; cand = ''; candN = 0; } };
   }
 
   /** The pose's rows 3-5 into a ghost's lines, only where the moods left the plain body / hem (coffee, masks stay). */
@@ -284,6 +319,6 @@ const Dance = (() => {
   /** How long the move into a pose takes (ms): a third of a beat, at most 220. */
   const ease = bpm => Math.round(Math.min(220, 0.4 * 60000 / (bpm || 120)));
 
-  return { MOVES, FLOURISHES, BODY, HEM, tierOf, make, dress, css, ease, memoryStore };
+  return { MOVES, FLOURISHES, BODY, HEM, HOLDS, tierOf, sectionOf, setHold, get hold() { return HOLD; }, make, dress, css, ease, memoryStore };
 })();
 if (typeof module !== 'undefined') module.exports = Dance;

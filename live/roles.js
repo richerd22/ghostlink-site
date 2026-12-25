@@ -49,11 +49,12 @@ const Roles197 = (() => {
   /** The box's address + one person's path. base ends in "/". */
   function linkFor(base, path) { return String(base || '/').replace(/\/?$/, '/') + (path || ''); }
 
-  /** "23 MIN" / "1 H 05" / "UNDER 1 MIN": whole minutes, rounded up (never "0 MIN" while time is left). */
+  /** "23 MIN" / "1 H 5 MIN" / "2 H" / "UNDER 1 MIN": whole minutes, rounded up (never "0 MIN" while time is left).
+   *  #278 (Dec 24: "MUSIC OFF IN 2 H 34", "without unit it can be confusing"): every span says its units. */
   function mins(ms) {
     if (ms < 60000) return 'UNDER 1 MIN';
     const m = Math.ceil(ms / 60000), h = Math.floor(m / 60);
-    return h ? h + ' H ' + String(m % 60).padStart(2, '0') : m + ' MIN';
+    return h ? h + ' H' + (m % 60 ? ' ' + (m % 60) + ' MIN' : '') : m + ' MIN';
   }
   /**
    * The night at a glance, one line, from a /api/stageclock reading. Pure.

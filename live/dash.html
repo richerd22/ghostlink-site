@@ -130,6 +130,7 @@ window.GLEarly = (function () {
 <script src="copytext.js"></script><!-- #162 COPY over plain http (the box's IP, 10.42.0.1, .local) -->
 <script src="themes.js" data-optional></script><!-- #181 THEMES: in <head>, so the page never shows the wrong look first; without it: NIGHT / DIM / DAYLIGHT as before -->
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="overview.css"><!-- #279 OVERVIEW, own file -->
 <link rel="stylesheet" href="soundsetup.css">
 <link rel="stylesheet" href="nightshape.css"><!-- #107 THE NIGHT'S SHAPE + GOODNIGHT, own file -->
 <link rel="stylesheet" href="gear.css">
@@ -214,6 +215,8 @@ window.GLEarly = (function () {
           <button data-v="4">4</button><button data-v="8">8</button><button data-v="16">16</button><button data-v="32">32</button></div></div>
         <div class="lp-row"><small>SHOW</small><div class="buttons" data-dv="show">
           <button data-v="artist">ARTIST</button><button data-v="overview">WHOLE TRACK</button></div></div>
+        <div class="lp-row"><small>OVERVIEW (EVERY DECK'S WHOLE TRACK)</small><div class="buttons" data-ov><!-- #279 overview.js -->
+          <button data-v="off">OFF</button><button data-v="top">TOP</button><button data-v="bottom">BOTTOM</button></div></div>
         <div class="lp-row"><small>GHOST</small><div class="buttons">
           <button type="button" data-roam>GHOST: GOES TO THE DECKS</button><button type="button" data-fun>GHOST MOODS: ON</button></div></div>
       </div>
@@ -224,6 +227,8 @@ window.GLEarly = (function () {
         <button data-v="tiles">TILES</button><button data-v="stack">STACKED WAVES</button><button data-v="waves">WAVES ONLY</button></div></div>
       <div class="lp-row"><small>STACKED IN A SMALL WINDOW</small><div class="buttons" data-dv="fit">
         <button data-v="auto">EVERY DECK FITS</button><button data-v="off">DECK TILES BELOW</button></div></div>
+      <div class="lp-row"><small>SPARE HEIGHT IN A TALL WINDOW</small><div class="buttons" data-dv="room"><!-- #278 -->
+        <button data-v="fill">BIGGER DECKS</button><button data-v="calm">KEEP IT EMPTY</button></div></div>
       <div class="lp-row"><small>DECKS ACROSS</small><div class="buttons" data-dv="cols">
         <button data-v="auto">AUTO</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></div></div>
       <div class="lp-row"><small>WAVEFORM HEIGHT</small><div class="buttons" data-dv="wave">
@@ -880,7 +885,7 @@ window.GLEarly = (function () {
 <script src="onnow.js"></script><!-- #178: ON NOW / NEXT said one way -->
 <script src="djnames.js"></script><!-- #184 WHO IS A PERSON: the one definition (twin of core/DjNames.java) -->
 <script src="app.js"></script>
-<!-- #217: these three change how DECKS look, so they come with the first screen (moved up from the end; nothing above needs them) --><script src="trackdata.js" data-optional></script><!-- #214 3-BAND + hot cue colours, own file --><script src="mixview.js" data-optional></script><script src="phonelook.js" data-optional></script><!-- #209 MIX VIEW (DECKS → MIX) + THIS PHONE: CLOCK, DECK COLOURS; own files, without them the decks as before -->
+<!-- #217: these three change how DECKS look, so they come with the first screen (moved up from the end; nothing above needs them) --><script src="trackdata.js" data-optional></script><!-- #214 3-BAND + hot cue colours, own file --><script src="mixview.js" data-optional></script><script src="overview.js" data-optional></script><!-- #279 OVERVIEW: every deck's whole track, top or bottom of DECKS --><script src="phonelook.js" data-optional></script><!-- #209 MIX VIEW (DECKS → MIX) + THIS PHONE: CLOCK, DECK COLOURS; own files, without them the decks as before -->
 <!-- LATER (#217 FIRST SCREEN): the build asks for every script below only once the decks are live (or after 4 s), so on slow Wi-Fi they don't share the link with app.js; same order, each still runs alone. ?bundle=0: the page as written. -->
 <script src="showctl.js"></script>
 <script src="visuals.js"></script>
@@ -924,7 +929,7 @@ window.GLEarly = (function () {
 <script src="here.js"></script>
 <script src="requests.js"></script><!-- #122 ASK THE DJ: the badge, REQUESTS, STATUS → ASK THE DJ -->
 <script src="linebooth.js"></script><!-- #232 THE LINE (QUEUE / KARAOKE): the badge, NEXT, the line, its options -->
-<script src="why.js"></script>
+<script src="why.js"></script><script src="linkwhy.js" data-optional></script><!-- #278 LINK: WHY: hover / tap the link state for what the box sees, what changed, what to check -->
 <script src="sharelinks.js"></script>
 <script src="ear.js"></script><!-- THE EAR (#108): BPM by ear for laptop DJs, own file -->
 <script src="nodecks.js"></script><!-- NO DECKS NIGHT + VENUE FROM WI-FI (#160), own file -->

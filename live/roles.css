@@ -25,6 +25,7 @@
   #now > .cue-bar[hidden], #now > [hidden] { display: none; }
   #now .roles:not(.open) button:not(.on) { display: none; }
   #now .roles:not(.open) button.on::after { content: " \25BE"; }
+  #now .roles:not(.open) button.on::before { content: "VIEW: "; color: inherit; opacity: .7; } /* #281: a lone "DJ" button didn't say what it picks */
   #now .roles.open { flex: 1 1 100%; flex-wrap: wrap; }
   #now .hero { margin-bottom: 4px; }
   #now .hero img { display: none; }
