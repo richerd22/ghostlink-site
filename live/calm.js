@@ -88,7 +88,7 @@ const Calm = (() => {
     ['NIGHT SAFETY', false, k => k.startsWith('safety.')], // ladder, hearing card, door, WHO SEES SHOW STOP / HOLD (#152)
     ['THE EAR + RECORDING', false, k => k === 'ear' || k.startsWith('ear.') || k.startsWith('tempo.') || k.startsWith('rec.')], // the sound card's two jobs (#159, #195); #258 TEMPO SOURCES
     ['ON THE DECKS', false, k => k.startsWith('hints.')], // #147 deck tags: SAME TRACK TONIGHT, PLAYED HERE BEFORE, OFTEN NEXT
-    ['SCREENS', false, k => k.startsWith('screens.') || k.startsWith('tv.') || ['fun.tvGhost', 'fun.tvFaces', 'asides.screens', 'room.onNow', 'myscreen.autoHide'].includes(k)], // #204 SCREENS LOOK + the TV's extras; #270 TV: WHERE THE BPM CAME FROM, MY SCREEN's tiles
+    ['SCREENS', false, k => k.startsWith('screens.') || k.startsWith('tv.') || ['fun.tvGhost', 'fun.tvFaces', 'fun.tvSleepy', 'asides.screens', 'room.onNow', 'myscreen.autoHide'].includes(k)], // #204 SCREENS LOOK + the TV's extras; #270 TV: WHERE THE BPM CAME FROM, MY SCREEN's tiles
     ['CALM', false, k => k.startsWith('calm.')], // #270 how much pops up (never whether a warning shows)
     ['WHO SEES WHAT', false, k => ['stream.hideIds', 'watch.olderNights', 'asides.on'].includes(k) || k.startsWith('transitions.')],
     ['FOR THE CROWD', false, k => ['songid', 'wantlist', 'fun.spot'].includes(k) || k.startsWith('requests.')], // #191; #199 SPOT THE CAST

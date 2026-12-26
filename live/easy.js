@@ -157,6 +157,17 @@ const Easy = (() => {
     return decks.some(d => d && d.onAir && d.playing) || !!(s && s.audio && s.audio.recording);
   }
 
+  /** #288 the OK line names what it found, so arriving reads in one glance: "OK: DJ CABLE IN · 3 PLAYERS · CLOCK ·
+   *  WI-FI <name> · ...". Words only: which rows are OK, FIX FIRST and LOOK are exactly as checks() says. Pure. */
+  function okWords(all) {
+    const cut = t => { t = String(t || ''); return t.length > 24 ? t.slice(0, 23) + '…' : t; };
+    return (all || []).filter(c => c.st === 'ok').map(c =>
+      c.k === 'DJ CABLE' && c.say === 'IN' ? 'DJ CABLE IN'
+        : c.k === 'PLAYERS' && /^\d+$/.test(c.say) ? c.say + (c.say === '1' ? ' PLAYER' : ' PLAYERS')
+          : c.k === 'WI-FI' && c.say ? 'WI-FI ' + cut(c.say)
+            : c.k);
+  }
+
   const box = $('ready') || el('div', 'ready'); // index.html: top of STATUS, before GO TO
   let readySig = '';
   function renderReady() {
@@ -186,7 +197,7 @@ const Easy = (() => {
       list.append(li);
     });
     if (list.children.length) box.append(list);
-    const ok = all.filter(c => c.st === 'ok').map(c => c.k);
+    const ok = okWords(all);
     if (ok.length) box.append(el('div', 'rd-ok', 'OK: ' + ok.join(' · ')));
     const tl = tonightLine(s, plan);
     if (tl) box.append(el('div', 'rd-ok rd-tonight', tl));
@@ -336,5 +347,5 @@ const Easy = (() => {
   addEventListener('hashchange', () => { if (curView() === 'status') { readySig = ''; loadPlan(true).then(tick); } });
   setInterval(tick, 1000);
   setTimeout(() => { loadPlan(true).then(tick); }, 300);
-  return { checks, planTonight, liveNow, renderReady, emptyShown };
+  return { checks, okWords, planTonight, liveNow, renderReady, emptyShown };
 })();
