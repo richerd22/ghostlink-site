@@ -77,6 +77,7 @@
     ["how-to/lights-feed.html", "LIGHTS FEED: VISUALS, LIGHTING DESKS, TIMECODE, MIDI", "HOW TO"],
     ["how-to/timecode.html", "TIMECODE FOR A LIGHTING DESK", "HOW TO"],
     ["how-to/midi-out.html", "MIDI OUT: CLOCK, NOTES AND CC", "HOW TO"],
+    ["how-to/usb-panel.html", "USB PANEL: A HARD STOP PANEL ON THE BOX'S USB", "HOW TO"],
     ["how-to/record-with-a-sound-card.html", "RECORD THE MIX WITH A USB SOUND CARD", "HOW TO"],
     ["how-to/announcements.html", "PLAY ANNOUNCEMENTS FROM THE BOX", "HOW TO"],
     ["how-to/player.html", "THE PLAYER: THE BOX PLAYS YOUR MUSIC", "HOW TO"],

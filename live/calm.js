@@ -113,7 +113,7 @@ const Calm = (() => {
     ['MIDNIGHT COUNTDOWN', true, k => k.startsWith('countdown.')], // #267
     ['STEMS', true, k => k.startsWith('stems.')], // #254
     ['CAMERAS', true, k => k.startsWith('cameras.') || k.startsWith('camlive.') || k.startsWith('replay.') || k.startsWith('crowdmove.') || k.startsWith('timelapse.')], // #252 + #256 + #261
-    ['HARD STOP', true, k => k.startsWith('goodnight.') || k === 'hsapp.banner'], // #162 USE IN THE HARD STOP APP
+    ['HARD STOP', true, k => k.startsWith('goodnight.') || k === 'hsapp.banner' || k.startsWith('usbpanel.')], // #162 USE IN THE HARD STOP APP; #287 USB PANEL
     ['ROOMS', true, k => k.startsWith('rooms.')],
     ['RADIO', true, k => k.startsWith('radio.')], // #235
     ['OPEN MIC', true, k => k.startsWith('acts.')], // #235 the ACT TIMER

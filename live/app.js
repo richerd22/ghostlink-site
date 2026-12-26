@@ -3463,6 +3463,7 @@ function renderBoothCheck(s) {
     ['TRACKS', stuck ? ['look', 'A DECK IS NOT READING'] : titled ? ['ok', 'TITLES ARRIVING'] : ['none', 'LOAD ONE TO CHECK']],
     ...(s.deckSetup && players ? [['DECK SETUP', s.deckSetup.length ? ['look', s.deckSetup.map(i => 'DECK ' + i.deck + ' ' + i.what + ' ' + i.now + ' (HOUSE ' + i.house + ')').join(' · ')] : ['ok', 'MATCHES HOUSE (JOG, FIRMWARE)']]] : []),
     ['POWER', power ? ['look', power.title.toUpperCase()] : ['ok', 'OK']],
+    ...(s.usbPanel && Array.isArray(s.usbPanel.rows) ? s.usbPanel.rows.map(r => [r.k, [r.st, r.t]]) : []), // #287 USB PANEL: one row a panel, only while on
     ['BLACK BOX', s.blackbox ? ['ok', 'WRITING'] : s.blackboxGap ? ['look', 'CARD WON\'T TAKE IT · ' + s.blackboxGap.held + ' LINES WAITING IN MEMORY'] : ['look', 'NOT WRITING']], // #115
   ];
   const html = '<h2>BOOTH CHECK</h2><dl>' + rows.map(([k, [st, t]]) => `<dt>${k}</dt><dd class="bc-${st}">${esc(t)}</dd>`).join('') + '</dl>';
