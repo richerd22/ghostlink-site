@@ -40,6 +40,9 @@ const Easy = (() => {
   let wifiAsked = 0;
   const GO = { venue: () => go('#status/venue'), controls: () => go('#status/controls'), plan: planTonight, joinwifi: joinWifi,
     quietend: () => WifiQuiet.end(), // #104 WI-FI QUIET
+    lasttime: async () => { // Dec 27 LAST TIME HERE: GOT IT forgets the last night at this venue
+      try { const r = await post('/api/venues/lasttime/clear', {}); if (r.ok) { readySig = ''; if (S.status) S.status.readyMore = (S.status.readyMore || []).filter(x => x.go !== 'lasttime'); renderReady(); } } catch (x) { /* the lock asks; the row stays */ }
+    },
     nightuse: async () => { // #177: USE THE BOX'S PLAN / USE HARD STOP'S, for tonight
       const use = S.status && S.status.nightFrom && S.status.nightFrom.use === 'box' ? 'usehardstop' : 'usebox';
       try { await post('/api/tonight', { do: use }); } catch (x) { /* the lock asks; the row stays */ }
@@ -137,6 +140,7 @@ const Easy = (() => {
     const a = s.audio || {};
     add('SOUND IN', a.card ? 'ok' : 'none', a.card ? (a.recordOn ? 'RECORDING' : 'CARD IN') : 'No sound card (only needed to record sets).');
     if (n && !byEar && !(S.devices || []).some(d => d.kind === 'MIXER')) add('MIXER', 'ok', 'NOT ON THE DJ NETWORK · FINE TO PLAY'); // #186: not a fault
+    for (const x of (s.readyMore || [])) add(x.k, x.st || 'look', x.say, x.go || null, x.label || null); // Dec 27: worked out on the box (core/ReadyMore)
     for (const re of [/^Storage almost full/, /^The box is hot/, /^Power dipped/, /^Player updates are thin/]) { const q = prob(re); if (q) add(q.title.toUpperCase(), 'look', q.fix); }
     // #115 SELF-CHECK: the card and memory lines (storage, heat and clock have their own lines above).
     // #116: a card that won't save while music is on air is a calm LOOK, not FIX FIRST: nothing is lost yet, and the
@@ -165,6 +169,8 @@ const Easy = (() => {
       c.k === 'DJ CABLE' && c.say === 'IN' ? 'DJ CABLE IN'
         : c.k === 'PLAYERS' && /^\d+$/.test(c.say) ? c.say + (c.say === '1' ? ' PLAYER' : ' PLAYERS')
           : c.k === 'WI-FI' && c.say ? 'WI-FI ' + cut(c.say)
+            : c.k === 'PANELS ON WI-FI' && c.say ? 'PANELS ON WI-FI: ' + cut(c.say)
+              : (c.k === 'ON AIR LIGHTS' || c.k === 'LAST TIME HERE') && c.say ? c.k + ': ' + c.say // #297: a heads-up, said on the OK line
             : c.k);
   }
 

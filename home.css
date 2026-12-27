@@ -1,6 +1,6 @@
 /* GHOST LINK home (DECISIONS #95): THE SIGNAL PATH. Loaded after www.css, home page only; help pages keep www.css.
    Black, white, greys. The only colour on the page comes from the waveforms and the decks' own UI (ON AIR). */
-.home { --mid: #6e6e6e; }
+.home { --mid: #8a8a8a; } /* Dec 27: 4.5:1 or better on black for the small path links */
 
 /* ---- hero: sell first (name, promise, buttons), the big upright ghost beside the name, two decks running under ---- */
 .h-hero { padding: 18px 0 32px; overflow: hidden; }
@@ -260,3 +260,22 @@ html.demo-open, html.demo-open body { overflow: hidden; }
 .dna-try b { display: block; letter-spacing: .1em; font-size: 14px; margin-bottom: 6px; }
 .dna-try p { color: var(--grey); margin: 0 0 14px; font-size: 14px; }
 @media (hover: none), (pointer: coarse) { .demo-win kbd { display: none; } }
+
+/* ---- Dec 27: the first screen says what's out today; WHAT YOU SEE (real screens) and WHAT YOU NEED (three things) ---- */
+.h-avail { grid-column: 1 / -1; margin: -8px 0 24px; color: var(--grey); font-size: 14px; max-width: 60ch; }
+.h-avail b { color: var(--fg); font-weight: 600; }
+.h-avail a { color: var(--fg); }
+@media (min-width: 960px) { .h-avail { margin: -16px 0 32px; } }
+.see { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.see figure { margin: 0; min-width: 0; }
+.see img { display: block; width: 100%; height: auto; border: 1px solid #333; background: #000; }
+.see figcaption { margin-top: 10px; font-size: 13px; color: var(--grey); line-height: 1.5; }
+.see figcaption b { display: block; color: var(--fg); font-size: 12px; letter-spacing: .1em; margin-bottom: 2px; }
+@media (min-width: 760px) { .see { grid-template-columns: repeat(2, minmax(0, 1fr)); } .see .see-big { grid-column: 1 / -1; } }
+.need { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); margin: 8px 0 0; }
+.need > div { border: 1px solid var(--line); padding: 16px; min-width: 0; }
+.need > div > b { font-size: 14px; letter-spacing: .08em; }
+.need p { margin: 8px 0 0; color: var(--grey); font-size: 15px; line-height: 1.5; }
+.need p b.w { color: var(--fg); font-weight: 600; }
+.need a { color: var(--fg); }
+@media (min-width: 900px) { .need { grid-template-columns: 1fr 1.4fr 1fr; } }
