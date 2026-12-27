@@ -69,6 +69,15 @@ const Why = (() => {
     document.querySelectorAll('.why-o').forEach(o => { if (!keep.has(o)) o.remove(); });
   }
 
+  /** #291 (Dec 26 night, a photo: "NO WAVEFORM · waiting for the waveform · 2 min, retrying" over a drawn waveform). The
+   * box's note can lag behind, or (the same track put back on a deck) miss what this page already holds: when this
+   * page has the waveform for the very track on the deck, it is drawing it, and a waveform note would only lie. */
+  function drawn(e, p) {
+    if (e.lost || e.missing !== 'waveform') return false;
+    const w = S.waves && S.waves[p], d = S.decks && S.decks[p];
+    return !!(w && d && d.trackKey && w.key === d.trackKey && w.detail && w.detail.length >= 4);
+  }
+
   /** Once a second and on every status: put each deck's reason on its waveform strip (tiles and STACKED rows). */
   function render() {
     if (!S.status) return;
@@ -77,6 +86,7 @@ const Why = (() => {
       const l = line(e);
       if (!l) continue;
       const p = e.n;
+      if (drawn(e, p)) continue; // #291: never a NO WAVEFORM note over a waveform this page is drawing
       const t = typeof tiles !== 'undefined' && tiles[p];
       if (t && t.root && !t.root.hidden) {
         const c = t.root.querySelector('canvas.detail');

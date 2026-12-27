@@ -296,6 +296,58 @@ const Dance = (() => {
     return { step, get move() { return cur && cur.name; }, reset() { cur = null; tier = ''; beats = 0; curKey = ''; cand = ''; candN = 0; } };
   }
 
+  // #291 TWO GHOSTS, ONE DANCE (Richard, Dec 26: "would be cute if the ghost link ghosts don't just do the same dance but
+  // do complementary [moves]. Looks cooler. Feed off each other"). The second ghost answers the first, step by step,
+  // in one of four ways picked per move (so it changes when his move changes, and holds as long as it does):
+  //   mirror   faces him: every step flipped (he leans left, she leans right; his arm up on the right, hers on the left)
+  //   echo     call and response: his step from one beat before, flipped, so each move is answered a beat later
+  //   counter  the opposite: he jumps, she ducks; he squats, she pops up; arm up answered by arm low, kicks swapped
+  //   offbeat  she holds still on his hits and moves between them (she takes his last step on his rest beats)
+  // and on the last beat of every 4 bars they meet: the same step, together. Pure (no timers): a pose in, a pose out.
+  const DUO = ['mirror', 'echo', 'counter', 'offbeat'];
+  const OPP_B = { up: 'low', pt: 'low', star: 'dn', low: 'up', dn: 'up', out: 'hip', hip: 'out', hr: 'hl', hl: 'hr', wig: 'low', shout: 'sing', sing: 'n' };
+  const OPP_H = { l: 'r', r: 'l', k: 'j', j: 'k', f: 'w', w: 'f', b: 'n', t: 't' };
+  const clip = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  function flip(p) {
+    const o = Object.assign({}, p);
+    if (o.x) o.x = -o.x; if (o.r) o.r = -o.r; if (o.k) o.k = -o.k;
+    o.m = o.m ? 0 : 1; // the flip turns the arm and the hem with the body
+    return o;
+  }
+  function counter(p) {
+    const o = { move: p.move, m: p.m ? 0 : 1 };
+    const y = p.y || 0, sy = p.sy || 1;
+    if (y < 0) { o.y = 1; o.sy = 0.95; }               // he jumps: she ducks
+    else if (y > 0 || sy < 1) { o.y = -3; o.back = 1; } // he squats: she pops up
+    if (p.x) o.x = clip(-p.x, -4, 4);
+    if (p.r) o.r = clip(-p.r, -8, 8);
+    if (p.k) o.k = clip(-p.k, -6, 6);
+    if (p.b) o.b = OPP_B[p.b] || 'n';
+    if (p.h) o.h = OPP_H[p.h] || 'n';
+    if (p.snap) o.snap = 1;
+    return o;
+  }
+  function hashOf(s) { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; }
+  /** A partner for one dancer: step(pose) on every pose the lead takes; null in, null out. */
+  function duo(pickStyle) {
+    let prev = null, n = 0, move = '', style = DUO[0], round = 0;
+    function step(pose) {
+      if (!pose) return null;
+      if (pose.move !== move) { move = pose.move; n = 0; round++; style = pickStyle ? pickStyle(move, round) : DUO[(hashOf(move || '') + round) % DUO.length]; }
+      const i = n++, was = prev;
+      prev = pose;
+      if (i % 16 === 15) return Object.assign({}, pose, { duo: 'together' }); // the phrase's last beat: together
+      let o;
+      if (style === 'mirror') o = flip(pose);
+      else if (style === 'echo') o = was && was.move === pose.move ? flip(was) : { move: pose.move, m: pose.m ? 0 : 1 };
+      else if (style === 'counter') o = counter(pose);
+      else o = i % 2 ? flip(was || pose) : { move: pose.move, m: pose.m ? 0 : 1 }; // offbeat: still on the hit, his step between
+      o.duo = style;
+      return o;
+    }
+    return { step, get style() { return style; }, reset() { prev = null; n = 0; move = ''; } };
+  }
+
   /** The pose's rows 3-5 into a ghost's lines, only where the moods left the plain body / hem (coffee, masks stay). */
   function dress(L, pose) {
     if (!pose) return L;
@@ -319,6 +371,6 @@ const Dance = (() => {
   /** How long the move into a pose takes (ms): a third of a beat, at most 220. */
   const ease = bpm => Math.round(Math.min(220, 0.4 * 60000 / (bpm || 120)));
 
-  return { MOVES, FLOURISHES, BODY, HEM, HOLDS, tierOf, sectionOf, setHold, get hold() { return HOLD; }, make, dress, css, ease, memoryStore };
+  return { MOVES, FLOURISHES, BODY, HEM, HOLDS, DUO, tierOf, sectionOf, setHold, get hold() { return HOLD; }, make, duo, dress, css, ease, memoryStore };
 })();
 if (typeof module !== 'undefined') module.exports = Dance;

@@ -141,7 +141,7 @@ function handle({ type, data }) {
     case 'status': if (!S.demo && lagStep(LAG, Date.now() - data.time)) { resync(); break; } if (data.safety && typeof Safety !== 'undefined' && Safety.push) Safety.push(data.safety); /* #137 */ S.crew = data.crew; setStatus(data); /* #198: each on its own: one that throws (an older / newer box) no longer stops the rest */ [renderStatus, renderHeader, renderNetwork, renderAlerts, renderDecks, () => { $('djNow').textContent = djNowWords(data.dj); }, renderPlanNow, renderSongId, renderGhostDeck].forEach(f => { try { f(); } catch (e) { oops(e); } }); break;
     case 'devices': S.devices = data; renderNetwork(); renderDecks(); renderVenue(); break;
     case 'deck': setDeck(data); renderDeck(data.player); renderGhostDeck(); break;
-    case 'waveform': setWave(data.player, data.waveform); break;
+    case 'waveform': setWave(data.player, data.waveform); try { if (typeof Why !== 'undefined') Why.render(); } catch (e) {} break; // #291: the note goes the moment it lands
     case 'beat': onBeat(data.p, data.b, data.at); break;
     case 'audio': S.audioLv = data; if (typeof Sound !== 'undefined') Sound.levels(data); break;
     case 'structure': S.structs[data.player] = data.structure; nowShape = null; break;
@@ -298,8 +298,19 @@ const setHTML = (e, h) => { if (e && e._h !== h) { e._h = h; e.innerHTML = h; } 
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 
 // A warning can be put away for the rest of the night (per phone); it comes back next night or at the next venue.
-function alertKey(p) { return 'dismiss:' + p.title + ':' + ((S.status && S.status.night) || '') + ':' + ((S.status && S.status.venue && S.status.venue.name) || ''); }
-function dismissed(p) { try { return localStorage.getItem(alertKey(p)) === '1'; } catch (e) { return false; } }
+// #291 (Dec 26 night: "Music in the room, not on your feed" kept coming back after OK, every few minutes, all night).
+// OK now holds for the night whatever else moves: the key is the warning and the night only (a venue's name that
+// changes or comes and goes mid-night no longer makes it new), it is also kept in this page's memory (a browser that
+// refuses to store it can't bring it back a second later), and the banner is only rebuilt when its words change (an
+// OK tapped just as the next status redrew it was lost). A different warning is still new and still shows.
+const dismissedNow = new Set();
+function alertKey(p) { return 'dismiss:' + p.title + ':' + ((S.status && S.status.night) || ''); }
+function dismissed(p) {
+  const k = alertKey(p);
+  if (dismissedNow.has(k)) return true;
+  try { return localStorage.getItem(k) === '1'; } catch (e) { return false; }
+}
+function dismissAlert(p) { const k = alertKey(p); dismissedNow.add(k); try { localStorage.setItem(k, '1'); } catch (e) {} }
 /** #174: the problems NO DECKS YET already covers (Hub.problems titles). */
 const LINK_PROBLEM = /^(No DJ cable|No DJ Link data|DJ cable has no address|DJ gear seen, not joined)/;
 // sticky = can't be put away (lost connection): a frozen dashboard must always say so.
@@ -319,12 +330,13 @@ function setAlert(p) {
     a.title = 'Tap for more';
     a.onclick = () => a.classList.toggle('open');
   } else if (p && !gone) {
-    a._h = null; a.title = '';
+    a.title = '';
     a.classList.toggle('oneline', true); // #174 link trouble, #259 every booth warning: one quiet line (what + the start of the fix); tap for the rest
-    a.innerHTML = `<b>${esc(p.title)}</b><span>${esc(p.fix)}</span>` + (p.sticky ? '' : '<button type="button" class="mini" data-dismiss title="Fold it away on this phone: it stays counted in NEEDS YOU until it\'s fixed">OK</button>');
+    const h = `<b>${esc(p.title)}</b><span>${esc(p.fix)}</span>` + (p.sticky ? '' : '<button type="button" class="mini" data-dismiss title="Fold it away on this phone for tonight: it stays counted in NEEDS YOU until it\'s fixed">OK</button>');
+    if (a._h !== h) { a._h = h; a.innerHTML = h; } // #291: the same words, the same button (a tap mid-redraw is never lost)
     const b = a.querySelector('[data-dismiss]');
     a.onclick = e => { if (!e.target.closest('button')) a.classList.toggle('open'); };
-    if (b) b.onclick = () => { try { localStorage.setItem(alertKey(p), '1'); } catch (e) {} if (S.status) renderHeader(); else a.hidden = true; };
+    if (b) b.onclick = () => { dismissAlert(p); a.hidden = true; if (S.status) renderHeader(); };
   }
 }
 
@@ -704,6 +716,9 @@ function setBeats(box, d) {
 // left open on a quiet box draws 4 times a second instead of 60 (a deck starting is picked up within 250 ms).
 function moving() {
   for (const p in S.decks) { const d = S.decks[p]; if (d && d.playing) return true; }
+  // #291 (Dec 26 night: "deck ghost was frozen"): the players' play flag lagged the music; beats still arriving mean it plays
+  const now = performance.now();
+  for (const p in beats) if (beats[p] && now - beats[p].at < 2500 && S.decks[p] && S.decks[p].load === 'LOADED') return true;
   return !!(S.status && S.status.ear);
 }
 // #206: the ghost's float rests too (html.still pauses it in app.css); back the moment a deck plays.
@@ -2812,7 +2827,26 @@ function fitRoles() {
     const nx = playing.length ? newest(playing) : cued.length ? newest(cued) : newest(rest);
     r[nx.player] = 'next';
   }
-  FIT.roles = r;
+  FIT.roles = steadyRoles(FIT.roles, r, now);
+}
+/** #291 LESS JUMPY (Dec 26 night: "make less jumpy between everything"): the players' PLAY and ON AIR flags flickered
+ * (a DJ stuttering the play button, ON AIR flipping about once a minute), and each flicker reshuffled the rows'
+ * heights. A row takes a new role only once it has held for ROLE_HOLD_MS; the first roles of the page come at once. */
+const ROLE_HOLD_MS = 2000, roleWant = {};
+function steadyRoles(cur, want, now) {
+  if (!FIT.rolesSet) { FIT.rolesSet = true; return want; }
+  const out = {};
+  for (const p of new Set(Object.keys(cur || {}).concat(Object.keys(want)))) {
+    const w = want[p] || '', c = (cur || {})[p] || '';
+    if (S.decks[p] && S.decks[p].load !== 'LOADED') { delete roleWant[p]; if (w) out[p] = w; continue; } // an empty deck: at once
+    if (w === c) { delete roleWant[p]; if (w) out[p] = w; continue; }
+    if (!roleWant[p] || roleWant[p].w !== w) roleWant[p] = { w, at: now };
+    const take = now - roleWant[p].at >= ROLE_HOLD_MS;
+    if (take) delete roleWant[p];
+    const v = take ? w : c;
+    if (v) out[p] = v;
+  }
+  return out;
 }
 
 /* Nov 17 (#80): what each row asks for. w = its share of the spare height, min = what it gets before anyone shares,
@@ -2923,7 +2957,12 @@ function stackCanvas(p, pos) {
     root.insertBefore(row, after || null);
   }
   const d = S.decks[p], loaded = !!(d && d.load === 'LOADED');
-  row.classList.toggle('air', !!(d && loaded && audible(d)));
+  // #291 LESS JUMPY: ON AIR shows at once and stays through a flicker of the flags (back within 1.5 s)
+  const airNow = !!(d && loaded && audible(d)), tNow = performance.now();
+  if (airNow) row._airAt = tNow;
+  const air = loaded && (airNow || (row._airAt && tNow - row._airAt < 1500 && d.trackKey === row._airKey));
+  if (airNow) row._airKey = d.trackKey;
+  row.classList.toggle('air', !!air);
   const fl = deckFlags(d);
   row.classList.toggle('loop', fl.some(f => f.startsWith('LOOP')));
   const title = loaded ? Views.title(row._stt, d) : ''; // artist + title, shortened to fit, remix name kept (#90)
@@ -2938,7 +2977,7 @@ function stackCanvas(p, pos) {
     row.classList.toggle('mix', role === 'mix');
     row.classList.toggle('next', role === 'next');
     row.classList.toggle('lead', role === 'lead');
-    const badges = !loaded ? '' : (role === 'mix' ? '<i class="t-air">MIXING</i>' : audible(d) ? '<i class="t-air">ON AIR</i>' : '')
+    const badges = !loaded ? '' : (role === 'mix' ? '<i class="t-air">MIXING</i>' : air ? '<i class="t-air">ON AIR</i>' : '')
       + (d.master ? '<i class="t-m">MASTER</i>' : '') + (role === 'next' ? '<i class="t-next">NEXT</i>' : '');
     setHTML(row._sb, badges);
     let facts;

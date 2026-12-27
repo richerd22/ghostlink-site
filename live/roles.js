@@ -60,8 +60,17 @@ const Roles197 = (() => {
    * The night at a glance, one line, from a /api/stageclock reading. Pure.
    * @return {t, tone} (tone normal | soon | late) or null when there is nothing to say (no plan).
    */
-  function glance(f, now) {
-    if (!f || !f.state) return null;
+  /** #291 (Dec 26 night: "<NAME> <TAG> · MUSIC OFF IN 3 H 55 MIN" from a USB named "<Name>_<TAG>": "confusing"): the
+   *  name says it is the DJ on the decks, and stays short on the corner window (a name that starts with DJ says so itself). */
+  function who(dj) {
+    const s = dj == null ? '' : String(dj).trim().replace(/\s+/g, ' ');
+    if (!s) return '';
+    const n = s.length > 28 ? s.slice(0, 27).trimEnd() + '…' : s;
+    return /^DJ\b/i.test(s) ? n : 'DJ: ' + n;
+  }
+  function glance(f0, now) {
+    if (!f0 || !f0.state) return null;
+    const f = Object.assign({}, f0, { dj: who(f0.dj) });
     const nx = f.next && f.next.dj ? f.next : null;
     const nextSay = nx ? 'NEXT ' + nx.dj + (nx.at ? ' ' + nx.at : '') : '';
     const join = a => a.filter(Boolean).join(' · ');
@@ -86,7 +95,7 @@ const Roles197 = (() => {
     }
   }
 
-  if (typeof document === 'undefined') return { PICKS, SHARE, linkFor, glance, mins };
+  if (typeof document === 'undefined') return { PICKS, SHARE, linkFor, glance, mins, who };
 
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };

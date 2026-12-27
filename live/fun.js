@@ -18,25 +18,39 @@ const Fun = (() => {
   const read = el => typeof Characters !== 'undefined' ? Characters.read(el) : el.textContent;
   let happyUntil = 0, lastBeat = 0, seen = null;
   let pose = null, backT = 0; // GHOST DANCES (#92): the pose he's in (see onBeat below)
+  const duo = Dance.duo(); let partner = null; // #291 TWO GHOSTS, ONE DANCE: the little one's answer (see danceBeat)
   const dancing = () => !!pose && performance.now() - lastBeat < 3000;
 
   // Small reactions, all inside the same 5-line ghost (one spare column on the right):
   //   eyes follow the MASTER deck (1/3 look left, 2/4 right) · ^^ new track · @@ master looping
   //   headphones while someone cues a deck that isn't on air · a sweat drop past 6% pitch · a coffee after 3 a.m.
-  let shownFace = '', heldP = 0, heldAt = 0, candP = 0, candAt = 0;
+  let shownFace = '', heldP = 0, heldAt = 0, candP = 0, candAt = 0, plainFace = '';
+  // #291 (Dec 26 night: "ghost still doesn't go down to lower deck", "frozen and briefly not moving"). The players' flags
+  // were unreliable that night (ON AIR stuck on a stopped deck, PLAY lagging the music, now and then no MASTER for
+  // seconds), so the ghosts follow the best word there is: the MASTER deck, else the one ON AIR, else the one playing;
+  // a deck whose beats are still arriving counts as playing whatever its flag says.
+  function liveDeck(d, now) {
+    if (!d || d.load !== 'LOADED') return false;
+    const b = typeof beats !== 'undefined' && beats[d.player];
+    return !!d.playing || !!(b && now - b.at < 2500);
+  }
+  function leadOf(decks, now) {
+    const live = decks.filter(d => liveDeck(d, now));
+    return live.find(d => d.master) || live.find(d => d.onAir) || live.find(d => d.player === heldP) || live[0] || null;
+  }
   function face() {
     if (!on || !S.status || S.status.ghost !== 'linked' || S.status.goodnight) { shownFace = ''; roam(null); return; } // #174: asleep after GOODNIGHT
     const decks = Object.values(S.decks);
     // The XZ flips MASTER between its two decks every second or so while both play (Nov 7 box log), so hold on to
     // the last master for 4 s, and only move to a new one after it has been master for 2 s.
     const now0 = performance.now();
-    const raw = decks.find(d => d.master && d.playing && d.load === 'LOADED');
+    const raw = leadOf(decks, now0); // #291: MASTER, else ON AIR, else the deck playing
     if (raw && raw.player !== heldP) { if (candP !== raw.player) { candP = raw.player; candAt = now0; } }
     else candP = 0;
     if (raw && (heldP === 0 || raw.player === heldP || now0 - candAt > 2000)) { heldP = raw.player; heldAt = now0; }
     const held = S.decks[heldP];
-    if (!raw && (!held || !held.playing || held.load !== 'LOADED' || now0 - heldAt > 4000)) heldP = 0;
-    const m = heldP && held && held.playing && held.load === 'LOADED' ? held : raw;
+    if (!raw && (!held || !liveDeck(held, now0) || now0 - heldAt > 4000)) heldP = 0;
+    const m = heldP && held && liveDeck(held, now0) ? held : raw;
     const cueing = decks.some(d => d.onAir) && decks.some(d => d.load === 'LOADED' && d.playing && !d.onAir);
     const hour = new Date(Date.now() - S.skew).getHours();
     const L = ['  .--.   ', ' / oo \\  ', '|      | ', '|      | ', ' \\/\\/\\/  '];
@@ -68,6 +82,7 @@ const Fun = (() => {
     if (cueing) { L[0] = ' _.--._  '; L[1] = '[' + L[1].slice(1, 7) + '] '; }
     if (m && Math.abs(m.pitch) > 6) L[1] = L[1].slice(0, 8) + "'";
     if (hour >= 3 && hour < 7) L[3] = '|      |c';
+    plainFace = L.join('\n'); // #291: the little one gets its own steps on the same face
     if (dancing()) Dance.dress(L, pose); // GHOST DANCES (#92): body and hem, where the moods left them plain
     const t = L.join('\n');
     put(g, t);
@@ -217,7 +232,10 @@ const Fun = (() => {
     // #278 (Dec 24, a part window: "the little deck ghost doesn't load"): staying home meant he never came out in
     // the window people actually use. Now he sits in a free gap of the DECKS bar (left of LAYOUT), sized to the bar,
     // covering no waveform, no title and no time; no gap wide enough: he stays home as before.
-    if (row && FIT.on) return barSpot();
+    // #291 (Dec 26 night: "ghost still doesn't go down to lower deck"): in the bar he sat by the top deck whichever
+    // deck played. Now he sits on the line under the deck he follows, in a free gap between its words (ON AIR /
+    // MASTER, the title, the numbers), sized to the gap; no gap there: the bar as before.
+    if (row && FIT.on) return rowSpot(row) || barSpot();
     if (row && !row.hidden && row.offsetParent) { // STACKED with its waveform row showing
       // Bottom right of its row, sitting on the status line under the waveform. a club Nov 8 (small desktop window):
       // at the top right it covered the waveform. In a short row it shrinks so it overlaps the waveform by <= 8 px.
@@ -257,6 +275,44 @@ const Fun = (() => {
     if (x + w > Math.min(br.right, innerWidth) - 4) return null;
     if (Math.abs(fit - roverFit) > 0.02) { roverFit = fit; applySize(); }
     return { left: x + 2 + scrollX, top: br.top + (br.height - h) / 2 + scrollY };
+  }
+  /** #291: a free gap on the words line under this deck's waveform (page coordinates; he's sized to it), or null. */
+  function rowSpot(row) {
+    const st = row.querySelector('.st');
+    if (!st || row.hidden || !st.offsetParent) return null;
+    const sr = st.getBoundingClientRect();
+    if (sr.height < 12 || sr.width < 40) return null;
+    // the ink of each word, line by line (a two-line title is two boxes)
+    const inks = [];
+    for (const c of st.children) {
+      if (!c.textContent.trim() || !c.getClientRects().length) continue;
+      if (c.classList.contains('sb')) { for (const i of c.children) inks.push(i.getBoundingClientRect()); continue; }
+      const r = document.createRange(); r.selectNodeContents(c);
+      for (const x of r.getClientRects()) if (x.width > 0 && x.height > 0) inks.push(x);
+    }
+    const right = Math.min(sr.right, innerWidth) - 4;
+    // try the whole height of the words first (two lines when the row is tall), then each line on its own
+    const bands = [[sr.top, sr.bottom]];
+    const tops = [...new Set(inks.map(r => Math.round(r.top)))].sort((a, b) => a - b);
+    if (tops.length > 1) tops.forEach((t, i) => bands.push([Math.max(sr.top, t), i + 1 < tops.length ? tops[i + 1] : sr.bottom]));
+    for (const [top, bottom] of bands) {
+      const bh = bottom - top;
+      if (bh < 12) continue;
+      const fit = Math.max(0.3, Math.min(1, (bh - 1) / (40 * SIZES[size])));
+      const f = 8 * SIZES[size] * fit, w = Math.ceil(f * 0.62 * 9) + 8, h = f * 5;
+      const inBand = inks.filter(r => r.bottom > top + 1 && r.top < bottom - 1).sort((a, b) => a.left - b.left);
+      let x = sr.left + 4, end = 0;
+      for (const r of inBand) {
+        if (r.left - x >= w + 8) { end = r.left; break; }
+        x = Math.max(x, r.right + 6);
+      }
+      if (!end && x + w <= right) end = right + 6;
+      if (!end) continue;
+      // at the gap's right end, beside the numbers: they hold still, while the words before them come and go
+      if (Math.abs(fit - roverFit) > 0.02) { roverFit = fit; applySize(); }
+      return { left: Math.round(end - 6 - w) + scrollX, top: top + (bh - h) / 2 + scrollY };
+    }
+    return null;
   }
   function home() { const r = g.getBoundingClientRect(); return { left: r.left + scrollX + 4, top: r.top + scrollY + 4 }; }
   // THE VISIT (#106, a club Nov 21: "small ghost is going behind the GHOST LINK logo text when popping up to the top").
@@ -320,6 +376,7 @@ const Fun = (() => {
       if (Math.random() < 0.5 || !visit(3500)) { setRoverFace('^^', 2500); setTimeout(() => happy(1800), 700); } // hi / hi back
     }
     let text = read(g);
+    if (dancing() && partner && plainFace && shownFace && text === shownFace) text = Dance.dress(plainFace.split('\n'), partner).join('\n'); // #291 TWO GHOSTS, ONE DANCE
     if (roverFace && now < roverFaceUntil) text = faceWith(text, roverFace);
     put(rover, text);
     if (rdrag) return;
@@ -391,13 +448,20 @@ const Fun = (() => {
   // ripLooks: begin
   const RIP_SITES = /spotisongdownloader|spoti(fy)?[- ]?down(loader)?|spotdl|spotimate|soundloaders|mediahuman|4kdownload|klickaud|y2mate|ytmp3|yt1s|yt5s|ytbmp3|320ytmp3|mp3juices?|tubidy|notube|cnvmp3|ezmp3|savefrom|snapsave|ssyoutube|onlymp3|flvto|loader\.to|yout\.com|convert2mp3|mp3convert|sclouddownloader|soundcloud(mp3|downloader)|scdownloader|sc-?downloader/i;
   const RIP_WORDS = /free\s*(download|dl)\b|\[free\]|\(free\)|320\s?kbps|\bkbps\b|[(\[]official (music |lyrics? )?(video|audio)( video)?[)\]]|[(\[]lyrics?( video)?[)\]]|\(audio\)|\bvisuali[sz]er\b/i;
+  // #291 (Dec 26 night): download-site watermarks in the title itself ("<title> Acesse: www.<site>.com.br - WhatsApp:
+  // (64) 9xxxx-xxxx") never counted: a web address in the track's own name (title, artist, album; a store's address
+  // in the comment tag still doesn't count), or a promo in any of them: WhatsApp, a phone number, "Acesse" / "Baixe"
+  // (visit / download), a few big download sites by name, a file type in brackets.
+  const RIP_ADDR = /\bwww\.|https?:\/\/|[a-z0-9-]{2,}\.(com|net|org|info|biz|xyz|top|site|online|club|ru)(\.[a-z]{2})?(?![a-z])/i;
+  const RIP_PROMO = /whats\s?app|\bwpp\b|\bzap\s*:|\bacess[ea]m?\b|\bbaix(e|ar|em)\b|\bdescarga(r)?\s+gratis|suamusica|sua m[uú]sica\.|palco\s?mp3|\(\d{2,3}\)\s?\d{4,5}[-\s.]?\d{4}\b|\b9\d{4}-\d{4}\b|\+\d{1,3}[\s-]?\(?\d{2,4}\)?[\s-]?\d{3,5}[\s-]?\d{4}\b|[(\[](mp3|m4a|webm|128k|320k)[)\]]/i;
   function ripLooks(d) {
     if (!d) return false;
     const i = d.info || {};
     // Very low quality counts too: 160 kbps or less (a 128 kbps rip). Lossless files report 1411 and up.
     if (i.bitRate > 0 && i.bitRate <= 160) return true;
     const text = [d.title, d.artist, i.album, i.label, i.genre, i.comment].filter(Boolean).join(' | ');
-    return RIP_SITES.test(text) || RIP_WORDS.test(text);
+    const name = [d.title, d.artist, i.album].filter(Boolean).join(' | ');
+    return RIP_SITES.test(text) || RIP_WORDS.test(text) || RIP_PROMO.test(text) || RIP_ADDR.test(name);
   }
   // ripLooks: end
   let ripsPhone = null; // '1' on, '0' off on this phone, null = follow the box
@@ -483,6 +547,8 @@ const Fun = (() => {
   // bars (#280, the owner's choice) or when a new section has settled, never the same twice in a row. The little one on
   // the decks dances along.
   const dancer = Dance.make();
+  // #291 TWO GHOSTS, ONE DANCE (Richard, Dec 26: "would be cute if the ghosts don't just do the same dance but do
+  // complementary moves ... feed off each other"): the little one answers the big one's every step (dances.js duo).
   function sectionNow(m) {
     try { const ph = phraseNow(m, position(m)); return ph && ph.cur ? ph.cur.kind : null; } catch (e) { return null; /* no phrases */ }
   }
@@ -490,16 +556,12 @@ const Fun = (() => {
     const k = SIZES[size];
     g.style.transition = drag ? 'none' : `transform ${ms}ms ${pose && pose.snap ? 'steps(1, start)' : 'ease-out'}, translate 2.4s ease-in-out`;
     if (!drag) g.style.transform = t;
-    if (rover) { rover.classList.add('dancing'); if (!rdrag) rover.style.transform = Dance.css(pose && !pose.back ? pose : null, k * 0.8 * roverFit); }
+    if (rover) { rover.classList.add('dancing'); if (!rdrag) rover.style.transform = Dance.css(partner, k * 0.8 * roverFit); }
   }
-  const origBeat = onBeat;
-  onBeat = function (p, b) {
-    origBeat.apply(this, arguments);
-    if (!on || still) return;
-    // #280: the steady master (face() holds it through the XZ's flips), so two decks' sections don't take turns
-    const held = heldP && S.decks[heldP] && S.decks[heldP].playing ? S.decks[heldP] : null;
-    const m = held || Object.values(S.decks).find(d => d.master && d.playing);
-    if (!m || m.player !== p) return;
+  // #291 NEVER FROZEN: a beat from the deck he follows, as a packet (onBeat) or, when packets stop coming over the
+  // Wi-Fi for a beat and a half while it plays, from its own clock (the beat grid, else the last beat counted on).
+  let pktAt = 0, pktP = 0, struckN = -1;
+  function danceBeat(m, b) {
     lastBeat = performance.now();
     g.style.animation = 'none';
     Dance.setHold(S.status && S.status.way && S.status.way['ghost.dance']); // #280 the owner's GHOST DANCES: CHANGE MOVES
@@ -507,16 +569,44 @@ const Fun = (() => {
     const next = dancer.step(b, Dance.tierOf(kind, m.effectiveBpm), m.effectiveBpm, kind);
     if (!next) return; // half time, or waiting for the downbeat
     pose = next;
+    partner = rover ? duo.step(pose) : null;
     const ms = Dance.ease(m.effectiveBpm);
     strike(Dance.css(pose, SIZES[size]), ms);
     clearTimeout(backT);
-    if (pose.back) backT = setTimeout(() => { if (!drag) g.style.transform = ''; }, Math.min(150, ms + 40));
+    if (pose.back || (partner && partner.back)) backT = setTimeout(() => {
+      if (!drag && pose && pose.back) g.style.transform = '';
+      if (rover && !rdrag && partner && partner.back) rover.style.transform = '';
+    }, Math.min(150, ms + 40));
     face();
+  }
+  const origBeat = onBeat;
+  onBeat = function (p, b) {
+    origBeat.apply(this, arguments);
+    if (!on || still) return;
+    // #280: the steady master (face() holds it through the XZ's flips), so two decks' sections don't take turns
+    const held = heldP && S.decks[heldP] && liveDeck(S.decks[heldP], performance.now()) ? S.decks[heldP] : null;
+    const m = held || leadOf(Object.values(S.decks), performance.now());
+    if (!m || m.player !== p) return;
+    pktAt = performance.now(); pktP = p;
+    try { const bn = beatNow(m); struckN = bn ? bn.n : -1; } catch (e) { struckN = -1; }
+    danceBeat(m, b);
   };
+  setInterval(() => {
+    try {
+      if (!on || still || document.hidden || !heldP) return;
+      const m = S.decks[heldP], now = performance.now();
+      if (!m || !m.effectiveBpm || !liveDeck(m, now) || !m.playing) return; // its own clock only while the player says it plays
+      if (pktP === m.player && now - pktAt < 1.5 * 60000 / m.effectiveBpm) return; // the packets lead while they come
+      const bn = beatNow(m);
+      if (!bn || bn.n === struckN) return;
+      struckN = bn.n;
+      danceBeat(m, bn.inBar);
+    } catch (e) { /* a dance step never breaks the page */ }
+  }, 60);
   // Music stopped: back to the slow float.
   setInterval(() => {
     if (g.style.animation && performance.now() - lastBeat > 3000) {
-      g.style.animation = ''; g.style.transform = ''; pose = null; dancer.reset();
+      g.style.animation = ''; g.style.transform = ''; pose = null; partner = null; dancer.reset(); duo.reset();
       if (rover) rover.style.transform = '';
     }
   }, 1000);
