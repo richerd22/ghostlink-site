@@ -33,7 +33,7 @@ const Calm = (() => {
     ['g-box', 'THE BOX', ['controls', 'box', 'updates', 'backup', 'tools', 'setup']], // #174: the everyday ones first
   ];
   // #191: NIGHT DATA and YOUR ACCOUNT moved here from THE BOX (set once, rarely opened); GO and #status/<k> still find them
-  const MORE = ['lights', 'lights-listen', 'show-control', 'osc', 'lights-feed', 'deck-controls', 'announce', 'player', 'api-keys', 'events-out', 'hardstop-hub', 'spare', 'private-event', 'noise-log', 'bar', 'house-screen', 'my-screen', 'holiday-looks', 'midnight-countdown', 'cameras', 'practice', 'studio', 'stems', 'radio', 'acts', 'soundcheck', 'battle', 'fitness', 'party', 'share-card', 'set-videos', 'multicam', 'rooms', 'boxes', 'mobile', 'nightdata', 'account', 'sell'];
+  const MORE = ['lights', 'lights-listen', 'show-control', 'osc', 'lights-feed', 'deck-controls', 'announce', 'player', 'api-keys', 'events-out', 'hardstop-hub', 'spare', 'private-event', 'noise-log', 'bar', 'house-screen', 'room-posters', 'my-screen', 'holiday-looks', 'midnight-countdown', 'cameras', 'practice', 'studio', 'stems', 'radio', 'acts', 'soundcheck', 'battle', 'fitness', 'party', 'share-card', 'set-videos', 'multicam', 'rooms', 'boxes', 'mobile', 'nightdata', 'account', 'sell'];
   const KNOWN = new Set([...TOP, ...GROUPS.flatMap(g => g[2]), ...MORE]);
 
   /** Where each STATUS section goes: {top, groups: [{id, title, keys}], more}. Unknown keys go in MORE, in page order. */
@@ -67,6 +67,7 @@ const Calm = (() => {
       else if (k === 'clips.on') on.add('set-videos'); // #253
       else if (k === 'multicam.on') on.add('multicam'); // #255
       else if (k === 'slides.on') on.add('house-screen'); // #249
+      else if (k === 'roomposters.on') on.add('room-posters'); // #299
       else if (k === 'stems.on') on.add('stems'); // #254
       else if (k === 'cameras.on') on.add('cameras'); // #252
       else if (k.startsWith('showctl.') && x.kind === 'bool') on.add('show-control');
@@ -109,7 +110,8 @@ const Calm = (() => {
     ['NOISE LOG + BAR', true, k => k.startsWith('noise.') || k.startsWith('bar.')], // #236
     ['HOUSE SCREEN', true, k => k.startsWith('slides.')], // #249
     ['HOLIDAY LOOKS', true, k => k.startsWith('holiday.')], // #260
-    ['THE GHOST', true, k => k.startsWith('ghost.')], // #280 GHOST DANCES: CHANGE MOVES, GHOST SMELLS RIPS: WHERE
+    ['THE GHOST', true, k => k.startsWith('ghost.') || k === 'fun.surprises'], // #280 GHOST DANCES: CHANGE MOVES, GHOST SMELLS RIPS: WHERE; #300 GHOST SURPRISES
+    ['ROOM POSTERS', true, k => k.startsWith('roomposters.')], // #299
     ['MIDNIGHT COUNTDOWN', true, k => k.startsWith('countdown.')], // #267
     ['STEMS', true, k => k.startsWith('stems.')], // #254
     ['CAMERAS', true, k => k.startsWith('cameras.') || k.startsWith('camlive.') || k.startsWith('replay.') || k.startsWith('crowdmove.') || k.startsWith('timelapse.')], // #252 + #256 + #261

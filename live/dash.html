@@ -553,6 +553,8 @@ window.GLEarly = (function () {
       <div class="note" id="boxesNote"></div></div>
     <h2 class="local-only" data-k="mobile">MOBILE DJ</h2><!-- #250 the gear list (load-in / load-out) and the room card, gig.html, road.js -->
     <div class="local-only" id="mobileBox"><div class="buttons"><a class="btn" href="gig.html">OPEN MOBILE DJ</a></div><div class="note" id="mobileLine">A gear list to tick at load-in and again at load-out (anything not ticked out is named), and a card for each room you've played: rules, power, Wi-Fi notes, notes from last time. Optional: the night never waits for a tick.</div></div>
+    <h2 class="local-only" data-k="room-posters">ROOM POSTERS</h2><!-- #299 advisory posters on TV MODE before doors and in the quiet (owner), roomposters.html -->
+    <div class="local-only" id="roomPostersBox"><div class="buttons"><a class="btn" href="roomposters.html">OPEN ROOM POSTERS</a></div><div class="note">Old-school advisory posters on TV MODE before doors and when it's quiet: HYDRATE BETWEEN DROPS, KNOW YOUR EXITS, ONLY YOU CAN PREVENT DEAD AIR. Your venue's ink and line, your own posters, hide any. Never over a warning, a crew call or a countdown. Off until the owner turns it on.</div></div>
     <h2 class="local-only" data-k="my-screen">MY SCREEN</h2><!-- #260 the tiles that matter tonight, tiles.js; myscreen.html for a TV -->
     <div class="local-only" id="myScreenBox"></div>
     <h2 class="local-only" data-k="midnight-countdown">MIDNIGHT COUNTDOWN</h2><!-- #267 New Year's Eve or any moment: the DJ's line, the TVs' last seconds, countdown.js -->
@@ -910,6 +912,7 @@ window.GLEarly = (function () {
 <script src="characters.js"></script><!-- #182 CHARACTERS: BOO and the cast (before fun.js; without it everyone is BOO) -->
 <script src="dances.js"></script>
 <script src="fun.js"></script>
+<script src="surprises.js" data-optional></script><!-- #300 GHOST SURPRISES: rare moments, the night's milestones, New Year's last seconds (owner switch, off); a long press on the ghost plays one -->
 <script src="updates.js"></script>
 <script src="crew.js"></script>
 <script>Crew.start(document.getElementById('crewCalls'), () => S.crew || (S.status && S.status.crew), () => S.skew, { max: 3, goKeep: 8000, held: () => S.status && S.status.dropCalls,

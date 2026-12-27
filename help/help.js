@@ -116,6 +116,7 @@
     ["how-to/noise-log.html", "A NOISE LOG: THE LEVEL EVERY MINUTE", "HOW TO"],
     ["how-to/bar.html", "BAR / BACKGROUND MUSIC: A CEILING, QUIET HOURS", "HOW TO"],
     ["how-to/holiday-looks.html", "HOLIDAY LOOKS: A SMALL TOUCH ON THE GHOST", "HOW TO"],
+    ["how-to/room-posters.html", "ROOM POSTERS: OLD-SCHOOL NOTICES ON THE TVS", "HOW TO"],
     ["how-to/your-way.html", "MAKE IT YOUR WAY: CALMER SCREENS, NEEDS YOU, TIPS, TV BPM WORDS, TILES", "HOW TO"],
     ["how-to/your-year.html", "YOUR YEAR: THE BOX'S OWN YEAR, YEAR IN REVIEW, RECAP, PICTURE TO POST", "HOW TO"],
     ["how-to/midnight-countdown.html", "MIDNIGHT COUNTDOWN: NEW YEAR'S EVE ON EVERY SCREEN", "HOW TO"],

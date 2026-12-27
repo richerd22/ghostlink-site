@@ -58,9 +58,12 @@ const Fun = (() => {
     const smelly = m && sniff(m);
     const vibe = readRoom(decks, m);
     const egg = eggs(m, new Date(Date.now() - (S.skew || 0)));
+    const sp = surprise(decks, m, vibe, now0);         // #300 GHOST SURPRISES (surprises.js): a rare moment, a milestone, the year's last seconds
     if (drag && drag.moved) eyes = 'Oo';
     else if (now0 < dizzyUntil) eyes = '@@';
+    else if (now0 < peekUntil) eyes = '  ';           // #300: three quick taps, peekaboo
     else if (now0 < flashUntil) eyes = flashEyes;     // #174: a short face asked for by the page (MARK DROP, ALL GOOD, a cue's GO)
+    else if (sp && sp.eyes) eyes = sp.eyes;
     else if (egg.eyes && egg.first) eyes = egg.eyes;  // a timed egg beats the happy face it came with
     else if (now0 < happyUntil) eyes = '^^';
     else if (egg.eyes) eyes = egg.eyes;
@@ -79,6 +82,16 @@ const Fun = (() => {
     let tl = ''; try { tl = typeof Cast !== 'undefined' && Cast.tellNow ? Cast.tellNow(vibe) : ''; } catch (e) {}
     if (tl && L[0].length <= 9 && (L[0][8] || ' ') === ' ') L[0] = L[0].slice(0, 8) + tl;
     if (egg.mid) L[2] = egg.mid;
+    if (sp) { // #300: inside the same five lines; the spare column only where nothing else is
+      if (sp.hat) L[0] = HAT;
+      if (sp.mid) L[2] = sp.mid;
+      if (sp.hem) L[4] = sp.hem;
+      if (sp.side && L[sp.side[0]] && (L[sp.side[0]][8] || ' ') === ' ') L[sp.side[0]] = L[sp.side[0]].padEnd(8).slice(0, 8) + sp.side[1];
+      if (sp.motion && sp.key !== spMotion && !still && !document.documentElement.classList.contains('still')) {
+        spMotion = sp.key;
+        try { g.animate(sp.motion === 'spin' ? [{ rotate: 'y 0deg' }, { rotate: 'y 360deg' }] : [{ opacity: 1 }, { opacity: 0.3, offset: 0.3 }, { opacity: 0.3, offset: 0.7 }, { opacity: 1 }], { duration: sp.motion === 'spin' ? 1200 : 2400, easing: 'ease-in-out' }); } catch (e) { /* no animation: the face is enough */ }
+      }
+    }
     if (cueing) { L[0] = ' _.--._  '; L[1] = '[' + L[1].slice(1, 7) + '] '; }
     if (m && Math.abs(m.pitch) > 6) L[1] = L[1].slice(0, 8) + "'";
     if (hour >= 3 && hour < 7) L[3] = '|      |c';
@@ -88,6 +101,19 @@ const Fun = (() => {
     put(g, t);
     shownFace = t;
     roam(m);
+  }
+
+  // #300 GHOST SURPRISES (surprises.js, the owner's switch): what the engine wants drawn now, or null.
+  let spMotion = '', peekUntil = 0;
+  function surprise(decks, m, vibe, now) {
+    if (typeof Surprises === 'undefined' || !Surprises.face) return null;
+    try {
+      const mixer = mixerHere();
+      const air = decks.filter(d => d.playing && d.load === 'LOADED' && (d.onAir || !mixer));
+      const inTempo = air.length === 2 && Math.abs(air[0].effectiveBpm - air[1].effectiveBpm) / Math.max(1, air[1].effectiveBpm) < 0.003;
+      return Surprises.face({ t: Date.now() - (S.skew || 0), still, music: air.length > 0, m, vibe, air, inTempo,
+        dj: (S.status && S.status.djName) || '', keysMix: typeof keysMix === 'function' ? keysMix : null, camelot: typeof camelot === 'function' ? camelot : null });
+    } catch (e) { return null; }
   }
 
   // READING THE ROOM (Nov 6): more reactions from the live data, faces only, about the music and never the DJ.
@@ -493,8 +519,11 @@ const Fun = (() => {
   // WANDER: while nobody holds him he drifts a few pixels around his own spot now and then, and always comes home.
   let drag = null, dragged = false;
   g.style.touchAction = 'none';
+  let pressT = 0, pressed = false; // #300: a long press plays one of the rare moments now (asked for: GHOST MOODS is enough)
   g.addEventListener('pointerdown', e => {
     if (!on) return;
+    clearTimeout(pressT);
+    pressT = setTimeout(() => { if (drag && !drag.moved && typeof Surprises !== 'undefined' && Surprises.play && Surprises.engine && Surprises.engine.st && Surprises.engine.st.on) { pressed = true; Surprises.play(Date.now() - (S.skew || 0), still); face(); } }, 900);
     const t = g.style.translate; g.style.transition = 'none'; g.style.translate = '';
     const home = g.getBoundingClientRect(), bar = g.parentElement.getBoundingClientRect();
     g.style.translate = t;
@@ -506,11 +535,12 @@ const Fun = (() => {
     if (!drag) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < 6) return;
-    if (!drag.moved) { drag.moved = true; face(); }
+    if (!drag.moved) { drag.moved = true; clearTimeout(pressT); face(); }
     const cx = Math.max(drag.minX, Math.min(drag.maxX, dx)), cy = Math.max(drag.minY, Math.min(drag.maxY, dy));
     g.style.translate = cx + 'px ' + cy + 'px';
   });
   const letGo = () => {
+    clearTimeout(pressT);
     if (!drag) return;
     dragged = drag.moved;
     drag = null;
@@ -613,9 +643,15 @@ const Fun = (() => {
 
   g.addEventListener('click', () => {
     if (!on) return;
+    if (pressed) { pressed = false; return; } // that was a long press
     const now = performance.now();
     taps = taps.filter(t => now - t < 5000); taps.push(now);
+    // #300 the more you tap, the more he does: 3 quick taps peekaboo, 6 a party hat, 10 dizzy (#63)
+    const more = typeof Surprises !== 'undefined' && Surprises.engine && Surprises.engine.st && Surprises.engine.st.on; // review Dec 27: new taps only with GHOST SURPRISES on
     if (taps.length >= 10) { taps = []; dizzyUntil = now + 3000; }
+    else if (!more) { /* as before #300 */ }
+    else if (taps.length === 6) eggOnce('taps ' + now, 3000, '^^', { hat: true });
+    else if (taps.length === 3 && now - taps[0] < 2000) peekUntil = now + 700;
     happy(1500);
   });
   g.style.cursor = 'pointer';
