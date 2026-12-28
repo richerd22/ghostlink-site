@@ -138,7 +138,12 @@ const Surprises = (() => {
           }
         }
       } else lastVibe = ctx.vibe;
-      return frameNow(t);
+      const fr = frameNow(t);
+      // #303 JAM playing a synth: headphones on, a nod on the beat (only with GHOST SURPRISES on; a moment wins)
+      if (!fr && st.on && ctx.jam && ctx.jam.bpm > 0 && typeof ctx.jam.beat === 'number') {
+        return { id: 'jam', key: 'jam', phones: true, eyes: ctx.still ? '^^' : (Math.floor(ctx.jam.beat) % 2 ? '--' : '^^') };
+      }
+      return fr;
     }
     return { face, play, st, frameNow };
   }

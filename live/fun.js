@@ -84,6 +84,7 @@ const Fun = (() => {
     if (egg.mid) L[2] = egg.mid;
     if (sp) { // #300: inside the same five lines; the spare column only where nothing else is
       if (sp.hat) L[0] = HAT;
+      if (sp.phones) { L[0] = ' _.--._  '; L[1] = '[' + L[1].slice(1, 7) + '] '; } // #303 JAM: headphones on
       if (sp.mid) L[2] = sp.mid;
       if (sp.hem) L[4] = sp.hem;
       if (sp.side && L[sp.side[0]] && (L[sp.side[0]][8] || ' ') === ' ') L[sp.side[0]] = L[sp.side[0]].padEnd(8).slice(0, 8) + sp.side[1];
@@ -112,7 +113,7 @@ const Fun = (() => {
       const air = decks.filter(d => d.playing && d.load === 'LOADED' && (d.onAir || !mixer));
       const inTempo = air.length === 2 && Math.abs(air[0].effectiveBpm - air[1].effectiveBpm) / Math.max(1, air[1].effectiveBpm) < 0.003;
       return Surprises.face({ t: Date.now() - (S.skew || 0), still, music: air.length > 0, m, vibe, air, inTempo,
-        dj: (S.status && S.status.djName) || '', keysMix: typeof keysMix === 'function' ? keysMix : null, camelot: typeof camelot === 'function' ? camelot : null });
+        dj: (S.status && S.status.djName) || '', jam: (typeof window !== 'undefined' && window.GLJam) || null, keysMix: typeof keysMix === 'function' ? keysMix : null, camelot: typeof camelot === 'function' ? camelot : null });
     } catch (e) { return null; }
   }
 
