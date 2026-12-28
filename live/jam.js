@@ -57,7 +57,8 @@ const Jam = (() => {
         fits: [{ words: 'E MINOR', knob: 'E', scale: 'MINOR', camelot: '9A' }, { words: 'G MAJOR', knob: 'G', scale: 'MAJOR', camelot: '9B' },
           { words: 'A MINOR', knob: 'A', scale: 'MINOR', camelot: '8A' }, { words: 'B MINOR', knob: 'B', scale: 'MINOR', camelot: '10A' }] },
       next: { deck: 2, line: 'NEXT: D MINOR - TURN KEY TO D', fits: false, key: { words: 'D MINOR', camelot: '7A', knob: 'D', scale: 'MINOR' } },
-      layers: ['DRUMMER', 'ROOM MOVES'], phones: 'SAM ON DRUMS', lastTime: 'LAST TIME: DARK STAB', try: 'TRY THIS: TWO NOTES. NO MORE.' };
+      layers: ['DRUMMER', 'ROOM MOVES'], phones: 'SAM ON DRUMS', lastTime: 'LAST TIME: DARK STAB', try: 'TRY THIS: TWO NOTES. NO MORE.',
+      fm1Key: 'KEY E, SCALE MINOR', board: [{ game: 'HIT THE ONE', initials: 'AB', score: 93 }] }; // #308
   }
   /** #303: what's playing besides the clock, in a line: "DRUMMER, DRONE / SAM ON DRUMS / PAUSED". Pure. */
   function extrasLine(v) {
@@ -77,7 +78,14 @@ const Jam = (() => {
     cc: 'GLOBAL > MIDI OUT > CC: ON, so the page shows the knobs you turn.',
     switch: 'On the SEQ page, set SWITCH to BAR (patterns change on the bar line).',
     play: 'Leave PLAY alone: pressing it takes the clock lead from GHOST LINK.' };
-  const PURE = { beatsNow, counter, barLine, keyWords, fitsLine, setLine, strip, demo, DONT, extrasLine, nextFactor, factorWord, SETUP };
+  // #307 GHOST BAND: the band's one line ("GHOST BAND: HOUSE, DROP"), '' when it's off. Pure.
+  const BAND_PARTS = [['bass', 'BASS'], ['chords', 'CHORDS'], ['arp', 'ARP'], ['drums', 'DRUMS'], ['fx', 'FX']];
+  function bandLine(b) {
+    if (!b || !b.on) return '';
+    const held = (b.held || []).map(x => String(x).toUpperCase());
+    return 'GHOST BAND: ' + (b.style || 'HOUSE') + (b.section ? ', ' + b.section : '') + (held.length ? ' (YOURS: ' + held.join(', ') + ')' : '');
+  }
+  const PURE = { beatsNow, counter, barLine, keyWords, fitsLine, setLine, strip, demo, DONT, extrasLine, nextFactor, factorWord, SETUP, bandLine, BAND_PARTS };
   if (typeof document === 'undefined') return PURE;
 
   const q = location.search;
@@ -121,6 +129,9 @@ const Jam = (() => {
     .jam-booth button, .jam-booth a { min-height: 56px; font-size: 16px; font-weight: 700; letter-spacing: .06em; display: flex; align-items: center; justify-content: center; text-align: center; }
     .jam-booth .on { background: var(--fg, #fff); color: var(--bg, #000); }`;
   document.head.appendChild(css);
+  // #308 JAM round 3 (jam308.js): KEY ON THE FM-1, NEW KEY, the board line, links to FM-1 SETUP / GAMES / CONTROLLER
+  if (!window.Jam308) { const s308 = document.createElement('script'); s308.src = 'jam308.js'; s308.async = true; document.head.appendChild(s308); }
+  const with308 = (fn, n) => { if (window.Jam308) fn(window.Jam308); else if ((n || 0) < 20) setTimeout(() => with308(fn, (n || 0) + 1), 300); };
 
   let v = null, ov = null, skew = 0;
   const boxNow = () => Date.now() - skew;
@@ -148,10 +159,12 @@ const Jam = (() => {
     const extra = el('div', 'jhealth'), tryL = el('div', 'jfits'), last = el('div', 'jfits'); // #303
     box.append(k, c, beats, row, set1, fits, next, health, extra, last, tryL, dont);
     host.appendChild(box);
+    let d308 = null; with308(J3 => { d308 = J3.big(box); }); // #308
     return () => {
       const on = !!(v && v.on);
       box.hidden = !on;
       if (!on) return;
+      if (d308) d308(v); // #308
       set(k, keyWords(v) || 'PLAY A DECK');
       set(c, v.key ? v.key.camelot + (v.key.raw && v.key.raw !== v.key.camelot ? ' · ' + v.key.raw : '') : '');
       c.hidden = !v.key;
@@ -192,7 +205,9 @@ const Jam = (() => {
     [['SOUND', 'jam-sound.html'], ['PADS', 'jam-pads.html'], ['DRUMS', 'jam-drums.html'], ['TAKES', 'jam-takes.html']].forEach(x => { const a = el('a', 'btn mini', x[0]); a.href = x[1]; a.target = '_blank'; a.rel = 'noopener'; links.appendChild(a); });
     const panic = el('button', 'mini', 'PANIC'); panic.type = 'button'; panic.id = 'jamPanic';
     links.appendChild(panic);
+    with308(J3 => J3.links(links)); // #308 FM-1 SETUP, GAMES, CONTROLLER
     wrap.appendChild(links);
+    bandRow(wrap); // #307 GHOST BAND: PLAY ALONG
     wrap.appendChild(el('div', 'note', 'Each of these is off until you turn it on. SOUND moves the synth\'s knobs (and lets the room move them), PADS plays notes that are always in the key, DRUMS plays its drum machine from the track, TAKES writes down what you play.'));
     // setup
     const setup = el('div', 'jam-setup'); wrap.appendChild(setup);
@@ -270,6 +285,55 @@ const Jam = (() => {
       }
       scn.querySelectorAll('select').forEach(s1 => { if (document.activeElement !== s1) s1.value = (k.sceneFor || {})[s1.dataset.sec] || ''; });
     };
+  }
+
+  // ---------- #307 GHOST BAND: a small PLAY ALONG row (GET / POST /api/jam/band). The start screen's big button is
+  // GHOST SYNTH's (builder A); this is the card's switch, style and parts. ----------
+  function bandRow(host) {
+    const wrap = el('div', 'jam-band'); wrap.hidden = true;
+    const r1 = el('div', 'jam-row');
+    const go = el('button', null, 'PLAY ALONG: OFF'); go.type = 'button'; go.id = 'jamBand';
+    const lab = el('label', null, 'STYLE '), sel = el('select'); sel.id = 'jamBandStyle'; sel.setAttribute('aria-label', 'Style');
+    lab.appendChild(sel);
+    const rnd = el('button', 'mini', 'RANDOMIZE'); rnd.type = 'button';
+    r1.append(go, lab, rnd);
+    const r2 = el('div', 'jam-row'), pt = {};
+    BAND_PARTS.forEach(x => { const b = el('button', 'mini', x[1]); b.type = 'button'; b.dataset.k = x[0]; pt[x[0]] = b; r2.appendChild(b); });
+    const line = el('div', 'note'); line.setAttribute('role', 'status');
+    wrap.append(r1, r2, line, el('div', 'note', 'PLAY ALONG: the box plays with the track, in key and on the beat, quiet in the intro and all in on the drop. Tap a part to leave it out.'));
+    host.appendChild(wrap);
+    let b = {};
+    const send = async body => {
+      if (testing) return;
+      try {
+        const res = await fetch('/api/jam/band', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const j = await res.json().catch(() => ({}));
+        if (res.ok) b = j;
+        line.dataset.auto = '0';
+        set(line, res.ok ? (j.said || '') : (j.error || "That needs the owner's password."));
+        setTimeout(() => { line.dataset.auto = '1'; draw(); }, 6000);
+        draw();
+      } catch (e) { set(line, 'No answer from the box.'); }
+    };
+    go.addEventListener('click', () => send({ on: !b.on }));
+    rnd.addEventListener('click', () => send({ randomize: true }));
+    sel.addEventListener('change', () => send({ style: sel.value }));
+    Object.keys(pt).forEach(k => pt[k].addEventListener('click', () => send({ parts: { [k]: !(b.parts && b.parts[k]) } })));
+    function draw() {
+      wrap.hidden = !b.jam;
+      set(go, 'PLAY ALONG: ' + (b.on ? 'ON' : 'OFF')); go.classList.toggle('on', !!b.on);
+      const styles = b.styles || [];
+      if (sel.dataset.k !== styles.join('|')) { sel.dataset.k = styles.join('|'); sel.textContent = ''; styles.forEach(x => { const o = el('option', null, x); o.value = x; sel.appendChild(o); }); }
+      if (document.activeElement !== sel && b.style) sel.value = b.style;
+      Object.keys(pt).forEach(k => { const on = !!(b.parts && b.parts[k]); pt[k].classList.toggle('on', on); pt[k].setAttribute('aria-pressed', on ? 'true' : 'false'); });
+      if (line.dataset.auto !== '0') set(line, bandLine(b));
+    }
+    const look = async () => {
+      if (testing) { b = { jam: true, on: true, style: 'HOUSE', section: 'DROP', styles: ['MINIMAL', 'HOUSE', 'TECHNO', 'DISCO', 'TRANCE', 'HALFTIME', 'BREAKS', 'WEIRD'], parts: { bass: true, chords: true, arp: false, drums: true, fx: true }, held: [] }; draw(); return; }
+      try { b = await (await fetch('/api/jam/band', { cache: 'no-store' })).json(); draw(); } catch (e) {}
+    };
+    look();
+    setInterval(() => { if (!document.hidden && wrap.isConnected) look(); }, 3000);
   }
 
   // ---------- the owner's card: STATUS → JAM WITH THE DECKS ----------
@@ -410,6 +474,7 @@ const Jam = (() => {
     const drum = b('DRUMMER', 'jamBoothDrums'), clock = b('CLOCK: NORMAL'), drone = b('DRONE'), hold = b('HOLD ON, THAT WAS GOOD'), last = b('LAST TIME'), panic = b('PANIC', 'jamBoothPanic');
     [['SOUND', 'jam-sound.html'], ['PADS', 'jam-pads.html'], ['DRUMS', 'jam-drums.html'], ['TAKES', 'jam-takes.html']].forEach(x => { const a = el('a', 'btn', x[0]); a.href = x[1] + (testing ? '?jam=test' : ''); row.appendChild(a); });
     host.after(row); row.after(said);
+    const bandHost = el('div', 'jam-booth-band'); said.after(bandHost); bandRow(bandHost); // #307 GHOST BAND: PLAY ALONG
     let k = testing ? { drummer: true, factor: 1, drone: false } : {}, j0 = testing ? demo(Date.now(), t0) : {};
     const go = async (path, body) => {
       if (testing) return;
