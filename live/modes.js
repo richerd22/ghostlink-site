@@ -354,6 +354,8 @@ const Modes = (() => {
   load();
   setInterval(() => { if (!document.hidden) load(); }, 60000);
   if (/[?&]modes=1\b/.test(location.search)) { const t = setInterval(() => { if (data) { clearInterval(t); open(data.owner ? 'tiles' : 'tiles'); } }, 200); setTimeout(() => clearInterval(t), 10000); }
-  return Object.assign({ open, load, pickInto, data: () => data }, pure);
+  // #311 GO MENU's SHOW EVERYTHING: the GO TO lines HIDE WHAT I DON'T USE took out (still on the box, marked HIDDEN there)
+  const gotoHidden = () => (gotoAll && typeof GOTO !== 'undefined' ? gotoAll.filter(e => !GOTO.includes(e)) : []);
+  return Object.assign({ open, load, pickInto, gotoHidden, data: () => data }, pure);
 })();
 if (typeof module !== 'undefined') module.exports = Modes;

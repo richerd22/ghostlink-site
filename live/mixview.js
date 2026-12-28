@@ -130,7 +130,7 @@ const MixView = (() => {
     const out = [];
     if (m.diff != null) out.push(m.same ? 'BPM ✓' : 'NEXT ' + (m.diff > 0 ? '+' : '−') + Math.abs(m.diff).toFixed(1) + ' BPM'
       + (m.pitchTo != null && Math.abs(m.pitchTo) <= 50 ? ' (PITCH ' + (m.pitchTo >= 0 ? '+' : '−') + Math.abs(m.pitchTo).toFixed(2) + '% MATCHES)' : ''));
-    if (m.key) out.push('KEY ' + m.key.a + '→' + m.key.b + (m.key.ok === true ? ' ✓' : m.key.ok === false ? ' ✕' : ''));
+    if (m.key) out.push('KEY ' + (typeof KeyShow !== 'undefined' ? KeyShow.pair(m.key.a, m.key.b, m.key.a + '→' + m.key.b) : m.key.a + '→' + m.key.b) + (m.key.ok === true ? ' ✓' : m.key.ok === false ? ' ✕' : ''));
     return out.join(' · ');
   }
 
@@ -471,7 +471,7 @@ const MixView = (() => {
     return ok ? list : null;
   }
   const bpmText = v => (typeof glBpmText === 'function' ? glBpmText(v) : v.toFixed(1));
-  const keyOf = d => { const k = d.info && d.info.key; return k ? (typeof camelot === 'function' && camelot(k)) || k : ''; };
+  const keyOf = d => { const k = d.info && d.info.key, was = k ? (typeof camelot === 'function' && camelot(k)) || k : ''; return k && typeof KeyShow !== 'undefined' ? KeyShow.text(k, was) : was; }; // #311 follow-up KEYS SHOWN AS
   const mmssOf = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
   function head(x, d, role, pos) {

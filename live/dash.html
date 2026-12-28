@@ -221,6 +221,8 @@ window.GLEarly = (function () {
           <button type="button" data-roam>GHOST: GOES TO THE DECKS</button><button type="button" data-fun>GHOST MOODS: ON</button></div></div>
       </div>
       <small class="lp-more">MORE</small>
+      <div class="lp-row"><small>THE VIEW'S NAME ON THIS BAR</small><div class="buttons" data-dn><!-- #311 follow-up: SIDE in words, or hidden (this phone) -->
+        <button data-v="short">SHORT (SIDE)</button><button data-v="words">IN WORDS (VIEW: TALL WINDOW)</button><button data-v="hide">HIDE</button></div></div>
       <div class="lp-row"><small>PRESET</small><div class="buttons" data-dv="preset">
         <button data-v="classic">CLASSIC</button><button data-v="big">BIG WAVES</button><button data-v="stack">STACKED</button><button data-v="waves">WAVES ONLY</button><button data-v="compact">COMPACT</button></div></div>
       <div class="lp-row"><small>LAYOUT</small><div class="buttons" data-dv="mode">
@@ -792,15 +794,16 @@ window.GLEarly = (function () {
 
     <h2>WHERE THINGS ARE</h2>
     <dl class="facts">
-      <dt>STATUS, top</dt><dd>READY FOR TONIGHT (the one thing to fix first, then anything worth a look), GO TO (type wifi, record, venue... and it opens there), BOOTH CHECK, warnings, the lock.</dd>
+      <dt>GO (top right, every screen)</dt><dd>Everything the box has, by what you're doing (TONIGHT, THE BOOTH, THE ROOM, AFTER THE NIGHT, SETUP, THIS PHONE), the places you went last on top. Or type wifi, record, venue... and it opens there; settings and pages too. CLASSIC on the menu = the old way.</dd>
+      <dt>STATUS, top</dt><dd>READY FOR TONIGHT (the one thing to fix first, then anything worth a look), GO TO, BOOTH CHECK, warnings, the lock.</dd>
       <dt>STATUS: TONIGHT</dt><dd>NIGHTS (plan a lineup, set notes after a name, SET TIMES FROM A SHEET), NIGHT SAFETY (SHOW STOP, HOLD, CURFEW LADDER, DOOR COUNT, WEATHER), RECORD (jumps to the recorder).</dd>
       <dt>STATUS: THIS VENUE</dt><dd>VENUE (+ MUSIC AT THIS VENUE), WI-FI.</dd>
       <dt>STATUS: WHO SEES WHAT</dt><dd>SCREENS (TV mode, stream overlay, crew screen, stage clock, next up, song page, sticker), SHARE, WATCH FROM HOME. FOR THE CROWD: ASK THE DJ, SONG ID FOR THE CROWD, WANTLIST.</dd>
       <dt>STATUS: THE BOX</dt><dd>CONTROLS (rejoin, listen only, restart, shut down), BOX DETAILS, UPDATES (check, install, from a file, go back), BACKUP (+ black box, logs), TOOLS (demo, tour, arcade, test run), SET UP THIS BOX. Under MORE: YOUR ACCOUNT, NIGHT DATA (what the box keeps from each night; KEEP ON THE BOX or SHARE NUMBERS WITH THE TEAM).</dd>
       <dt>How places are written</dt><dd>STATUS &rarr; WI-FI means: the STATUS tab, then the WI-FI section. The group names (TONIGHT, THE BOX...) are only headings. A section inside the MORE fold is written STATUS &rarr; MORE &rarr; ROOMS.</dd>
-      <dt>STATUS &rarr; MORE</dt><dd>Folded until you open it (GO TO finds everything in it): LIGHTS, LIGHTS LISTEN, SHOW CONTROL (Link, MIDI clock, Resolume, grandMA3, QLab, VISUALS LINK), OSC OUT, DECK CONTROLS (stop all, AUTO-STOP at music off), ANNOUNCEMENTS, API KEYS, HARD STOP HUB (once HARD STOP has been seen), ROOMS, HAND OVER. Its line says which are ON.</dd>
+      <dt>STATUS &rarr; MORE</dt><dd>Folded until you open it (GO finds everything in it): the specialist sections, such as LIGHTS, SHOW CONTROL, DECK CONTROLS, ANNOUNCEMENTS, HARD STOP HUB, CAMERAS, ROOMS and HAND OVER. Its line names them all, one line per task (TONIGHT, THE BOOTH, THE ROOM, AFTER THE NIGHT, SETUP), the ON ones first.</dd>
       <dt>GEAR</dt><dd>Devices, MIXER (USB MIDI), SOUND IN + SET RECORDINGS, EVENTS.</dd>
-      <dt>Keys (laptop)</dt><dd>1-6 or &larr; &rarr; switch tabs (on a phone: swipe the page sideways), / opens GO TO, Esc closes it, R = READY FOR TONIGHT, P = plan tonight. The page opens on the tab you used last.</dd>
+      <dt>Keys (laptop)</dt><dd>1-6 or &larr; &rarr; switch tabs (on a phone: swipe the page sideways), / opens GO TO (or tap GO), Esc closes it, R = READY FOR TONIGHT, P = plan tonight. The page opens on the tab you used last.</dd>
       <dt>Links</dt><dd>Add a place to the address to open it: #status/venue, #status/wifi, #network/sound, #now/vj.</dd>
     </dl>
 
@@ -810,7 +813,7 @@ window.GLEarly = (function () {
       <dt>DECKS</dt><dd>Every player: track, art, BPM, pitch, time left, key, waveform, song sections (intro, up, chorus, down...) when rekordbox has phrase analysis, and a beat counter.</dd>
       <dt>GEAR</dt><dd>(was NETWORK) Everything on the DJ network and how busy it is. GHOST LINK sits on a number 7-15 and never takes a player's number.</dd>
       <dt>PLAYED</dt><dd>Every track that was on air 10+ seconds. Past nights, recap numbers, BPM across the night, CSV/JSON, a recap image to post, and END OF NIGHT: one card per night with MUSIC OFF kept or not. ON THE DECKS: type the next DJ and SET at each changeover; tracks get grouped by DJ.</dd>
-      <dt>STATUS</dt><dd>Health, then four groups: TONIGHT, THIS VENUE, WHO SEES WHAT, THE BOX, and MORE (the specialist sections, folded). GO TO at the top finds any setting. Watching is open to anyone; changing anything needs the password once per phone. LISTEN ONLY never needs it. VENUE keeps address, rooms, gear, contacts and venue Wi-Fi (the box joins it by itself). NIGHTS: plan a date, venue and lineup with times; on the night it switches by itself.</dd>
+      <dt>STATUS</dt><dd>Health, then four groups: TONIGHT, THIS VENUE, WHO SEES WHAT, THE BOX, and MORE (the specialist sections, folded). GO (top right) or GO TO at the top finds any setting. MORE's line names what's inside, one line per task. Watching is open to anyone; changing anything needs the password once per phone. LISTEN ONLY never needs it. VENUE keeps address, rooms, gear, contacts and venue Wi-Fi (the box joins it by itself). NIGHTS: plan a date, venue and lineup with times; on the night it switches by itself.</dd>
       <dt>Share the dashboard</dt><dd>Tap GHOST LINK at the top: the address on this network, a QR code and COPY. Off-site: <b>gl.cold.fyi</b>.</dd>
       <dt>Share links</dt><dd>STATUS &rarr; SHARE (owner): NEW LINK gives someone a link instead of the password, doing only what you tick (WATCH, CREW CALLS, STOP / START THE DECKS, SETTINGS), until the end of the night unless you choose longer. REVOKE ends one at once; REMOTE OFF refuses them from outside the venue, or all of them.</dd>
       <dt>ghostlink.local doesn't open</dt><dd>Some phones or guest Wi-Fi don't support it. Tap GHOST LINK at the top for the number address and QR, or use the GHOST LINK Wi-Fi (10.42.0.1).</dd>
@@ -887,6 +890,7 @@ window.GLEarly = (function () {
 <script src="hints.js"></script><!-- #147 SET INSIGHTS live tags: PLAYED 23:14 / HERE NOV 12 -->
 <script src="related.js"></script><!-- #154 RELATED TRACKS: OFTEN NEXT on a loaded deck (off by default) -->
 <script src="onnow.js"></script><!-- #178: ON NOW / NEXT said one way -->
+<script src="keyshow.js"></script><!-- #311 follow-up KEYS SHOWN AS (own file; without it every screen as before) -->
 <script src="djnames.js"></script><!-- #184 WHO IS A PERSON: the one definition (twin of core/DjNames.java) -->
 <script src="app.js"></script>
 <!-- #217: these three change how DECKS look, so they come with the first screen (moved up from the end; nothing above needs them) --><script src="trackdata.js" data-optional></script><!-- #214 3-BAND + hot cue colours, own file --><script src="mixview.js" data-optional></script><script src="overview.js" data-optional></script><!-- #279 OVERVIEW: every deck's whole track, top or bottom of DECKS --><script src="phonelook.js" data-optional></script><!-- #209 MIX VIEW (DECKS → MIX) + THIS PHONE: CLOCK, DECK COLOURS; own files, without them the decks as before -->
@@ -967,6 +971,7 @@ window.GLEarly = (function () {
 <script src="practicebar.js" data-optional></script><script src="poweroff.js" data-optional></script><script src="studioset.js" data-optional></script><script src="plusmodes.js" data-optional></script><script src="funmodes.js" data-optional></script><script src="road.js" data-optional></script><script src="clips.js" data-optional></script><script src="multicam.js" data-optional></script><!-- #237 BATTLE / FITNESS chips + cards, the B2B split --><!-- #235 ON AIR / ACT chips, RADIO + OPEN MIC cards --><!-- #231 STUDIO screen switch, YOUR SET TO GO card, the owner's STUDIO card --><!-- #224 the PRACTICE / REPLAY strip on every screen -->
 <script src="jam.js" data-optional></script><script>if (typeof Jam !== 'undefined') Jam.start('dash');</script><!-- #302 JAM WITH THE DECKS: the line + the owner's card --><script src="countdown.js" data-optional></script><script>if (typeof Countdown !== 'undefined') Countdown.start('dash');</script><!-- #267 MIDNIGHT COUNTDOWN: the DJ's line + the owner's card --><script src="holiday.js" data-optional></script><script src="tiles.js" data-optional></script><script src="saved.js" data-optional></script><!-- #260 HOLIDAY LOOKS, MY SCREEN, SAVED IDS + whole names on a tap -->
 <script src="modes.js" data-optional></script><!-- #234 MODES: WHAT'S TONIGHT?, HIDE WHAT I DON'T USE, QR POSTERS; own file (calm.js stays last) -->
+<script src="gomenu.js" data-optional></script><!-- #311 GO MENU: GO TO at every size, everything by task, RECENT, settings + pages, SHOW EVERYTHING -->
 <script src="calm.js"></script><!-- #145 CALM: STATUS order + MORE, ALL SETTINGS sections, NOW hides empty blocks; last, own file -->
 <div id="offScreen" class="off-screen" hidden><pre class="ghost asleep">  .--.
  / -- \

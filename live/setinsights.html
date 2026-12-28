@@ -61,6 +61,7 @@ li:first-child { border-top: 0; }
 .share { height: 6px; background: var(--line); margin: 2px 0 6px; }
 .share i { display: block; height: 100%; background: var(--fg); }
 .line { color: var(--grey); font-size: 13px; margin-top: 6px; }
+h2.first { color: var(--fg); font-size: 15px; font-weight: 700; letter-spacing: .08em; border-top: 0; padding-top: 0; margin-top: 18px; } /* #311 follow-up: a new box */
 .filters { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 4px; }
 .filters button { font-size: 12px; padding: 4px 8px; }
 .hours { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -97,7 +98,7 @@ a.djlink { color: var(--fg); text-underline-offset: 3px; }
 <div class="wrap">
   <div class="bar">
     <a class="btn" href="/#played">BACK</a>
-    <select id="pick" aria-label="Night"></select>
+    <select id="pick" aria-label="Night" hidden></select>
     <span class="grow"></span>
     <a class="btn" id="report" href="night.html">NIGHT REPORT</a>
     <button type="button" id="print">PRINT</button>
@@ -111,6 +112,7 @@ a.djlink { color: var(--fg); text-underline-offset: 3px; }
 </div>
 <script src="shim.js"></script>
 <script src="djnames.js"></script><!-- #184 WHO IS A PERSON -->
+<script src="keyshow.js"></script><!-- #311 follow-up KEYS SHOWN AS -->
 <script src="setinsights.js"></script>
 <script>SetInsights.page();</script>
 </body>

@@ -514,7 +514,7 @@ function renderDeck(p) {
   const mix = mixHint(d);
   const metaHtml = [
     i.color ? `<span><i class="dot" style="background:${esc(i.color)}"></i></span>` : '',
-    i.key ? `<span>KEY ${esc(i.key)}${camelot(i.key) && camelot(i.key) !== i.key ? ' · ' + camelot(i.key) : ''}</span>` : '',
+    i.key ? `<span>KEY ${esc(keyWords(i.key, i.key + (camelot(i.key) && camelot(i.key) !== i.key ? ' · ' + camelot(i.key) : '')))}</span>` : '',
     lk && lk.tonight.length && (typeof Hints === 'undefined' || Hints.again()) ? `<span style="color:var(--warn)">PLAYED ${clock(lk.tonight[lk.tonight.length - 1].at)}${lk.tonight[lk.tonight.length - 1].dj ? ' · ' + esc(lk.tonight[lk.tonight.length - 1].dj) : ''}</span>`
       : lk && lk.past.length ? `<span>LAST PLAYED ${esc(nightLabel(lk.past[0].night))}</span>` : '',
     mix ? `<span style="color:${mix.ok ? 'var(--fg)' : 'var(--warn)'}">MIX ${esc(mix.text)}</span>` : '',
@@ -595,6 +595,9 @@ const CAMELOT = {
   'B': '1B', 'Cb': '1B', 'F#': '2B', 'Gb': '2B', 'Db': '3B', 'C#': '3B', 'Ab': '4B', 'G#': '4B', 'Eb': '5B', 'D#': '5B',
   'Bb': '6B', 'A#': '6B', 'F': '7B', 'C': '8B', 'G': '9B', 'D': '10B', 'A': '11B', 'E': '12B',
 };
+/** #311 follow-up KEYS SHOWN AS (keyshow.js): the key in the owner's words; before = what this screen always showed. */
+function keyWords(raw, before) { return typeof KeyShow !== 'undefined' ? KeyShow.text(raw, before) : before; }
+function keyMove(a, b, before) { return typeof KeyShow !== 'undefined' ? KeyShow.pair(a, b, before) : before; }
 /** Key label → Camelot (rekordbox may already show Camelot, or "A minor" style). */
 function camelot(k) {
   if (!k) return null;
@@ -619,7 +622,7 @@ function mixHint(d) {
   const fit = a && b ? keysMix(a, b) : null;
   const pct = m.effectiveBpm && d.trackBpm ? (m.effectiveBpm / d.trackBpm - 1) * 100 : null;
   const parts = [];
-  if (a && b) parts.push(a + '→' + b + (fit ? ' ✓' : ' ✕'));
+  if (a && b) parts.push(keyMove(a, b, a + '→' + b) + (fit ? ' ✓' : ' ✕'));
   if (pct != null && isFinite(pct)) parts.push((pct >= 0 ? '+' : '') + pct.toFixed(1) + '%');
   return parts.length ? { text: parts.join(' · '), ok: fit !== false && (pct == null || Math.abs(pct) <= 8) } : null;
 }
@@ -987,8 +990,12 @@ function frameNow() {
   if (img) { const a = d.hasArtwork ? `/api/art/${d.player}?k=${encodeURIComponent(d.trackKey)}` : ''; if (img.dataset.src !== a) { img.dataset.src = a; img.style.visibility = a ? 'visible' : 'hidden'; if (a) img.src = a; } }
   set('.n-bpm', d.effectiveBpm ? glBpmText(d.effectiveBpm) : '--');
   set('.n-pitch', (d.pitch >= 0 ? '+' : '') + d.pitch.toFixed(2) + '%');
-  set('.n-key', (d.info && d.info.key) || '--');
-  set('.n-genre', (d.info && d.info.genre) || '');
+  // #311 follow-up KEYS SHOWN AS: AS BEFORE = the player's own key (C); CAMELOT / MUSICAL = that one; BOTH = 8B in the
+  // big cell with the player's own (C) beside the genre (look1's layout)
+  const rawKey = (d.info && d.info.key) || '', km = typeof KeyShow !== 'undefined' ? KeyShow.mode() : 'before';
+  const cam = rawKey ? camelot(rawKey) : null, mus = rawKey && typeof KeyShow !== 'undefined' ? KeyShow.musical(rawKey) : null;
+  set('.n-key', !rawKey ? '--' : km === 'both' ? (cam || rawKey) : keyWords(rawKey, rawKey));
+  set('.n-genre', [km === 'both' && cam && mus ? mus : '', (d.info && d.info.genre) || ''].filter(Boolean).join(' · '));
   set('.n-rem', d.durationMs ? '-' + mmss((d.durationMs - pos) / rate) : mmss(pos));
   set('.n-len', d.durationMs ? 'of ' + mmss(d.durationMs / rate) : '');
   const bb = q('.beats-big'); if (bb) setBeats(bb, d);
@@ -1035,7 +1042,7 @@ function frameNow() {
       const loaded = x.load === 'LOADED', p = position(x), rt = 1 + x.pitch / 100, i = x.info || {};
       row.classList.toggle('air', audible(x)); row.classList.toggle('master', !!x.master); row.classList.toggle('playing', !!x.playing); row.classList.toggle('empty', !loaded);
       rs('.ad-title', loaded ? x.title || '' : x.load === 'LOADING' ? 'LOADING' : emptyWord());
-      rs('.ad-sub', loaded ? [...deckFlags(x), x.artist, i.key, x.master ? 'MASTER' : ''].filter(Boolean).join(' · ') : '');
+      rs('.ad-sub', loaded ? [...deckFlags(x), x.artist, i.key ? keyWords(i.key, i.key) : '', x.master ? 'MASTER' : ''].filter(Boolean).join(' · ') : '');
       rs('.ad-r', loaded && x.durationMs ? '-' + mmss((x.durationMs - p) / rt) : '');
       rs('.ad-b', x.effectiveBpm ? glBpmText(x.effectiveBpm) : '');
       const c = rq('.ad-w'), w = S.waves[x.player];
@@ -1402,7 +1409,7 @@ function recapOf(list) {
     count: list.length,
     span: Math.floor(mins / 60) + 'h ' + String(mins % 60).padStart(2, '0') + 'm',
     from: clock(first), to: clock(last),
-    bpmRange: bpms.length ? Math.round(Math.min(...bpms)) + '-' + Math.round(Math.max(...bpms)) : '--',
+    bpmRange: bpms.length ? (Math.round(Math.min(...bpms)) === Math.round(Math.max(...bpms)) ? String(Math.round(bpms[0])) : Math.round(Math.min(...bpms)) + '-' + Math.round(Math.max(...bpms))) : '--', // #311: "123", not "123-123"
     avg: bpms.length ? (bpms.reduce((a, b) => a + b, 0) / bpms.length).toFixed(1) : '--',
     topArtist: top && top[1] > 1 ? top[0] + ' x' + top[1] : null,
   };
@@ -2203,6 +2210,7 @@ let pending = null; // the locked button tapped before unlocking; it runs once t
 async function refreshAuth() {
   try {
     const a = await (await fetch('/api/auth')).json();
+    S.freshBox = !!(a.mustChange || a.defaultPassword); // #311 follow-up: STATUS's QR never folds on a fresh box
     setUnlocked(a.unlocked);
     showCrew(a.owner);
     if (a.mustChange && a.unlocked) { // new box: pick your own password before anything else
@@ -2216,6 +2224,7 @@ function setUnlocked(u) {
   const changed = u !== unlocked;
   if (changed && !u && unlocked) lockEndedAt = Date.now();
   unlocked = u;
+  qrFold();
   if (changed) setTimeout(() => { loadVenues(); loadRemote(); }); // venue Wi-Fi passwords and the remote link come with the unlock
   $('unlockForm').hidden = u;
   $('unlocked').hidden = !u;
@@ -2724,8 +2733,27 @@ function applyDV() {
       key === 'view' ? b.dataset.v === (DV_AUTO ? 'auto' : pr) :
       key === 'preset' ? DV_PRESETS[b.dataset.v] && JSON.stringify(DV_PRESETS[b.dataset.v]) === JSON.stringify(DV) : key === 'show' ? !!DV.show[b.dataset.v] : key === 'hide' ? !DV.hide.includes(+b.dataset.v) : DV[key] === b.dataset.v));
   });
-  $('deckPreset').textContent = (DV_AUTO ? 'AUTO · ' : '') + (pr ? pr === 'big' ? 'BIG WAVES' : pr === 'waves' ? 'WAVES ONLY' : pr === 'stack' ? 'STACKED' : pr.toUpperCase() : 'CUSTOM');
+  $('deckPreset').textContent = viewNameText(pr, DV_AUTO, pref('dvName'));
+  $('deckPreset').hidden = pref('dvName') === 'hide';
+  document.querySelectorAll('#layoutPanel [data-dn] button').forEach(b => b.classList.toggle('on', b.dataset.v === (['words', 'hide'].includes(pref('dvName')) ? pref('dvName') : 'short')));
 }
+/**
+ * #311 follow-up: the view's name on the deck bar, this phone's choice (LAYOUT > MORE > THE VIEW'S NAME ON THIS BAR).
+ * short (the default, as always: "SIDE", "AUTO · SIDE"), words ("VIEW: TALL WINDOW", "VIEW: TALL WINDOW · AUTO") or
+ * hide. Pure.
+ */
+function viewNameText(pr, auto, how) {
+  if (how === 'words') {
+    const W = { corner: 'CORNER WINDOW', side: 'TALL WINDOW', booth: 'BOOTH SCREEN', tv: 'TV', classic: 'CLASSIC', big: 'BIG WAVES', stack: 'STACKED', waves: 'WAVES ONLY', compact: 'COMPACT' };
+    return 'VIEW: ' + (pr ? W[pr] || pr.toUpperCase() : 'YOUR OWN') + (auto ? ' · AUTO' : '');
+  }
+  return (auto ? 'AUTO · ' : '') + (pr ? pr === 'big' ? 'BIG WAVES' : pr === 'waves' ? 'WAVES ONLY' : pr === 'stack' ? 'STACKED' : pr.toUpperCase() : 'CUSTOM');
+}
+document.querySelectorAll('#layoutPanel [data-dn]').forEach(g => g.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  pref('dvName', b.dataset.v);
+  applyDV();
+}));
 document.querySelectorAll('#layoutPanel [data-dv]').forEach(g => g.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const key = g.dataset.dv, v = b.dataset.v;
@@ -2985,7 +3013,7 @@ function stackCanvas(p, pos) {
     else {
       const rate = 1 + (d.pitch || 0) / 100, i = d.info || {};
       const up = DV.time === 'elapsed' || !d.durationMs;
-      const key = i.key ? camelot(i.key) || i.key : '';
+      const key = i.key ? keyWords(i.key, camelot(i.key) || i.key) : '';
       facts = (d.effectiveBpm ? d.effectiveBpm.toFixed(1) + ' BPM' : '-- BPM') + ' ' + ((d.pitch || 0) >= 0 ? '+' : '') + (d.pitch || 0).toFixed(2) + '%'
         + (key ? ' ' + key : '') + ' ' + (up ? mmss(pos / rate) : '-' + mmss((d.durationMs - pos) / rate));
     }
@@ -3255,6 +3283,9 @@ const GOTO = [
   ['MOBILE DJ · gear list, room card', 'status/mobile', 'mobile dj gear list load in load out room card rules power'],
   ['CAMERAS · record video with the set', 'status/cameras', 'cameras camera video webcam film record boothcam phone usb capture'],
   ['HARD STOP HUB · every panel + the box in one list', 'status/hardstop-hub', 'hard stop panels panel booth spaceship control link tech hub battery firmware'], // Nov 29 ROLES.md: tech
+  // #311: the HARD STOP app and the panels quote these paths word for word; a typed path finds its last part (gomenu.js)
+  ['LINK PANELS TONIGHT · HARD STOP HUB (STATUS > MORE)', 'status/hardstop-hub', 'link panels tonight key qr code hard stop app hub status more'],
+  ['USB PANEL · a HARD STOP panel on the box\'s USB (ALL SETTINGS > MORE > HARD STOP)', 'status/presets', 'usb panel hard stop cable serial plug all settings more'],
   ['SHOW CONTROL · Link, MIDI clock', 'status/show-control', 'show control ableton link midi clock resolume grandma ma3 qlab lights visuals tempo'],
   ['LIGHTS LISTEN · read the lighting desk\'s colours', 'status/lights-listen', 'lights listen lighting desk console colour color art-net artnet sacn dmx learn rgb gel strobe blackout'], // #169
   ['OSC OUT', 'status/osc', 'osc lights visuals touchdesigner madmapper'],
@@ -3280,6 +3311,7 @@ const GOTO = [
   ['MIX VIEW · two decks lined up, phase meter', 'decks/mix', 'mix view mixing phase meter beatmatch beat match two decks transition lined up next deck rekordbox 2 deck'], // #209
   ['CLOCK 12 H / 24 H · DECK COLOURS (this phone)', 'help/display', 'clock 12 24 hour am pm deck colours colors number this phone'], // #209
   ['LAYOUT · decks, waveforms', 'decks/layout', 'layout waveform zoom stacked tiles colour size view corner side booth tv auto artist bars whole track ghost'],
+  ['THE VIEW\'S NAME ON THIS BAR · SIDE, in words, or hidden', 'decks/layout', 'view name side corner bar label words hide deck bar'], // #311 follow-up
   ['ROLES · DJ, photo, VJ, lights...', 'now', 'role now photo vj lights sound tech manager host fx mine'],
   ['MY DASH · MINE, pins, build my dash', 'now/mine', 'my dash mine pin pins custom dashboard build own favourites favorites shortcut'], // #170
   ['SEND A CREW CALL · lights on, CO2, last call', 'now', 'crew call send co2 lights on last call photo count in drop'], // #170 (MY DASH opens the form)
@@ -3470,7 +3502,12 @@ function clockBattery(b) {
 // BOOTH CHECK (from HARD STOP's PANEL CHECK): everything that matters before doors, one glance. Green = good,
 // amber = look at it, grey = nothing there yet. Words carry the meaning too, never colour alone.
 // WHO'S HERE: HARD STOP gear, phones, computers (CDJs / mixers / DJ computers are on GEAR).
+/** #311 follow-up: STATUS's big QR folds to SHOW THE QR once phones have joined or this phone is unlocked (address.js). */
+function qrFold() {
+  try { if (typeof Addr !== 'undefined' && Addr.fold) Addr.fold(Addr.shouldFold(S.freshBox !== false, unlocked, S.status && S.status.nearby)); } catch (e) { /* the QR stays as it was */ }
+}
 function renderNearby(s) {
+  qrFold();
   const box = $('nearby');
   if (!box) return;
   const l = s.nearby || [];

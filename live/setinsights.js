@@ -157,12 +157,12 @@ const SetInsights = (() => {
       const k = el('div', 'keys');
       kp.forEach((p, i) => {
         const prev = kp[i - 1], mv = prev ? keyFit(prev.key, p.key) : null;
-        const sp = el('span', mv || null, p.key);
+        const sp = el('span', mv || null, keyText(p.key));
         if (p.n > 1) sp.append(el('em', null, ' ×' + p.n));
         k.append(sp);
       });
       c.append(k);
-      c.append(el('div', 'line', 'Camelot keys in the order they went out. A white box = a lift (two steps up, a semitone, or one step into the other mood), dashed = keys apart, grey = in key.'));
+      c.append(el('div', 'line', (keyMode() === 'musical' ? 'Keys' : 'Camelot keys') + ' in the order they went out. A white box = a lift (two steps up, a semitone, or one step into the other mood), dashed = keys apart, grey = in key.'));
     }
 
     // ON AIR
@@ -212,6 +212,9 @@ const SetInsights = (() => {
     c.append(el('div', 'foot', 'Read from PLAYED and the mix log on this box. Energy is a rough feel from tempo and rekordbox phrase moods, not a measurement. Practice nights never count across nights.'));
   }
 
+  /** #311 follow-up KEYS SHOWN AS (keyshow.js; the box sends Camelot, the owner's choice comes with the journey). */
+  const keyMode = () => typeof KeyShow !== 'undefined' ? KeyShow.mode() : 'before';
+  const keyText = k => typeof KeyShow !== 'undefined' ? KeyShow.text(k, k) : k;
   /** The key move's fit for the chip colour (the box's own words come per change-over; the path folds repeats). */
   function keyFit(a, b) {
     const pa = /^(\d+)([AB])$/.exec(a || ''), pb = /^(\d+)([AB])$/.exec(b || '');
@@ -233,7 +236,7 @@ const SetInsights = (() => {
     const w = el('div', 'w');
     const bit = (t, cls) => { if (w.childNodes.length) w.append(document.createTextNode(' · ')); w.append(el('b', cls || null, t)); };
     if (x.tempo) bit(x.tempo.words + (x.tempo.kind !== 'SAME' && x.tempo.kind !== 'DOUBLE' && x.tempo.kind !== 'HALF' ? ' (' + (x.tempo.delta > 0 ? '+' : '') + x.tempo.delta + ' BPM)' : ''), x.tempo.kind === 'JUMP' ? 'jump' : null);
-    if (x.key) bit(x.key.from + ' → ' + x.key.to + ' ' + x.key.words);
+    if (x.key) bit(keyText(x.key.from) + ' → ' + keyText(x.key.to) + ' ' + x.key.words);
     if (x.blend) bit(x.blend.words);
     if (!w.childNodes.length) w.textContent = 'no tempo or key on file';
     li.append(w);
@@ -343,14 +346,41 @@ const SetInsights = (() => {
       const day = (n, year) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(n || ''); if (!m) return n || ''; const d = new Date(+m[1], +m[2] - 1, +m[3], 12);
   return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][d.getDay()] + ' ' + ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][+m[2] - 1] + ' ' + (+m[3]) + (year || +m[1] !== new Date(Date.now() - 432e5).getFullYear() ? ' ' + m[1] : ''); }
       p.replaceChildren(...list.slice(0, 120).map(n => new Option(day(n), n, n === cur, n === cur))); // #174: FRI DEC 4
+      p.hidden = !list.length; // #311 follow-up: no empty picker
     } catch (e) { p.hidden = true; }
     p.onchange = () => { location.search = '?night=' + encodeURIComponent(p.value); };
+  }
+
+  /**
+   * #311 follow-up: a brand-new box (no night on file yet) says so in plain words instead of an empty picker and a
+   * password box nobody has picked yet. Nights on file: /api/nights (open), its length, or null when unknown.
+   */
+  async function pastNights() {
+    try {
+      const r = await fetch('/api/nights', { cache: 'no-store' }); if (!r.ok) return null;
+      const ns = await r.json(); if (!Array.isArray(ns)) return null;
+      let tonight = null; // the night going on now is not a night on file yet
+      try { const rs = await fetch('/api/status', { cache: 'no-store' }); if (rs.ok) tonight = (await rs.json()).night || null; } catch (e) {}
+      return ns.filter(n => n !== tonight).length;
+    } catch (e) { return null; }
+  }
+  function firstNight(locked) {
+    const c = $('card');
+    c.replaceChildren(el('h1', null, 'SET INSIGHTS'), el('h2', 'first', 'YOUR FIRST NIGHT SHOWS UP HERE AFTER IT ENDS'),
+      el('div', 'line', 'Each night on the decks gets its own page here: the tempo through the night, the keys, every change-over, who played when. Nothing to set up.'));
+    if (locked) c.append(el('div', 'line dim', 'Playing tonight already? The crew can see it live: enter the password or tonight\'s crew code above.'));
+    $('msg').hidden = true;
+    $('pick').hidden = true;
+    $('report').hidden = true;
+    $('print').hidden = true;
+    c.hidden = false;
   }
 
   let timer = 0;
   async function load() {
     const night = q().get('night') || '';
     const qs = night ? '?night=' + encodeURIComponent(night) : '';
+    const past = night ? null : await pastNights();
     let r;
     try { r = await fetch('/api/night/journey' + qs, { cache: 'no-store' }); }
     catch (e) { $('msg').textContent = "Couldn't reach the box. Check the Wi-Fi and reload."; return; }
@@ -359,12 +389,20 @@ const SetInsights = (() => {
       $('msg').hidden = false;
       $('msg').textContent = r.status === 401 ? 'SET INSIGHTS are for the crew: enter the password or tonight\'s crew code.' : (j.error || 'Not from here.');
       $('unlock').hidden = !(r.status === 401 || j.owner);
-      if (!$('unlock').hidden) $('pw').focus();
       $('card').hidden = true;
+      if (past === 0) { // #311 follow-up: nothing on file yet; a box with no password of its own yet has nothing to unlock
+        let fresh = false;
+        try { fresh = !!(await (await fetch('/api/auth', { cache: 'no-store' })).json()).mustChange; } catch (e) {}
+        if (fresh) $('unlock').hidden = true;
+        firstNight(!$('unlock').hidden);
+        return;
+      }
+      if (!$('unlock').hidden) $('pw').focus();
       return;
     }
     if (!r.ok) { $('msg').textContent = 'Nothing on file for that night.'; return; }
     const j = await r.json();
+    if (typeof KeyShow !== 'undefined') KeyShow.set(j.keysShown); // #311 follow-up
     let a = null;
     try { const ra = await fetch('/api/night/across' + qs, { cache: 'no-store' }); if (ra.ok) a = await ra.json(); } catch (e) {}
     let rel = null; // #154 RELATED TRACKS
@@ -372,6 +410,9 @@ const SetInsights = (() => {
     $('msg').hidden = true;
     $('unlock').hidden = true;
     $('card').hidden = false;
+    $('report').hidden = false;
+    $('print').hidden = false;
+    if (past === 0 && !(j.journey || []).length) { firstNight(false); return; } // #311 follow-up
     render(j, a, rel);
     if (!$('pick').options.length) nights(j.night);
     $('report').href = 'night.html?night=' + encodeURIComponent(j.night);

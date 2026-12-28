@@ -114,7 +114,7 @@ const Easy = (() => {
     add('CLOCK', s.clockOk ? 'ok' : 'look', s.clockOk ? 'OK' : 'Not confirmed yet. Keep this page open a few seconds on a phone with the right time.');
     const nf = s.nightFrom || {}; // #177: what HARD STOP sends is tonight: its venue is never a question
     if (nf.venueFrom === 'hardstop' && nf.venue) add('VENUE', 'ok', nf.venue + ' FROM HARD STOP');
-    else if (!v.name) add('VENUE', 'look', 'None set. VENUE → NEW: the box remembers its Wi-Fi, gear and contacts for next time.', 'venue', 'VENUE');
+    else if (!v.name) add('VENUE', 'look', 'None set. Tap VENUE to add one: the box remembers its Wi-Fi, gear and contacts for next time.', 'venue', 'VENUE');
     else if (!s.venueOk) add('VENUE', 'look', 'Still ' + v.name + '? Change it under VENUE if not.', 'venue', 'VENUE');
     else add('VENUE', 'ok', v.name);
     if (s.wifiQuiet && typeof WifiQuiet !== 'undefined') add('WI-FI', 'look', WifiQuiet.say(s), 'quietend', s.wifiQuiet.kind === 'off' ? 'WI-FI BACK ON' : 'BACK ON THEIR WI-FI'); // #104
@@ -131,7 +131,7 @@ const Easy = (() => {
     else if (w.ssid) add('WI-FI', 'ok', w.ssid);
     const lineup = plan && plan.lineup && plan.lineup.length;
     if (!lineup && !s.dj && nf.from === 'hardstop') add('LINEUP', 'none', 'No set times from HARD STOP tonight. Add them there and they show here.'); // #177: set in one place
-    else if (!lineup && !s.dj) add('LINEUP', 'look', 'Nothing planned tonight. PLAN TONIGHT: set times switch ON THE DECKS by themselves.', 'plan', 'PLAN TONIGHT');
+    else if (!lineup && !s.dj) add('LINEUP', 'look', 'Nothing planned tonight. With PLAN TONIGHT, the DJ on the decks changes by itself at each set time.', 'plan', 'PLAN TONIGHT');
     else add('LINEUP', 'ok', lineup ? plan.lineup.length + (plan.lineup.length === 1 ? ' SET' : ' SETS') + (plan.lineupFrom === 'hardstop' ? ' FROM HARD STOP' : '') : 'ON THE DECKS: ' + s.dj);
     if (plan && plan.musicOff) add('MUSIC OFF', 'ok', plan.musicOff + (plan.musicOffFrom === 'hardstop' ? ' FROM HARD STOP' : ''));
     else add('MUSIC OFF', 'none', 'No time tonight. Add it to tonight\'s plan if the venue has one.', 'plan', 'PLAN TONIGHT');

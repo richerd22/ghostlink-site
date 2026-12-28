@@ -12,7 +12,14 @@ const Addr = (() => {
   }
   const bare = u => String(u).replace(/^http:\/\//, '').replace(/\/$/, '');
 
-  if (typeof document === 'undefined') return { rows, bare };
+  /** #311 follow-up, pure: fold STATUS's QR? Never on a fresh box; else once this phone is unlocked or 2+ phones are here. */
+  function shouldFold(fresh, unlockedHere, nearby) {
+    if (fresh) return false;
+    const phones = (nearby || []).filter(n => n && (n.kind === 'PHONE' || n.kind === 'TABLET')).reduce((a, n) => a + (+n.count || 1), 0);
+    return !!unlockedHere || phones >= 2;
+  }
+
+  if (typeof document === 'undefined') return { rows, bare, shouldFold };
 
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
   const css = el('style');
@@ -39,9 +46,10 @@ const Addr = (() => {
     const qrBtn = el('button', 'mini', 'QR'); qrBtn.type = 'button';
     const img = el('img'); img.alt = 'QR code for ' + bare(a.url); img.hidden = !withQr;
     if (withQr) img.src = '/api/qr.svg?text=' + encodeURIComponent(a.url);
-    qrBtn.addEventListener('click', () => { img.hidden = !img.hidden; if (!img.src) img.src = '/api/qr.svg?text=' + encodeURIComponent(a.url); });
+    qrBtn.addEventListener('click', () => { img.hidden = !img.hidden; if (!img.src) img.src = '/api/qr.svg?text=' + encodeURIComponent(a.url); r._tapped = true; if (r._folds) qrBtn.textContent = img.hidden ? 'SHOW THE QR' : 'HIDE THE QR'; });
     btns.append(copy, qrBtn);
     r.append(el('small', null, a.label + (a.here ? ' · THIS PAGE' : '')), code, btns, img);
+    r._img = img; r._qr = qrBtn;
     return r;
   }
 
@@ -59,7 +67,9 @@ const Addr = (() => {
     const wrap = el('div', 'addr-box');
     if (opts.title) wrap.append(el('small', null, opts.title));
     if (opts.all) { list.forEach(a => wrap.append(row(a, false))); box.replaceChildren(wrap); box.hidden = false; return; }
-    wrap.append(row(list[0], opts.qr !== false));
+    const first = row(list[0], opts.qr !== false);
+    wrap.append(first);
+    if (box === st) { stRow = first; foldNow(); }
     const rest = list.slice(1);
     if (rest.length) {
       const more = el('button', 'addr-more', 'OTHER ADDRESSES (' + rest.length + ') ▸'); more.type = 'button';
@@ -72,6 +82,21 @@ const Addr = (() => {
     box.hidden = false;
   }
 
+  /**
+   * #311 follow-up: on STATUS the big QR folds to a SHOW THE QR button once it has done its job: phones have joined
+   * tonight, or this phone is already unlocked (app.js says which, Addr.fold). A fresh box always shows it. A tap on the
+   * button is this phone's own choice until the page reloads.
+   */
+  let stRow = null, stFold = false;
+  function foldNow() {
+    const r = stRow;
+    if (!r || r._tapped) return;
+    r._folds = stFold;
+    r._img.hidden = stFold;
+    if (!stFold && !r._img.src) r._img.src = '/api/qr.svg?text=' + encodeURIComponent('http://' + r.querySelector('code').textContent + '/');
+    r._qr.textContent = stFold ? 'SHOW THE QR' : 'QR';
+  }
+  function fold(f) { if (stFold === !!f) return; stFold = !!f; foldNow(); }
   // STATUS: under READY FOR TONIGHT. The share card (tap GHOST LINK): the other ways in, under the one it shows.
   const st = document.getElementById('openPhone');
   if (st) show(st, { title: 'OPEN ON A PHONE · scan it, or type it in Safari / Chrome' });
@@ -80,6 +105,6 @@ const Addr = (() => {
     const shown = (document.getElementById('shareAddr') || {}).textContent || '';
     show(so, { title: 'OTHER WAYS IN', all: true, skip: shown });
   }));
-  return { rows, bare, show };
+  return { rows, bare, show, fold, shouldFold };
 })();
 if (typeof module !== 'undefined') module.exports = Addr;

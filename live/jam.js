@@ -35,11 +35,16 @@ const Jam = (() => {
   }
   /** The synth's KEY setting for the track now: "KEY E (MAJOR)" style: "SET KEY: E MAJOR". Pure. */
   function setLine(v) { return v && v.key ? 'SET THE SYNTH TO KEY ' + v.key.knob + ', ' + v.key.scale : ''; }
+  /** #311 follow-up KEYS SHOWN AS: AS BEFORE / BOTH = "C MINOR (5A)", CAMELOT = "5A", MUSICAL = "C MINOR". Pure. */
+  function jamKey(k) {
+    const m = typeof KeyShow !== 'undefined' ? KeyShow.mode() : 'before';
+    return m === 'camelot' && k.camelot ? k.camelot : m === 'musical' ? k.words : k.words + ' (' + k.camelot + ')';
+  }
   /** The one-line strip for the dashboard. Pure. */
   function strip(v, now) {
     if (!v || !v.on) return '';
     const parts = ['JAM'];
-    if (v.key) parts.push(v.key.words + ' (' + v.key.camelot + ')');
+    if (v.key) parts.push(jamKey(v.key));
     const c = counter(beatsNow(v, now), v.loop);
     if (c && v.deckPlaying) parts.push(c.beat + '/4 · BAR ' + c.bar + '/' + c.loop);
     if (v.health) parts.push(v.health); // the corner window cuts the end: the synth's health before the extras
@@ -145,6 +150,7 @@ const Jam = (() => {
       if (typeof j.now === 'number') skew = (t1 + t2) / 2 - j.now;
       if (owner) ov = j;
       if (!testing) v = j; else v = demo(Date.now(), t0);
+      if (j.keysShown && typeof KeyShow !== 'undefined' && !(typeof S !== 'undefined' && S.status)) KeyShow.set(j.keysShown); // #311 follow-up: a JAM page of its own
     } catch (e) { /* keep the last reading */ }
   }
 
@@ -165,9 +171,12 @@ const Jam = (() => {
       box.hidden = !on;
       if (!on) return;
       if (d308) d308(v); // #308
-      set(k, keyWords(v) || 'PLAY A DECK');
-      set(c, v.key ? v.key.camelot + (v.key.raw && v.key.raw !== v.key.camelot ? ' · ' + v.key.raw : '') : '');
-      c.hidden = !v.key;
+      // #311 follow-up KEYS SHOWN AS: CAMELOT = 5A big, the words under it (the synth's KEY needs them); MUSICAL = the
+      // words only; AS BEFORE / BOTH = the words big, Camelot and the player's own under them
+      const km = typeof KeyShow !== 'undefined' ? KeyShow.mode() : 'before';
+      set(k, (km === 'camelot' && v.key && v.key.camelot) || keyWords(v) || 'PLAY A DECK');
+      set(c, !v.key ? '' : km === 'camelot' ? v.key.words : v.key.camelot + (v.key.raw && v.key.raw !== v.key.camelot ? ' · ' + v.key.raw : ''));
+      c.hidden = !v.key || km === 'musical';
       const ct = v.deckPlaying ? counter(beatsNow(v, boxNow()), v.loop) : null;
       b4.forEach((s, i) => s.classList.toggle('on', !!ct && ct.beat === i + 1));
       beats.hidden = !v.deck;

@@ -147,7 +147,7 @@ const MyDash = (() => {
       rowSig = sig;
       const kids = [el('small', null, 'MY DASH')];
       pins.forEach(p => kids.push(chip(p, false)));
-      if (!pins.length) kids.push(el('span', 'md-empty', 'Empty. Find anything with GO TO (top of STATUS), then tap PIN.'));
+      if (!pins.length) kids.push(el('span', 'md-empty', 'Empty. Tap GO (top right), find anything, then tap PIN.'));
       row.replaceChildren(...kids);
       row.hidden = !pins.length && !mine;
       scroll.replaceChildren(...pins.map(p => chip(p, true)));

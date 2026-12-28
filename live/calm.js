@@ -81,6 +81,14 @@ const Calm = (() => {
     const on = sections.filter(s => s.on), off = sections.filter(s => !s.on);
     return on.map(s => s.name + ' (ON)').concat(off.map(s => s.name)).join(' · ');
   }
+  /** #311: the same names, one short line per task (GO MENU's TONIGHT, THE BOOTH ...), so 40 names aren't one wall.
+   * sections: [{name, on, key}]; taskOf(key) gives the task; tasks = their order. The ON ones lead each line. */
+  function moreLines(sections, taskOf, tasks) {
+    const by = new Map();
+    sections.forEach(s => { const t = taskOf('status/' + s.key); if (!by.has(t)) by.set(t, []); by.get(t).push(s); });
+    const order = (tasks || []).filter(t => by.has(t)).concat([...by.keys()].filter(t => !(tasks || []).includes(t)));
+    return order.map(t => t + ': ' + moreLine(by.get(t).map(s => Object.assign({}, s, { name: s.name.startsWith(t + ': ') ? s.name.slice(t.length + 2) : s.name })))).join('\n'); // AFTER THE NIGHT: VIDEOS, not AFTER THE NIGHT: AFTER THE NIGHT: VIDEOS
+  }
 
   // ---------- ALL SETTINGS ----------
   // #204 sense-check: TONIGHT had grown to some 22 lines (recording, the ear, safety, cues, deck tags all in one). Now
@@ -89,7 +97,7 @@ const Calm = (() => {
     ['TONIGHT', false, k => ['tonight.home', 'tonight.nudge', 'tonight.doors', 'power.auto', 'crew.autoDrop', 'moments.crewCall'].includes(k) || k.startsWith('deadair.') || k === 'room.afterOff'], // #277 DEAD AIR at MUSIC OFF, #286 music after it
     ['NIGHT SAFETY', false, k => k.startsWith('safety.')], // ladder, hearing card, door, WHO SEES SHOW STOP / HOLD (#152)
     ['THE EAR + RECORDING', false, k => k === 'ear' || k.startsWith('ear.') || k.startsWith('tempo.') || k.startsWith('rec.')], // the sound card's two jobs (#159, #195); #258 TEMPO SOURCES
-    ['ON THE DECKS', false, k => k.startsWith('hints.')], // #147 deck tags: SAME TRACK TONIGHT, PLAYED HERE BEFORE, OFTEN NEXT
+    ['ON THE DECKS', false, k => k.startsWith('hints.') || k === 'keys.shown'], // #147 deck tags: SAME TRACK TONIGHT, PLAYED HERE BEFORE, OFTEN NEXT; #311 follow-up KEYS SHOWN AS
     ['SCREENS', false, k => k.startsWith('screens.') || k.startsWith('tv.') || ['fun.tvGhost', 'fun.tvFaces', 'fun.tvSleepy', 'asides.screens', 'room.onNow', 'myscreen.autoHide'].includes(k)], // #204 SCREENS LOOK + the TV's extras; #270 TV: WHERE THE BPM CAME FROM, MY SCREEN's tiles
     ['CALM', false, k => k.startsWith('calm.')], // #270 how much pops up (never whether a warning shows)
     ['WHO SEES WHAT', false, k => ['stream.hideIds', 'watch.olderNights', 'asides.on'].includes(k) || k.startsWith('transitions.')],
@@ -172,7 +180,7 @@ const Calm = (() => {
    */
   const safetyRowShown = c => !!(c.unlocked || c.phones === 'all' || (c.hold && (c.holdSrc == null || c.holdSrc === 'box')));
 
-  const pure = { statusPlan, onSections, moreLine, sheet, sheetSection, knownKey, quietBlock, safetyRowShown, setHideKey, KNOWN, NOT_HERE };
+  const pure = { statusPlan, onSections, moreLine, moreLines, sheet, sheetSection, knownKey, quietBlock, safetyRowShown, setHideKey, KNOWN, NOT_HERE };
   if (typeof document === 'undefined') return pure;
 
   // ================= on the page =================
@@ -225,9 +233,9 @@ const Calm = (() => {
         const name = (s ? s.dataset.calmName || s.textContent : k).trim();
         if (s && !s.dataset.calmName) s.dataset.calmName = name;
         if (s) { const want = name + (on.has(k) ? ' · ON' : ''); if (s.textContent !== want) s.textContent = want; }
-        return { name: name.replace(/\s*\(.*\)$/, ''), on: on.has(k) };
+        return { name: name.replace(/\s*\(.*\)$/, ''), on: on.has(k), key: k };
       });
-    const txt = moreLine(secs);
+    const txt = typeof GoMenu !== 'undefined' && GoMenu.mode && GoMenu.mode() !== 'classic' ? moreLines(secs, GoMenu.taskOf, GoMenu.TASKS) : moreLine(secs);
     if (moreNames.textContent !== txt) moreNames.textContent = txt;
     more.hidden = !secs.length;
   }

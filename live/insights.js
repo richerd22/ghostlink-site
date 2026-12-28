@@ -241,7 +241,7 @@ const Insights = (() => {
         pairs++;
         if (keysMix(keys[i - 1], keys[i])) { clean++; streak++; best = Math.max(best, streak); } else streak = 0;
       }
-      const top = count(known).slice(0, 4);
+      const top = count(known).slice(0, 4).map(([c, n]) => [typeof KeyShow !== 'undefined' ? KeyShow.text(c, c) : c, n]); // #311 follow-up KEYS SHOWN AS
       out.push(card('KEYS', rows([
         pairs ? ['Mixes in key', clean + ' of ' + pairs + ' (' + pct(clean, pairs) + ')'] : null,
         best > 1 ? ['Longest run in key', best + ' mixes'] : null,

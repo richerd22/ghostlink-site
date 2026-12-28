@@ -582,7 +582,7 @@ body.embed .rec-pill { display: none; }
 .goto.go-float { position: fixed; top: 6px; left: 8px; right: 8px; z-index: 60; margin: 0; padding: 6px; background: var(--bg); border: 1px solid var(--line); max-width: 560px; margin-left: auto; margin-right: auto; }
 .go-btn { font: inherit; font-size: 12px; letter-spacing: .1em; padding: 4px 8px; margin: 0 0 0 6px; min-height: 0; background: none; color: var(--fg); border: 1px solid var(--line); cursor: pointer; }
 .rec-pill.idle { opacity: .45; color: var(--grey); }
-@media (max-width: 560px) { .go-btn { display: none; } } /* the corner window: / and STATUS's GO TO */
+@media (max-width: 560px) { body.go-classic .go-btn { display: none; } } /* #311: GO at every size; CLASSIC (GO MENU) = as before: / and STATUS's GO TO */
 .goto input { max-width: none; width: 100%; font-size: 15px; border-color: var(--line); }
 .goto input:focus { border-color: var(--fg); }
 .go-list { list-style: none; margin: 0; padding: 0; position: absolute; left: 0; right: 0; top: 100%; z-index: 6;
@@ -1156,3 +1156,16 @@ body.fit-decks a.road-now { font-size: 12px; padding: 2px 8px; margin: 6px 0 2px
 #setVideosBox .sv-set .btn { font-size: 12px; }
 #setVideosBox select { max-width: 100%; }
 #setVideosBox .warn { color: var(--warn); }
+
+/* #311 GO MENU (gomenu.js): GO TO with nothing typed lists everything by task */
+.go-list .gm-bar { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--line); }
+.go-list .gm-bar button { font: inherit; font-size: 11px; letter-spacing: .08em; padding: 4px 8px; min-height: 28px; background: none; color: var(--grey); border: 1px solid var(--line); cursor: pointer; }
+.go-list .gm-bar button.on { color: var(--fg); border-color: var(--fg); }
+.go-list .gm-bar .gm-all { margin-left: auto; }
+.go-list .gm-h { padding: 12px 12px 4px; font-size: 11px; letter-spacing: .14em; color: var(--fg); border-top: 1px solid var(--fg); }
+.go-list .gm-h small { font-size: 11px; color: var(--grey); letter-spacing: .06em; margin-left: 6px; }
+.go-list a[data-hid] { color: var(--grey); }
+.goto.go-float .go-list { max-height: calc(100vh - 70px); }
+.calm-more-names { white-space: pre-line; } /* #311 MORE's names, one line per task */
+/* #311: GO in the corner window's one-row header (480 x 300): compact, so the tabs and GO fit without scrolling */
+@media (max-height: 560px) and (max-width: 640px) { nav > .go-btn { min-width: 0; padding: 2px 6px; font-size: 11px; margin-left: 0; } nav:has(> .go-btn) { gap: 8px; } }

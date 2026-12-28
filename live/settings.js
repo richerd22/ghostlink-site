@@ -590,5 +590,7 @@ const NightSettings = (() => {
     setInterval(() => { if (unlocked !== was) { was = unlocked; load(); } }, 1000);
   }
   load();
-  return { load, open: openAll, setNightPick, presetName, list: () => (data && data.list) || null }; // list: #145 CALM's ON marks
+  /** #311 GO MENU: ALL SETTINGS opened already searched for one setting (MORE opens itself while searching). */
+  function openWith(text) { q = String(text || '').slice(0, 30); openAll(); }
+  return { load, open: openAll, openWith, setNightPick, presetName, list: () => (data && data.list) || null }; // list: #145 CALM's ON marks
 })();
