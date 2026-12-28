@@ -5,9 +5,16 @@
 <link rel="alternate" type="text/html" href="https://ghostlink.cold.fyi/whats-new/"/>
 <link rel="self" type="application/atom+xml" href="https://ghostlink.cold.fyi/whats-new/feed.xml"/>
 <id>https://ghostlink.cold.fyi/whats-new/</id>
-<updated>2026-12-27T12:00:00Z</updated>
+<updated>2026-12-28T12:00:00Z</updated>
 <author><name>Third Polar Arch</name><uri>https://thirdpolararch.com</uri></author>
 <icon>https://ghostlink.cold.fyi/icon-180.png</icon>
+<entry>
+<title>USB PANEL finds every HARD STOP panel&#x27;s USB chip</title>
+<link href="https://ghostlink.cold.fyi/whats-new/#dec-28-usb-panel-finds-every-hard-stop-panel-s-usb-chip"/>
+<id>https://ghostlink.cold.fyi/whats-new/#dec-28-usb-panel-finds-every-hard-stop-panel-s-usb-chip</id>
+<updated>2026-12-28T12:00:00Z</updated>
+<content type="html">&lt;p class=&quot;wn-lead&quot;&gt;A HARD STOP panel plugged into the box&#x27;s USB is now found whichever USB chip it has inside, links in seconds, and turns on from ALL SETTINGS. On an all-in-one like the XDJ-XZ, the ON AIR lights are always trusted.&lt;/p&gt;&lt;p class=&quot;wn-on&quot;&gt;&lt;b&gt;TO USE IT:&lt;/b&gt; Nothing to do.&lt;/p&gt;&lt;p class=&quot;wn-in&quot;&gt;IN DETAIL&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;b&gt;Fixed:&lt;/b&gt; USB PANEL said NO PANEL ON USB for a panel whose USB chip shows the id 1a86:7522 (HARD STOP UNIT 01). It now looks for 1a86:7522 as well as 1a86:7523. Found on the first real panel test on the box.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Fixed:&lt;/b&gt; ALL SETTINGS → USB PANEL → ON now turns it on (it said &quot;turn it on in its own section&quot;, and there isn&#x27;t one).&lt;/li&gt;&lt;li&gt;&lt;b&gt;Faster:&lt;/b&gt; a panel that restarts when its cable is opened links in about 8 seconds instead of 30.&lt;/li&gt;&lt;li&gt;&lt;b&gt;Fixed:&lt;/b&gt; on an all-in-one (XDJ-XZ, XDJ-RX, XDJ-AZ, OPUS-QUAD) GHOST LINK no longer decides the ON AIR lights are &quot;one deck over&quot; and goes by the music. One deck paused with its fader up while the other played with its fader down set it off. An all-in-one&#x27;s lights are always its own channels, so the box keeps going by them.&lt;/li&gt;&lt;/ul&gt;&lt;p class=&quot;wn-see&quot;&gt;&lt;span&gt;MORE:&lt;/span&gt; &lt;a href=&quot;https://ghostlink.cold.fyi/help/hard-stop.html&quot;&gt;HARD STOP&lt;/a&gt; &lt;a href=&quot;https://ghostlink.cold.fyi/help/how-to/usb-panel.html&quot;&gt;USB PANEL: A HARD STOP PANEL ON THE BOX&#x27;S USB&lt;/a&gt; &lt;a href=&quot;https://ghostlink.cold.fyi/manual/#f-night-presets&quot;&gt;NIGHT PRESETS · ALL SETTINGS&lt;/a&gt; &lt;a href=&quot;https://ghostlink.cold.fyi/manual/#f-radio&quot;&gt;RADIO: SHOWS, ON AIR, PLAY LOGS&lt;/a&gt;&lt;/p&gt;</content>
+</entry>
 <entry>
 <title>JAM part 2: shape the synth&#x27;s sound, pads for every phone, a ghost drummer and takes</title>
 <link href="https://ghostlink.cold.fyi/whats-new/#dec-27-jam-part-2-shape-the-synth-s-sound-pads-for-every-pho"/>
@@ -280,12 +287,5 @@
 <id>https://ghostlink.cold.fyi/whats-new/#dec-21-clearer-memory-numbers-more-in-the-night-download</id>
 <updated>2026-12-21T12:00:00Z</updated>
 <content type="html">&lt;p class=&quot;wn-lead&quot;&gt;The box&#x27;s health notes say plainly how much memory is in use and how much is free, so a small number no longer looks like trouble. The night&#x27;s download now has the night minute by minute as the box heard it.&lt;/p&gt;&lt;p class=&quot;wn-on&quot;&gt;&lt;b&gt;TO USE IT:&lt;/b&gt; Nothing to do. The download is on STATUS, THE BOX, NIGHT DATA.&lt;/p&gt;&lt;p class=&quot;wn-in&quot;&gt;IN DETAIL&lt;/p&gt;&lt;ul&gt;&lt;li&gt;The box&#x27;s health notes now say what the memory number is: how much is IN USE out of the box&#x27;s ceiling, what stays after a clean-up, and how much memory the box has free. After Dec 20 a low number looked like memory running out; it was the opposite (very little in use, plenty free). No leak was found over a week of nights and idle days.&lt;/li&gt;&lt;li&gt;NIGHT DATA&#x27;s download now also carries the night as the box heard it, minute by minute: the tempo by ear, the level, clipping, the room&#x27;s loudness, the set marks, and any tempo corrections. A new minute row keeps the room&#x27;s level even when nothing comes in on SOUND IN (music going into another mixer). The numbers pack (sharing) gets the same numbers, never a name.&lt;/li&gt;&lt;/ul&gt;&lt;p class=&quot;wn-see&quot;&gt;&lt;span&gt;MORE:&lt;/span&gt; &lt;a href=&quot;https://ghostlink.cold.fyi/manual/#f-night-data&quot;&gt;NIGHT DATA&lt;/a&gt; &lt;a href=&quot;https://ghostlink.cold.fyi/manual/#f-sound-in&quot;&gt;SOUND IN&lt;/a&gt;&lt;/p&gt;</content>
-</entry>
-<entry>
-<title>The website, for people who have never heard of it (site only)</title>
-<link href="https://ghostlink.cold.fyi/whats-new/#dec-21-the-website-for-people-who-have-never-heard-of-it-sit"/>
-<id>https://ghostlink.cold.fyi/whats-new/#dec-21-the-website-for-people-who-have-never-heard-of-it-sit</id>
-<updated>2026-12-21T12:00:00Z</updated>
-<content type="html">&lt;p class=&quot;wn-lead&quot;&gt;The home page now says what GHOST LINK is first, the booth problems it solves, how it plugs in, and a door for each kind of person (DJ, laptop DJ, lights, sound, venue, promoter, mobile DJ, crew).&lt;/p&gt;&lt;p class=&quot;wn-on&quot;&gt;&lt;b&gt;TO USE IT:&lt;/b&gt; Nothing to do: it&#x27;s the website.&lt;/p&gt;&lt;p class=&quot;wn-in&quot;&gt;IN DETAIL&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Home page: says what it is first (&quot;A small box for the DJ booth.&quot;), then WHY (the booth problems it solves), how it plugs in (laptop nights by ear too), WHO IT&#x27;S FOR (a card per role, linking to the existing case and help pages), the live demo, and the rest. A quiet JUMP TO row for returning visitors; fewer links in the top bar. FAQ: &quot;Do I need CDJs?&quot; and &quot;Who makes it?&quot;. Start here: a line for someone without a box yet, and a jump to tonight&#x27;s checklist.&lt;/li&gt;&lt;/ul&gt;</content>
 </entry>
 </feed>
