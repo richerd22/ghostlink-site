@@ -201,14 +201,13 @@ const Jam = (() => {
   function kitCard(host, send) {
     const wrap = el('div', 'jam-kit');
     const clash = el('div', 'note jam-warn'); clash.hidden = true; wrap.appendChild(clash);
+    // #309 one way in: OPEN BIG (jam.html) has SOUND, PADS, DRUMS, TAKES, GAMES and SETUP as tabs; the card keeps PANIC
     const links = el('div', 'jam-row');
-    [['SOUND', 'jam-sound.html'], ['PADS', 'jam-pads.html'], ['DRUMS', 'jam-drums.html'], ['TAKES', 'jam-takes.html']].forEach(x => { const a = el('a', 'btn mini', x[0]); a.href = x[1]; a.target = '_blank'; a.rel = 'noopener'; links.appendChild(a); });
     const panic = el('button', 'mini', 'PANIC'); panic.type = 'button'; panic.id = 'jamPanic';
     links.appendChild(panic);
-    with308(J3 => J3.links(links)); // #308 FM-1 SETUP, GAMES, CONTROLLER
     wrap.appendChild(links);
     bandRow(wrap); // #307 GHOST BAND: PLAY ALONG
-    wrap.appendChild(el('div', 'note', 'Each of these is off until you turn it on. SOUND moves the synth\'s knobs (and lets the room move them), PADS plays notes that are always in the key, DRUMS plays its drum machine from the track, TAKES writes down what you play.'));
+    wrap.appendChild(el('div', 'note', 'Each of these is off until you turn it on. OPEN BIG has the rest as tabs: SOUND moves the synth\'s knobs (and lets the room move them), PADS plays notes that are always in the key, DRUMS plays its drum machine from the track, TAKES writes down what you play.'));
     // setup
     const setup = el('div', 'jam-setup'); wrap.appendChild(setup);
     const rows = {};
@@ -289,7 +288,8 @@ const Jam = (() => {
 
   // ---------- #307 GHOST BAND: a small PLAY ALONG row (GET / POST /api/jam/band). The start screen's big button is
   // GHOST SYNTH's (builder A); this is the card's switch, style and parts. ----------
-  function bandRow(host) {
+  function bandRow(host, opt) {
+    const o9 = opt || {}; // #309 {noGo: the big PLAY ALONG is jam.html's own; onState(b): it hears the band's state}
     const wrap = el('div', 'jam-band'); wrap.hidden = true;
     const r1 = el('div', 'jam-row');
     const go = el('button', null, 'PLAY ALONG: OFF'); go.type = 'button'; go.id = 'jamBand';
@@ -297,10 +297,11 @@ const Jam = (() => {
     lab.appendChild(sel);
     const rnd = el('button', 'mini', 'RANDOMIZE'); rnd.type = 'button';
     r1.append(go, lab, rnd);
+    if (o9.noGo) go.hidden = true;
     const r2 = el('div', 'jam-row'), pt = {};
     BAND_PARTS.forEach(x => { const b = el('button', 'mini', x[1]); b.type = 'button'; b.dataset.k = x[0]; pt[x[0]] = b; r2.appendChild(b); });
     const line = el('div', 'note'); line.setAttribute('role', 'status');
-    wrap.append(r1, r2, line, el('div', 'note', 'PLAY ALONG: the box plays with the track, in key and on the beat, quiet in the intro and all in on the drop. Tap a part to leave it out.'));
+    wrap.append(r1, r2, line, el('div', 'note jhelp', 'PLAY ALONG: the box plays with the track, in key and on the beat, quiet in the intro and all in on the drop. Tap a part to leave it out.'));
     host.appendChild(wrap);
     let b = {};
     const send = async body => {
@@ -327,6 +328,7 @@ const Jam = (() => {
       if (document.activeElement !== sel && b.style) sel.value = b.style;
       Object.keys(pt).forEach(k => { const on = !!(b.parts && b.parts[k]); pt[k].classList.toggle('on', on); pt[k].setAttribute('aria-pressed', on ? 'true' : 'false'); });
       if (line.dataset.auto !== '0') set(line, bandLine(b));
+      if (o9.onState) { try { o9.onState(b); } catch (e) {} }
     }
     const look = async () => {
       if (testing) { b = { jam: true, on: true, style: 'HOUSE', section: 'DROP', styles: ['MINIMAL', 'HOUSE', 'TECHNO', 'DISCO', 'TRANCE', 'HALFTIME', 'BREAKS', 'WEIRD'], parts: { bass: true, chords: true, arp: false, drums: true, fx: true }, held: [] }; draw(); return; }
@@ -472,9 +474,8 @@ const Jam = (() => {
     const said = el('div', 'note'); said.setAttribute('role', 'status');
     const b = (t, id) => { const x = el('button', null, t); x.type = 'button'; if (id) x.id = id; row.appendChild(x); return x; };
     const drum = b('DRUMMER', 'jamBoothDrums'), clock = b('CLOCK: NORMAL'), drone = b('DRONE'), hold = b('HOLD ON, THAT WAS GOOD'), last = b('LAST TIME'), panic = b('PANIC', 'jamBoothPanic');
-    [['SOUND', 'jam-sound.html'], ['PADS', 'jam-pads.html'], ['DRUMS', 'jam-drums.html'], ['TAKES', 'jam-takes.html']].forEach(x => { const a = el('a', 'btn', x[0]); a.href = x[1] + (testing ? '?jam=test' : ''); row.appendChild(a); });
+    // #309 SOUND / PADS / DRUMS / TAKES are tabs now, and PLAY ALONG's band row sits with the big PLAY ALONG (jam3.js)
     host.after(row); row.after(said);
-    const bandHost = el('div', 'jam-booth-band'); said.after(bandHost); bandRow(bandHost); // #307 GHOST BAND: PLAY ALONG
     let k = testing ? { drummer: true, factor: 1, drone: false } : {}, j0 = testing ? demo(Date.now(), t0) : {};
     const go = async (path, body) => {
       if (testing) return;
@@ -553,6 +554,6 @@ const Jam = (() => {
       }
     } catch (e) { /* the page carries on */ }
   }
-  return Object.assign({ start }, PURE);
+  return Object.assign({ start, bandRow }, PURE);
 })();
 if (typeof module !== 'undefined') module.exports = Jam;
