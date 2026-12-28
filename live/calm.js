@@ -33,7 +33,7 @@ const Calm = (() => {
     ['g-box', 'THE BOX', ['controls', 'box', 'updates', 'backup', 'tools', 'setup']], // #174: the everyday ones first
   ];
   // #191: NIGHT DATA and YOUR ACCOUNT moved here from THE BOX (set once, rarely opened); GO and #status/<k> still find them
-  const MORE = ['lights', 'lights-listen', 'show-control', 'osc', 'lights-feed', 'deck-controls', 'announce', 'player', 'api-keys', 'events-out', 'hardstop-hub', 'spare', 'private-event', 'noise-log', 'bar', 'house-screen', 'room-posters', 'my-screen', 'holiday-looks', 'midnight-countdown', 'cameras', 'practice', 'studio', 'stems', 'radio', 'acts', 'soundcheck', 'battle', 'fitness', 'party', 'share-card', 'set-videos', 'multicam', 'rooms', 'boxes', 'mobile', 'nightdata', 'account', 'sell'];
+  const MORE = ['lights', 'lights-listen', 'show-control', 'osc', 'lights-feed', 'jam', 'deck-controls', 'announce', 'player', 'api-keys', 'events-out', 'hardstop-hub', 'spare', 'private-event', 'noise-log', 'bar', 'house-screen', 'room-posters', 'my-screen', 'holiday-looks', 'midnight-countdown', 'cameras', 'practice', 'studio', 'stems', 'radio', 'acts', 'soundcheck', 'battle', 'fitness', 'party', 'share-card', 'set-videos', 'multicam', 'rooms', 'boxes', 'mobile', 'nightdata', 'account', 'sell'];
   const KNOWN = new Set([...TOP, ...GROUPS.flatMap(g => g[2]), ...MORE]);
 
   /** Where each STATUS section goes: {top, groups: [{id, title, keys}], more}. Unknown keys go in MORE, in page order. */
@@ -68,6 +68,7 @@ const Calm = (() => {
       else if (k === 'multicam.on') on.add('multicam'); // #255
       else if (k === 'slides.on') on.add('house-screen'); // #249
       else if (k === 'roomposters.on') on.add('room-posters'); // #299
+      else if (k === 'jam.on') on.add('jam'); // #302
       else if (k === 'stems.on') on.add('stems'); // #254
       else if (k === 'cameras.on') on.add('cameras'); // #252
       else if (k.startsWith('showctl.') && x.kind === 'bool') on.add('show-control');
@@ -98,6 +99,7 @@ const Calm = (() => {
     ['CUES', true, k => k.startsWith('cues.')], // #163; in MORE since #204
     ['LIGHTS', true, k => k.startsWith('lights.')],
     ['SHOW CONTROL', true, k => k.startsWith('showctl.') || k.startsWith('osc.')],
+    ['JAM WITH THE DECKS', true, k => k.startsWith('jam.')], // #302
     ['DECK CONTROLS', true, k => k.startsWith('ghostdeck.') || k.startsWith('autostop.') || k.startsWith('house.')],
     ['ANNOUNCEMENTS', true, k => k.startsWith('announce.') || k.startsWith('pa.') || k.startsWith('soundboard.')],
     ['THE PLAYER', true, k => k.startsWith('player.')], // #246

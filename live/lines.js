@@ -37,6 +37,7 @@ const Lines = (() => {
     ['settime', '#setTimeNow, #setTimeDecks', 'SET TIME: fits / runs over / past MUSIC OFF / running late'],
     ['countdown', '#countdownNow', 'MIDNIGHT COUNTDOWN: MIDNIGHT IN 9:59, then HAPPY NEW YEAR (#267, owner switch)'],
     ['moment', '#momentNow', 'MOMENTS: SPEECHES IN 12'],
+    ['jam', '#jamNow', 'JAM: E MINOR (9A) · 3/4 · BAR 5 OF 16 · FM-1 FOLLOWING 124.0 (#302, only while the owner has JAM on)'],
     ['setkind', '#setKindAsk', 'WHAT KIND OF SET? music with no decks on the link: LAPTOP / VINYL / CONTROLLER / NOT NOW (#197; an ask)'],
     ['venue', '#venueHintLine', "VENUE FROM WI-FI: YOU'RE AT X - SWITCH TONIGHT? (#160, nodecks.js)"],
     ['mixcloud', '#mixcloudNow', 'MIXCLOUD CHECK while recording'],

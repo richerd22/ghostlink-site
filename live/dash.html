@@ -652,6 +652,8 @@ window.GLEarly = (function () {
     <div class="local-only showctl lights" id="lights"></div>
     <h2 class="local-only" data-k="lights-listen">LIGHTS LISTEN</h2><!-- #169, lightslisten.js: reads the desk, never sends -->
     <div class="local-only showctl ll" id="lightsListen"></div>
+    <h2 class="local-only" data-k="jam">JAM WITH THE DECKS</h2><!-- #302 a synth on the box's USB follows the deck the room hears (owner), jam.js; jam.html big -->
+    <div class="local-only" id="jamBox"></div>
     <h2 data-k="screens">SCREENS</h2>
     <div class="buttons">
       <a class="btn" href="tv.html" target="_blank">TV MODE</a>
@@ -963,7 +965,7 @@ window.GLEarly = (function () {
 <script src="housescreen.js" data-optional></script><script src="stems.js" data-optional></script><!-- #254 STEMS card --><!-- #249 HOUSE SCREEN card --><script src="cameras.js" data-optional></script><!-- #252 CAMERAS card --><script src="cammore.js" data-optional></script><!-- #261 REPLAY BUFFER, CROWD MOVING, TIME-LAPSE, LOAD-IN PHOTOS on the CAMERAS card --><script src="spare.js" data-optional></script><script src="event.js" data-optional></script><!-- #236 PRIVATE EVENT / NOISE LOG / BAR: cards + booth lines --><!-- #223 SPARE card + the calm SPARE TOOK OVER line -->
 <script src="practice.js" data-optional></script><!-- #224 PRACTICE DECKS / REPLAY A NIGHT (owner) -->
 <script src="practicebar.js" data-optional></script><script src="poweroff.js" data-optional></script><script src="studioset.js" data-optional></script><script src="plusmodes.js" data-optional></script><script src="funmodes.js" data-optional></script><script src="road.js" data-optional></script><script src="clips.js" data-optional></script><script src="multicam.js" data-optional></script><!-- #237 BATTLE / FITNESS chips + cards, the B2B split --><!-- #235 ON AIR / ACT chips, RADIO + OPEN MIC cards --><!-- #231 STUDIO screen switch, YOUR SET TO GO card, the owner's STUDIO card --><!-- #224 the PRACTICE / REPLAY strip on every screen -->
-<script src="countdown.js" data-optional></script><script>if (typeof Countdown !== 'undefined') Countdown.start('dash');</script><!-- #267 MIDNIGHT COUNTDOWN: the DJ's line + the owner's card --><script src="holiday.js" data-optional></script><script src="tiles.js" data-optional></script><script src="saved.js" data-optional></script><!-- #260 HOLIDAY LOOKS, MY SCREEN, SAVED IDS + whole names on a tap -->
+<script src="jam.js" data-optional></script><script>if (typeof Jam !== 'undefined') Jam.start('dash');</script><!-- #302 JAM WITH THE DECKS: the line + the owner's card --><script src="countdown.js" data-optional></script><script>if (typeof Countdown !== 'undefined') Countdown.start('dash');</script><!-- #267 MIDNIGHT COUNTDOWN: the DJ's line + the owner's card --><script src="holiday.js" data-optional></script><script src="tiles.js" data-optional></script><script src="saved.js" data-optional></script><!-- #260 HOLIDAY LOOKS, MY SCREEN, SAVED IDS + whole names on a tap -->
 <script src="modes.js" data-optional></script><!-- #234 MODES: WHAT'S TONIGHT?, HIDE WHAT I DON'T USE, QR POSTERS; own file (calm.js stays last) -->
 <script src="calm.js"></script><!-- #145 CALM: STATUS order + MORE, ALL SETTINGS sections, NOW hides empty blocks; last, own file -->
 <div id="offScreen" class="off-screen" hidden><pre class="ghost asleep">  .--.
