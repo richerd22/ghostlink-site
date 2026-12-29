@@ -161,7 +161,11 @@ function renderAlerts() {
   const kinds = al.map(a => a.kind).join();
   if (kinds !== lastAlertKinds && al.some(a => a.kind === 'dead-air' || a.kind === 'media') && navigator.vibrate) navigator.vibrate([200, 100, 200]);
   lastAlertKinds = kinds;
-  setHTML($('showAlerts'), al.map(a => `<div class="${esc(a.kind)}"><b>${esc(a.title)}</b>${esc(a.detail)}</div>`).join(''));
+  // #315 PLANNED SILENCE: DEAD AIR carries one tap for a silence on purpose (quiet.js; without it, as before)
+  const hush = a => a.kind === 'dead-air' && typeof Quiet !== 'undefined' && !S.demo;
+  setHTML($('showAlerts'), al.map(a => hush(a)
+    ? `<div class="${esc(a.kind)} qs"><b>${esc(a.title)}</b><span class="qs-d">${esc(a.detail)}</span><button type="button" class="qs-hush"><span class="qs-long">${esc(Quiet.hushText(S.status))}</span><span class="qs-short">PLANNED?</span></button></div>`
+    : `<div class="${esc(a.kind)}"><b>${esc(a.title)}</b>${esc(a.detail)}</div>`).join(''));
 }
 
 // #202 LEFT OPEN OVERNIGHT: a page opened before an update kept running the old build's script against the new box.
@@ -816,7 +820,7 @@ function audible(d) { return !!(d && d.load === 'LOADED' && d.onAir && d.playing
 // choices (zoom, colour) and the deck's grid / phrases.
 const WAVE_OPT = { fit, windowS: 8, color: 'rgb', grid: null, struct: null };
 function waveOpt(d) {
-  WAVE_OPT.windowS = Views.windowS(d, DV.zoom); WAVE_OPT.color = DV.color || 'rgb'; WAVE_OPT.sections = DV.sec || 'grey'; // #209
+  WAVE_OPT.windowS = Views.windowS(d, DV.zoom); WAVE_OPT.color = DV.color || 'rgb'; WAVE_OPT.look = DV.wlook || 'classic'; WAVE_OPT.sections = DV.sec || 'grey'; // #209
   WAVE_OPT.grid = (S.grids || {})[d.player] || null; WAVE_OPT.struct = S.structs[d.player] || null;
   WAVE_OPT.marks = typeof Cues !== 'undefined' && Cues.marks ? Cues.marks(d.player, d.trackKey) : null; // #163 CUES: a picked / called drop
   const td = typeof TrackData !== 'undefined'; // #214: 3-BAND data and the cues' letters / colours (trackdata.js; without it as before)
@@ -1220,16 +1224,18 @@ function renderEditor() {
   const l = layout(role);
   const all = l.concat(Object.keys(BLOCKS).filter(b => !l.includes(b)));
   $('nowEdit').innerHTML = all.map(b => `<div class="edit-row"><button data-toggle="${b}" class="${l.includes(b) ? 'on' : ''}">${l.includes(b) ? 'ON' : 'OFF'}</button>` +
-    `<span>${BLOCKS[b].name}</span>${l.includes(b) && l.indexOf(b) > 0 ? `<button data-up="${b}">UP</button>` : ''}</div>`).join('') +
+    `<span>${BLOCKS[b].name}</span>${l.includes(b) && l.indexOf(b) > 0 ? `<button data-up="${b}">UP</button>` : ''}` +
+    `${l.includes(b) && l.indexOf(b) < l.length - 1 ? `<button data-down="${b}">DOWN</button>` : ''}</div>`).join('') + // #315: DOWN too (one tap, not UP on every other block)
     `<div class="edit-row"><button data-reset>RESET ${ROLES[role].name || ROLES[role].label}</button><button data-done>DONE</button></div>`;
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-toggle],[data-up],[data-reset],[data-done],[data-edit]');
+  const t = e.target.closest('[data-toggle],[data-up],[data-down],[data-reset],[data-done],[data-edit]');
   if (!t) return;
   const l = layout(role);
   if (t.dataset.edit !== undefined) editing = !editing;
   else if (t.dataset.toggle) { const b = t.dataset.toggle; saveLayout(role, l.includes(b) ? l.filter(x => x !== b) : l.concat(b)); }
   else if (t.dataset.up) { const k = l.indexOf(t.dataset.up); [l[k - 1], l[k]] = [l[k], l[k - 1]]; saveLayout(role, l); }
+  else if (t.dataset.down) { const k = l.indexOf(t.dataset.down); if (k >= 0 && k < l.length - 1) { [l[k + 1], l[k]] = [l[k], l[k + 1]]; saveLayout(role, l); } }
   else if (t.dataset.reset !== undefined) { try { localStorage.removeItem('layout:' + role); } catch (x) {} delete layoutCache[role]; nowShape = null; }
   else if (t.dataset.done !== undefined) editing = false;
   $('nowEdit').hidden = !editing;
@@ -1936,7 +1942,7 @@ async function saveHouse(reset) {
   $('gdHouseList').querySelectorAll('select').forEach(s => { settings[s.dataset.field] = s.value; });
   const r = await post('/api/ghostdeck/house-settings', reset ? { reset: true } : { settings });
   if (r.status === 403) return note('gdNote', "Changing the house settings needs the owner's password.", true);
-  note('gdNote', r.ok ? (reset ? 'Back to the standard.' : 'House settings saved.') : 'Not saved.', !r.ok);
+  note('gdNote', r.ok ? (reset ? 'Back to the standard.' : 'House settings saved.') : notSaved(r), !r.ok);
   loadHouse();
 }
 $('gdHouseSave').addEventListener('click', () => saveHouse(false));
@@ -2020,7 +2026,7 @@ $('oscForm').addEventListener('submit', async e => {
   const r = await post('/api/osc', { targets: $('oscTargets').value.split('\n') });
   const j = await r.json().catch(() => ({}));
   if (r.ok) { $('oscTargets').blur(); loadOsc(); }
-  note('oscNote', r.ok ? (j.targets.length ? 'Sending to ' + j.targets.map(t => t.host + ':' + t.port).join(', ') + ' on every beat of the master deck.' : 'OSC off.') : (j.error || 'Not saved.'), !r.ok);
+  note('oscNote', r.ok ? (j.targets.length ? 'Sending to ' + j.targets.map(t => t.host + ':' + t.port).join(', ') + ' on every beat of the master deck.' : 'OSC off.') : (j.error || notSaved(r)), !r.ok);
 });
 loadOsc();
 
@@ -2065,7 +2071,7 @@ $('watchTokenForm').addEventListener('submit', async e => {
   const r = await post('/api/remote/token', { token: $('watchToken').value });
   $('watchToken').value = '';
   const j = await r.json().catch(() => ({}));
-  note('remoteNote', r.ok ? (j.shortLink ? 'Saved. From now on, share ' + j.shortLink + '.' : 'Short-link key removed.') : (j.error || 'Not saved.'), !r.ok);
+  note('remoteNote', r.ok ? (j.shortLink ? 'Saved. From now on, share ' + j.shortLink + '.' : 'Short-link key removed.') : (j.error || notSaved(r)), !r.ok);
   if (r.ok) loadRemote();
 });
 (async () => {
@@ -2370,6 +2376,18 @@ function glPowerOffButton() {
 const NO_BOX = "Couldn't reach the box, so nothing changed. This page is trying to reconnect; try again when the warning at the top is gone.";
 const SLOW_BOX = "The box didn't answer in 30 seconds. It may still have taken that: look before trying again.";
 function noBox(words) { return new Response(JSON.stringify({ error: words || NO_BOX, offline: true }), { status: 503, headers: { 'Content-Type': 'application/json' } }); }
+/**
+ * #315: a save that didn't go through and the box gave no words: say what to do next, by what happened (never just
+ * "Not saved."). r = the fetch answer (null = no answer at all).
+ */
+function notSaved(r) {
+  if (!r || r.status === 0) return 'Not saved: the box didn\'t answer. Check this phone is on the box\'s Wi-Fi, then try again.';
+  if (r.status === 401) return 'Not saved: locked. Enter the password (or tonight\'s crew code) at the top of STATUS, then tap again.';
+  if (r.status === 403) return 'Not saved: that one needs the owner\'s password.';
+  if (r.status === 413) return 'Not saved: the file is too big for the box.';
+  if (r.status >= 500) return 'Not saved: the box hit a problem. Try again; if it keeps happening, save STATUS > BACKUP > BLACK BOX and send it to whoever looks after the box.';
+  return 'Not saved. Check what you typed, then try again.';
+}
 async function post(path, body) {
   let r;
   // 30 s at most: a box that has stopped answering (out of range, mid power cut) would otherwise hold the button for
@@ -2657,7 +2675,7 @@ applyDisplay();
 // Everything about how DECKS looks is a choice on this phone: tiles or stacked waveforms (all decks' scrolling
 // waveforms in one block, playheads lined up), how many across, waveform height and zoom, text size, and which
 // parts show. Saved in this browser only.
-const DV_EXTRA = { color: 'rgb', sec: 'grey', time: 'remain', dim: '0', hide: [], fit: 'auto', room: 'fill' }; // #278 room: SPARE HEIGHT IN A TALL WINDOW (BIGGER DECKS / KEEP IT EMPTY) // #209 sec: SECTIONS GREY / COLOURS
+const DV_EXTRA = { color: 'rgb', wlook: 'classic', sec: 'grey', time: 'remain', dim: '0', hide: [], fit: 'auto', room: 'fill' }; // #278 room: SPARE HEIGHT IN A TALL WINDOW (BIGGER DECKS / KEEP IT EMPTY) // #209 sec: SECTIONS GREY / COLOURS
 // #90 (Nov 21): VIEW presets first (CORNER beside Resolume, SIDE in a tall window beside a console, BOOTH, TV);
 // the older ones stay for bookmarks. show.artist: the artist beside the title on STACKED rows.
 const SHOW_ALL = { art: 1, meta: 1, nums: 1, overview: 1, phrase: 1, artist: 1 };
@@ -2707,7 +2725,7 @@ function cleanDV(v) {
     mode: ok('mode', ['tiles', 'stack', 'waves']), cols: ok('cols', ['auto', '1', '2', '3', '4']),
     wave: ok('wave', ['s', 'm', 'l', 'xl', 'giant']), zoom: ok('zoom', ['4', '8', '16', '32']), text: ok('text', ['s', 'm', 'l', 'xl']),
     show: Object.fromEntries(Object.keys(base.show).map(k => [k, v.show && k in v.show ? (v.show[k] ? 1 : 0) : 1])),
-    color: ok('color', ['rgb', 'blue', 'mono', '3band']), sec: ok('sec', ['grey', 'colour']), time: ok('time', ['remain', 'elapsed']), dim: ok('dim', ['0', '1']),
+    color: ok('color', ['rgb', 'blue', 'mono', '3band']), wlook: ok('wlook', ['classic', 'detailed']), sec: ok('sec', ['grey', 'colour']), time: ok('time', ['remain', 'elapsed']), dim: ok('dim', ['0', '1']),
     hide: Array.isArray(v.hide) ? [...new Set(v.hide.map(Number).filter(n => n >= 1 && n <= 6))].sort() : [],
     fit: ok('fit', ['auto', 'off', 'always']), room: ok('room', ['fill', 'calm']),
   };
@@ -3241,6 +3259,7 @@ $('toTop').addEventListener('click', () => window.scrollTo({ top: 0 }));
 // GO TO (top of STATUS): every setting and section by name. Typing filters; Enter or a tap goes there and opens it.
 const GOTO = [
   ['SHOW STOP · HOLD (on NOW)', 'now/stop', 'stop show stop emergency hold evacuate all clear safety'], // #174: first for "stop"
+  ['PLANNED SILENCE · a countdown, a speech: no DEAD AIR for a few minutes', 'now/quiet', 'planned silence countdown count down speech toast dead air hush quiet music stopped on purpose midnight new year nye'], // #315
   ['● RECORD · start or stop recording a set', 'network/sound', 'record recording rec start stop set night flac mp3'], // a club, Nov 28: first for "record"
   ['BOOTH CHECK', 'status/boothCheck', 'health check ok doors'],
   // Dec 6 (#176, "had hard time finding rough rides and all time stuff"): one row for every word people try
@@ -3533,7 +3552,7 @@ function renderBoothCheck(s) {
     ['WI-FI', s.wifiQuiet ? ['look', s.wifiQuiet.words + (s.wifiQuiet.until ? ' UNTIL ' + clock(s.wifiQuiet.until) : ' UNTIL YOU END IT')] // #104
       : typeof WifiQuiet !== 'undefined' && WifiQuiet.afterLine && WifiQuiet.afterLine(s) && w.state !== 'client' ? ['look', 'STAND BY JUST ENDED · BACK TO NORMAL WI-FI'] // #134
       : w.state === 'hotspot' ? ['look', 'ON ITS OWN HOTSPOT · venue Wi-Fi saved?'] : w.ssid ? ['ok', w.ssid] : ['none', 'NONE']],
-    ['DJ CABLE', s.djCable && s.djCable.problem ? ['look', s.djCable.head] /* #160 */ : s.djCable && s.djCable.waiting ? ['ok', 'OK · WAITING TO JOIN'] /* a club Dec 12 */ : s.cable === false ? ['look', 'UNPLUGGED'] : s.cable && s.djAddress ? ['ok', 'IN'] : s.cable ? ['look', 'IN, NO ADDRESS YET'] : ['none', 'NOT READ HERE']], // #281: a Mac or test box can't read its port; '--' read as broken
+    ['DJ CABLE', s.djCable && s.djCable.problem ? ['look', s.djCable.head] /* #160 */ : s.djCable && s.djCable.waiting ? ['ok', 'OK · WAITING TO JOIN'] /* a club Dec 12 */ : s.cable === false ? ['look', 'UNPLUGGED'] : s.cable && s.djAddress ? ['ok', 'IN'] : s.cable ? ['look', 'IN, NO ADDRESS YET'] : ['none', "CAN'T TELL ON THIS COMPUTER"]], // #315 plain words (was NOT READ HERE) // #281: a Mac or test box can't read its port; '--' read as broken
     ['JOINED', s.link === 'LINKED' ? ['ok', 'AS DEVICE ' + s.deviceNumber] : s.link === 'LISTENING' ? ['look', 'LISTENING'] : ['look', s.link || '--']],
     ['PLAYERS', !players ? ['none', 'NONE YET'] : want && players < want ? ['look', players + ' OF ' + want] : ['ok', players + (want ? ' OF ' + want : '')]],
     ['MIXER', mixer ? ['ok', 'ON THE NETWORK'] : players ? ['look', 'NONE · PLAYED GUESSES'] : ['none', '--']],
@@ -3541,7 +3560,7 @@ function renderBoothCheck(s) {
     ...(s.deckSetup && players ? [['DECK SETUP', s.deckSetup.length ? ['look', s.deckSetup.map(i => 'DECK ' + i.deck + ' ' + i.what + ' ' + i.now + ' (HOUSE ' + i.house + ')').join(' · ')] : ['ok', 'MATCHES HOUSE (JOG, FIRMWARE)']]] : []),
     ['POWER', power ? ['look', power.title.toUpperCase()] : ['ok', 'OK']],
     ...(s.usbPanel && Array.isArray(s.usbPanel.rows) ? s.usbPanel.rows.map(r => [r.k, [r.st, r.t]]) : []), // #287 USB PANEL: one row a panel, only while on
-    ['BLACK BOX', s.blackbox ? ['ok', 'WRITING'] : s.blackboxGap ? ['look', 'CARD WON\'T TAKE IT · ' + s.blackboxGap.held + ' LINES WAITING IN MEMORY'] : ['look', 'NOT WRITING']], // #115
+    ['BLACK BOX', s.blackbox ? ['ok', 'WRITING · TONIGHT\'S RECORD, FOR AFTERWARDS'] /* #315 */ : s.blackboxGap ? ['look', 'CARD WON\'T TAKE IT · ' + s.blackboxGap.held + ' LINES WAITING IN MEMORY'] : ['look', 'NOT WRITING']], // #115
   ];
   const html = '<h2>BOOTH CHECK</h2><dl>' + rows.map(([k, [st, t]]) => `<dt>${k}</dt><dd class="bc-${st}">${esc(t)}</dd>`).join('') + '</dl>';
   if (box._html !== html) { box._html = html; box.innerHTML = html; } // #142: compare what we wrote (esc makes &#39;, innerHTML reads back a plain quote)

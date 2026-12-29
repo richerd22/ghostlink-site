@@ -149,7 +149,7 @@ const StemsCard = (() => {
     if (r.status === 401) { if (typeof needUnlock === 'function') needUnlock(); return false; }
     const j = await r.json().catch(() => ({}));
     if (r.status === 403) { note.textContent = 'Only the owner changes STEMS.'; return false; }
-    if (!r.ok) { note.textContent = j.error || 'Not saved.'; return false; }
+    if (!r.ok) { note.textContent = j.error || notSaved(r); return false; }
     v = j; dirty = false; note.textContent = 'SAVED.'; fill();
     return true;
   }

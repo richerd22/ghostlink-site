@@ -39,6 +39,7 @@
     ["how-to/name-a-set.html", "NAME A SET OR SAY WHOSE USB", "HOW TO"],
     ["how-to/share-the-tracklist.html", "SHARE THE TRACKLIST", "HOW TO"],
     ["how-to/get-the-tracklist.html", "GET THE TRACKLIST OR PLAYLIST", "HOW TO"],
+    ["how-to/back-up-the-box.html", "BACK UP THE BOX", "HOW TO"],
     ["how-to/black-box.html", "DOWNLOAD THE BLACK BOX", "HOW TO"],
     ["how-to/night-presets.html", "NIGHT PRESETS AND ALL SETTINGS", "HOW TO"],
     ["how-to/ask-the-dj.html", "ASK THE DJ: SONG REQUESTS", "HOW TO"],
@@ -82,6 +83,7 @@
     ["how-to/announcements.html", "PLAY ANNOUNCEMENTS FROM THE BOX", "HOW TO"],
     ["how-to/player.html", "THE PLAYER: THE BOX PLAYS YOUR MUSIC", "HOW TO"],
     ["how-to/dead-air-safety-net.html", "DEAD AIR SAFETY NET", "HOW TO"],
+    ["how-to/planned-silence.html", "PLANNED SILENCE: A COUNTDOWN WITHOUT DEAD AIR", "HOW TO"],
     ["how-to/cues-and-carts.html", "CUE LIST AND CART WALL", "HOW TO"],
     ["how-to/karaoke-lyrics.html", "KARAOKE WITH LYRICS", "HOW TO"],
     ["how-to/any-screen.html", "SEND TO A SCREEN: ANY TV, LED WALL, PROJECTOR, OBS, RESOLUME", "HOW TO"],
@@ -219,10 +221,21 @@
   function clean(s) { return (s || '').replace(/\s+/g, ' ').trim(); }
   function norm(s) { return s.toLowerCase().replace(/[-\u2010\u2011]/g, ''); } // "wifi" finds Wi-Fi
 
-  // Read each page once and split it into its sections (one per h2), so a result jumps to the right place.
+  // #317: bin/site writes search.json (every help, FAQ question, case page and manual chapter, one small file). One
+  // fetch instead of one per page. An old build without it falls back to reading the pages (pages()).
   function load() {
     if (loading) return loading;
-    loading = Promise.all(PAGES.map(function (p) {
+    loading = fetch(ROOT + 'search.json').then(function (r) { if (!r.ok) throw new Error('no index'); return r.json(); }).then(function (list) {
+      if (!list || !list.length) throw new Error('empty index');
+      docs = list.map(function (e) { return { url: e.u, title: e.t, head: e.h, group: e.g, text: e.x }; });
+      return docs;
+    }).catch(pages);
+    return loading;
+  }
+
+  // Read each page once and split it into its sections (one per h2), so a result jumps to the right place.
+  function pages() {
+    return Promise.all(PAGES.map(function (p) {
       return fetch(ROOT + p[0]).then(function (r) { return r.ok ? r.text() : ''; }).then(function (text) {
         var d = new DOMParser().parseFromString(text, 'text/html');
         var art = d.querySelector('article');
@@ -248,7 +261,6 @@
       if (!docs.length) msg.textContent = 'Search works on the website. The sections are listed below.';
       return docs;
     });
-    return loading;
   }
 
   function search(text) {
@@ -275,7 +287,7 @@
       var start = Math.max(0, at - 50), snip = (start ? '...' : '') + body.slice(start, start + 150) + (body.length > start + 150 ? '...' : '');
       var safe = esc(snip);
       pats.forEach(function (p) { safe = safe.replace(new RegExp('(' + p + ')', 'ig'), '<mark>$1</mark>'); });
-      return '<li><a href="' + esc(d.url) + '"><b>' + esc(d.title + (d.head ? ' · ' + d.head : '')) + '</b><span>' + safe + '</span></a></li>';
+      return '<li><a href="' + esc(d.url) + '"><b>' + (d.group ? '<small class="qg">' + esc(d.group) + '</small> ' : '') + esc((d.head && d.group && d.title.toUpperCase() === d.group ? '' : d.title + (d.head ? ' · ' : '')) + (d.head || '')) + '</b><span>' + safe + '</span></a></li>';
     }).join('');
   }
 

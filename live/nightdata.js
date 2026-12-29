@@ -122,6 +122,7 @@ const NightData = (() => {
     host.append(el('div', 'note', 'KEEP NIGHT DATA FOR TRAINING: ' + (kp
       ? 'ON. Every drop call, how it went, and each played track\'s beat grid and waveform are kept on this box (no titles, no audio) so drop finding can get better.'
       : 'OFF. Nothing is kept for training.') + (st8.trainingTracks ? ' Kept now: ' + st8.trainingTracks + ' tracks.' : '')), ksw);
+    { const ds = el('a', 'btn', 'THE DROP DATASET'); ds.href = 'dataset.html'; host.append(row(ds), el('div', 'note', 'How many nights and drops the box has learned from, how good its guesses are getting, and the whole set as one private download.')); } // #316
     if (st8.trainingTracks || (st8.nights || []).some(x => x.files && x.files['calls.jsonl'])) {
       let armedT = 0;
       const delT = btn('DELETE TRAINING DATA', 'stop', async () => {

@@ -457,6 +457,7 @@ const MixView = (() => {
     opt.windowS = w;
     opt.color = (typeof DV !== 'undefined' && DV.color) || 'rgb';
     opt.sections = (typeof DV !== 'undefined' && DV.sec) || 'grey';
+    opt.look = (typeof DV !== 'undefined' && DV.wlook) || 'classic'; // #314 WAVEFORMS: CLASSIC / DETAILED
     opt.grid = (S.grids || {})[d.player] || null;
     opt.struct = (S.structs || {})[d.player] || null;
     opt.marks = typeof Cues !== 'undefined' && Cues.marks ? Cues.marks(d.player, d.trackKey) : null;

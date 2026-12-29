@@ -65,7 +65,7 @@
     const r = await post(url, body);
     if (r.status === 401) return false;
     const j = await r.json().catch(() => ({}));
-    say.textContent = r.ok ? (ok || j.said || 'OK.') : (j.error || 'Not saved.');
+    say.textContent = r.ok ? (ok || j.said || 'OK.') : (j.error || notSaved(r));
     say.classList.toggle('warn', !r.ok);
     if (r.ok && j.universes) { S = j; render(); }
     return r.ok;

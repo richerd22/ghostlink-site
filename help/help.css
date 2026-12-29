@@ -53,6 +53,20 @@ dl.kv dd { margin: 0; color: var(--grey); }
 .toc a:hover { color: var(--grey); }
 
 /* Section cards on the help home */
+/* #317 a real screen beside the steps (made-up decks, from SEE IT LIVE) */
+.doc figure.shot { margin: 18px 0 22px; max-width: 300px; }
+.doc figure.shot img { width: 100%; height: auto; display: block; border: 1px solid var(--line); }
+.doc figure.shot figcaption { margin-top: 8px; font-size: 13px; color: var(--grey); }
+/* #317 START HERE: WHO ARE YOU? four short paths on the help home */
+.paths { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); margin: 0 0 16px; }
+@media (min-width: 640px) { .paths { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.paths section { border: 1px solid var(--line); padding: 16px 18px; min-width: 0; }
+.paths h3 { margin: 0 0 2px; letter-spacing: .1em; font-size: 16px; }
+.paths .pl { color: var(--grey); font-size: 14px; margin: 0 0 8px; }
+.paths ol { margin: 0; padding-left: 22px; font-size: 15px; }
+.paths li { margin: 6px 0; }
+.tries { color: var(--grey); font-size: 14px; margin: 10px 0 0; }
+.tries a { color: var(--fg); }
 .cards { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); margin: 0 0 12px; }
 @media (min-width: 640px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 960px) { .cards.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -67,11 +81,12 @@ dl.kv dd { margin: 0; color: var(--grey); }
 .search input { font: inherit; font-size: 16px; width: 100%; background: var(--bg); color: var(--fg); border: 1px solid var(--grey);
   border-radius: 0; padding: 14px; -webkit-appearance: none; appearance: none; }
 .search input:focus { outline: none; border-color: var(--fg); }
-.results { list-style: none; padding: 0; margin: 14px 0 0; }
+.results, .doc .results { list-style: none; padding: 0; margin: 14px 0 0; }
 .results li { border-bottom: 1px solid var(--line); }
 .results a { display: block; padding: 12px 0; text-decoration: none; }
 .results a b { display: block; letter-spacing: .06em; }
 .results a span { color: var(--grey); font-size: 14px; }
+.results a b .qg { display: inline; font-size: 11px; color: var(--grey); letter-spacing: .1em; margin-right: 4px; }
 .results mark { background: var(--fg); color: var(--bg); }
 .search .msg { color: var(--grey); font-size: 14px; margin: 12px 0 0; min-height: 1.4em; }
 

@@ -864,6 +864,12 @@ button.here-gear.on { color: var(--fg); background: none; border-color: var(--fg
 .here-set .buttons button { font-size: 12px; }
 .here-set .note { margin-top: 8px; }
 .here-set .note a { color: var(--fg); }
+.here-mine small { display: block; margin: 10px 0 4px; color: var(--grey); letter-spacing: .08em; font-size: 11px; } /* #315 MAKE IT MINE */
+.here-set .buttons button.here-reset { border-style: dashed; }
+body.ln-small .here-set { padding: 6px; margin: 0 0 6px; } /* #315: the corner window's ⚙ fits its switches without hiding the decks for long */
+body.ln-small .here-set .buttons { gap: 4px; }
+body.ln-small .here-set .buttons button { min-height: 24px; padding: 2px 7px; font-size: 11px; margin: 0; }
+body.ln-small .here-mine small { margin: 6px 0 3px; }
 .deckbar .want-btn, .deckbar .here-gear { padding: 6px 10px; font-size: 12px; }
 .deckbar .here-gear { margin-right: auto; }
 .wantlist { margin: 0 0 14px; border: 1px solid var(--line); padding: 8px 10px; }

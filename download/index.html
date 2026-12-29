@@ -12,7 +12,7 @@
 <meta property="og:title" content="GHOST LINK FOR MAC">
 <meta property="og:description" content="Every deck in the DJ booth, live on every screen in the room, from your Mac. No box needed. Free.">
 <meta property="og:url" content="https://ghostlink.cold.fyi/download/">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"GHOST LINK for Mac","operatingSystem":"macOS 13 or newer (Apple silicon)","applicationCategory":"MultimediaApplication","softwareVersion":"1.0.1192","downloadUrl":"https://github.com/richerd22/ghostlink-site/releases/latest/download/GHOST-LINK-for-Mac.dmg","fileSize":"80 MB","datePublished":"2026-12-27","url":"https://ghostlink.cold.fyi/download/","image":"https://ghostlink.cold.fyi/og-card.png","description":"See every GHOST LINK box side by side, bring a night home, and on a night with no box run GHOST LINK on the Mac itself. Free.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Third Polar Arch","url":"https://thirdpolararch.com"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"GHOST LINK for Mac","operatingSystem":"macOS 13 or newer (Apple silicon)","applicationCategory":"MultimediaApplication","softwareVersion":"1.0.1256","downloadUrl":"https://github.com/richerd22/ghostlink-site/releases/latest/download/GHOST-LINK-for-Mac.dmg","fileSize":"80 MB","datePublished":"2026-12-29","url":"https://ghostlink.cold.fyi/download/","image":"https://ghostlink.cold.fyi/og-card.png","description":"See every GHOST LINK box side by side, bring a night home, and on a night with no box run GHOST LINK on the Mac itself. Free.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"publisher":{"@type":"Organization","name":"Third Polar Arch","url":"https://thirdpolararch.com"}}</script>
 <link rel="icon" href="../icon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="../icon-180.png">
 <link rel="preload" href="../JetBrainsMono_400Regular.ttf" as="font" type="font/ttf" crossorigin>
@@ -112,12 +112,13 @@
 
 <h3>A ghost in the menu bar</h3>
 <p>Close the window and GHOST LINK keeps running as a small ghost at the top of the screen: <b class="ui">OPEN</b>, <b class="ui">BOXES</b>, <b class="ui">NO BOX TONIGHT</b>, <b class="ui">SCREEN OUT…</b>, <b class="ui">SEND A PLAYLIST…</b>, <b class="ui">START AT LOGIN</b> (off unless you turn it on), <b class="ui">REMOVE GHOST LINK…</b> and <b class="ui">QUIT</b>.</p>
+<p>At the top of the ghost's menu, one plain line says what is going on: <b class="ui">1 BOX: HEALTHY</b>, or <b class="ui">NO BOX TONIGHT: RUNNING · 2 PLAYERS</b>. <b class="ui">OPEN A DASHBOARD</b> lists your boxes (and this Mac, when NO BOX TONIGHT is on): pick one and its dashboard opens in its own window. <b class="ui">SHOW ON A SECOND SCREEN…</b> is SCREEN OUT. <b class="ui">HELP</b> opens the help page in your browser.</p>
 
 <h2 id="needs">WHAT IT NEEDS</h2>
 <ul>
 <li>A Mac with Apple silicon (M1 or newer). Not Intel Macs yet.</li>
 <li>macOS 13 or newer.</li>
-<li>About 150 MB of space. No internet needed to use it (it only uses it to see if there's a newer version, once a day).</li>
+<li>About 170 MB of space (the download itself is about 80 MB). No internet needed to use it (it only uses it to see if there's a newer version, once a day).</li>
 <li>To see your boxes: the Mac on the same Wi-Fi or network as the box.</li>
 </ul>
 
@@ -135,7 +136,7 @@
 <ul>
 <li>Your Mac says GHOST LINK was downloaded from the internet and asks if you want to open it. Tap <b class="ui">Open</b>. It asks once.</li>
 <li>Your Mac may ask if GHOST LINK can find devices on your local network. Tap <b class="ui">Allow</b>: that is how it finds boxes and the DJ network. (<a href="#local-network">Why, and what if you said no</a>.)</li>
-<li>The window opens on <b class="ui">BOXES</b>. Tap <b class="ui">FIND BOXES</b>, or type a box's address (like ghostlink.local or 10.0.0.20) and <b class="ui">ADD</b>.</li>
+<li>The window opens on <b class="ui">BOXES</b>. Tap <b class="ui">FIND BOXES</b>, or type a box's address (like ghostlink.local or 10.0.0.20) and <b class="ui">ADD</b>. With no boxes yet, a short <b class="ui">START HERE</b> shows the two ways in: <b class="ui">FIND BOXES</b>, or <b class="ui">NO BOX TONIGHT</b> when there is no box.</li>
 <li>The ghost appears in the menu bar. Closing the window keeps it there.</li>
 </ul>
 <p>Every button, step by step: <a href="../help/desktop.html">the GHOST LINK FOR MAC help page</a>.</p>
@@ -192,7 +193,7 @@
   <dt>Said no to Local Network</dt><dd>System Settings &rarr; Privacy &amp; Security &rarr; Local Network &rarr; turn GHOST LINK on. Then quit GHOST LINK and open it again.</dd>
   <dt>The box is on another Wi-Fi</dt><dd>The Mac can only reach boxes on its own network. Switch the Mac's Wi-Fi to the box's, or type the box's address if the two networks are joined.</dd>
   <dt>A firewall question</dt><dd>Your Mac asks to allow incoming connections when NO BOX TONIGHT starts. Allow it so phones can open the dashboard. Said no? System Settings &rarr; Network &rarr; Firewall &rarr; Options, and allow GHOST LINK (and "java" if it's listed).</dd>
-  <dt>NO BOX TONIGHT shows no decks</dt><dd>On the DJ's own laptop, the DJ's software may keep the DJ network to itself. GHOST LINK then shows no decks and nothing else changes. Use a separate Mac on the DJ network when you can.</dd>
+  <dt>NO BOX TONIGHT shows no decks</dt><dd>After 20 seconds with no players, the window says <b class="ui">NO DJ NETWORK FOUND YET</b> and what to check. Is the Mac cabled to the DJ network's switch (or on the same Wi-Fi as a box)? Are the players on and linked? On the DJ's own laptop, the DJ's software may keep the DJ network to itself. GHOST LINK then shows no decks and nothing else changes. Use a separate Mac on the DJ network when you can.</dd>
   <dt>PRIVATE: type the password</dt><dd>That box has PRIVATE on. Type its owner password (or the crew code to look) to see it.</dd>
   <dt>"Can't be opened"</dt><dd>Download it again from this page. If your Mac has Intel inside (Apple menu &rarr; About This Mac), it isn't supported yet.</dd>
 </dl>

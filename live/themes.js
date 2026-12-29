@@ -26,6 +26,8 @@ const Themes = (() => {
     { id: 'oled', name: 'OLED', say: 'Pure black, no hairlines. Easy on a battery.', colors: { bg: '#000000', surface: '#000000', fg: '#cfcfcf', grey: '#8a8a8a', dim: '#444444', line: '#000000', accent: '#cfcfcf' } },
     { id: 'warm', name: 'WARM', say: 'Cream on warm black for the late hours.', colors: { bg: '#0b0806', surface: '#17110c', fg: '#f2e3cc', grey: '#a89886', dim: '#5e5145', line: '#2a2018', accent: '#f2e3cc' } },
     { id: 'live', name: 'LIVE GRADIENT', say: 'A slow field of colour behind it all, moving with the music.', colors: { bg: '#000000', surface: '#111111', fg: '#ffffff', grey: '#b8b8b8', dim: '#6a6a6a', line: '#2e2e2e', accent: '#ffffff' } },
+    // #315 MAKE IT MINE: HIGH CONTRAST. Pure white on black, the second text and the hairlines turned well up; same size.
+    { id: 'contrast', name: 'HIGH CONTRAST', say: 'Pure white on black, brighter second text and lines. Same size.', colors: { bg: '#000000', surface: '#000000', fg: '#ffffff', grey: '#e0e0e0', dim: '#9a9a9a', line: '#7a7a7a', accent: '#ffffff' } },
     { id: 'far', name: 'FAR', say: 'Heavier and bigger. Read it from across the booth.', colors: { bg: '#000000', surface: '#1a1a1a', fg: '#ffffff', grey: '#cfcfcf', dim: '#8a8a8a', line: '#4a4a4a', accent: '#ffffff' } },
     { id: 'safe', name: 'COLOUR SAFE', say: 'Every state has a shape or a mark as well as a colour.', colors: { bg: '#000000', surface: '#111111', fg: '#ffffff', grey: '#a6a6a6', dim: '#5c5c5c', line: '#2a2a2a', accent: '#6fb1ff' } },
     { id: 'day', name: 'DAYLIGHT', say: 'White, for load-in in a bright room.', light: true, colors: { bg: '#ffffff', surface: '#eeeeee', fg: '#000000', grey: '#555555', dim: '#999999', line: '#dddddd', accent: '#000000' } },

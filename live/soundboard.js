@@ -511,7 +511,7 @@ const Soundboard = (() => {
     acts.append(btn('SAVE', 'mini', async () => {
       const name = [byId[sLead.value], byId[sTime.value]].map(x => x && x.name).filter(Boolean).join(' ');
       const res = await send('seq', { name, parts: parts(), gapMs: data.board.gapMs });
-      if (res) { say(res.r.ok ? 'Saved ' + name + '. It is on the PA tab under MINE.' : (res.j.text || 'Not saved.'), !res.r.ok); if (res.r.ok) refresh(true); }
+      if (res) { say(res.r.ok ? 'Saved ' + name + '. It is on the PA tab under MINE.' : (res.j.text || notSaved(res.r)), !res.r.ok); if (res.r.ok) refresh(true); }
     }));
     box.append(acts);
     tools.append(box);
@@ -640,7 +640,7 @@ const Soundboard = (() => {
       if (script && script.value.trim() !== (x.script || '')) b.script = script.value.trim();
       const res = await send('custom', b);
       if (!res) return;
-      say(res.r.ok ? 'Saved ' + (b.name || x.baseName).toUpperCase() + '.' : (res.j.text || 'Not saved.'), !res.r.ok);
+      say(res.r.ok ? 'Saved ' + (b.name || x.baseName).toUpperCase() + '.' : (res.j.text || notSaved(res.r)), !res.r.ok);
       if (res.r.ok) { panel.hidden = true; editId = null; refresh(true); }
     }));
     acts.append(btn('CANCEL', '', () => { panel.hidden = true; editId = null; draw(); }));
@@ -723,7 +723,7 @@ const Soundboard = (() => {
     acts.append(btn('SAVE', '', async () => {
       const res = await send('seq', { id: build.id, name: build.name, parts: build.parts, gapMs: build.gap });
       if (!res) return;
-      say(res.r.ok ? 'Saved ' + build.name.toUpperCase() + '. It is on the PA tab under MINE.' : (res.j.text || 'Not saved.'), !res.r.ok);
+      say(res.r.ok ? 'Saved ' + build.name.toUpperCase() + '. It is on the PA tab under MINE.' : (res.j.text || notSaved(res.r)), !res.r.ok);
       if (res.r.ok) { build = null; panel.hidden = true; refresh(true); }
     }));
     acts.append(btn('CANCEL', '', () => { build = null; panel.hidden = true; draw(); }));

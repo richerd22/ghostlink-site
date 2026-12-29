@@ -63,7 +63,7 @@
     if (r.status === 401) return null;
     const j = await r.json().catch(() => ({}));
     if (r.status === 403) { say('Only the owner can change LIGHTS FEED.', true); return null; }
-    if (!r.ok) { say(j.error || 'Not saved.', true); return null; }
+    if (!r.ok) { say(j.error || notSaved(r), true); return null; }
     if (j.targets && j.midi) { F = j; }
     if (j.said) say(j.said);
     return j;

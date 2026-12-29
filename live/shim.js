@@ -374,7 +374,8 @@
   // EVENTS OUT (STATUS → MORE): none set up, as on a new box (an empty answer threw on STATUS).
   API['events-out'] = { hooks: [], max: 8, obs: { on: false }, recent: [], defaults: [] };
   // ANY SCREEN (#246 SEND TO A SCREEN; #251 TRY IT: live/?as=screens): the box's addresses, so the link reads like a box's.
-  API.addresses = { addresses: [{ url: 'http://192.168.1.50/' }, { url: 'http://ghostlink.local/' }] };
+  // #317: with kind + label like the box's own /api/addresses (STATUS's OPEN ON A PHONE showed "undefined" without them).
+  API.addresses = { addresses: [{ kind: 'wifi', url: 'http://192.168.1.50/', label: 'ON THE WI-FI', here: false }, { kind: 'name', url: 'http://ghostlink.local/', label: "BY NAME (SOME PHONES CAN'T OPEN .local)", here: false }] };
   if (/[?&]screens=1\b/.test(location.search)) window.addEventListener('load', function () {
     setTimeout(function () { var d = document.querySelector('#sendScreen details'); if (d && !d.open) { d.open = true; } }, 600);
   });

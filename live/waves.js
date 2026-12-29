@@ -207,7 +207,7 @@ const Waves = (() => {
     let sig = off + '|' + W + '|' + H + '|' + r + '|' + perPx.toFixed(5) + '|' + (opt.color || 'rgb') + (b3 ? '3' + b3.detail.length : '') + '|' + w.key + '|' + w.detail.length + '|' + d.trackKey + '|' + d.trackBpm
       + '|' + (lp ? lp[0] + '-' + lp[1] : '') + '|' + (ending(d, pos) ? 'e' : '')
       + '|' + (gr && gr.trackKey === d.trackKey && gr.beatMs ? 'g' + gr.beatMs.length + '.' + (gr.firstDownbeat || 0) : st && st.trackKey === d.trackKey ? 's' + st.phrases.length : an && an.key === d.trackKey ? 'a' + an.ms + '.' + an.inBar : '')
-      + '|' + (st && st.trackKey === d.trackKey ? st.phrases.length : 0) + '|' + (opt.sections || '');
+      + '|' + (st && st.trackKey === d.trackKey ? st.phrases.length : 0) + '|' + (opt.sections || '') + '|' + (opt.look || '');
     if (d.cuesMs && d.cuesMs.length) sig += '|c' + d.cuesMs.join();
     const cp = cuePointsFor(opt, d);
     if (cp) sig += '|h' + cp.length;
@@ -228,7 +228,7 @@ const Waves = (() => {
     const b3 = bandsFor(opt, d);                         // #214 3-BAND when chosen and here; else the colour waveform
     const src = b3 || w, mode = b3 ? '3band' : (opt.color === '3band' ? 'rgb' : opt.color || 'rgb');
     const perSec = src.perSec || 150, n = src.detail.length / (b3 ? 3 : 4);
-    if (!n || !W || !H) { g.clearRect(0, 0, W, H); c._dt = null; return; }
+    if (!n || !W || !H) { g.clearRect(0, 0, W, H); c._dt = null; if (W && H) quietLine(g, W, H, r); return; } // #314: an empty waveform: the calm line, never a blank box
     const perPx = opt.windowS * perSec / W;             // segments per device pixel
     const colAt = pos / 1000 * perSec / perPx;           // the playhead's absolute column
     const off = Math.round(W / 2 - colAt);               // where absolute column 0 sits on screen
@@ -263,6 +263,9 @@ const Waves = (() => {
       g.drawImage(s, off + k * CH, 0);
     }
     const a = pos - W / 2 * msPx, b = pos + W / 2 * msPx;
+    const detailed = opt.look === 'detailed';
+    // #314 WAVEFORMS: DETAILED: what already played (left of the playhead) a shade darker, so the eye goes to what's coming.
+    if (detailed) { g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, 0, Math.round(W / 2), H); }
     // Beat grid: ticks top and bottom on every beat, a faint full line on each bar, brighter at a new section.
     // Only when beats are at least 6 px apart (wide zoom on a small window would be a grey wash).
     const bpm = d.trackBpm || 120, pxBeat = 60000 / bpm / msPx;
@@ -292,6 +295,8 @@ const Waves = (() => {
         g.fillRect(x0 + Math.round(r), H - bh, x1 - x0 - Math.round(r), bh);
       }
     }
+    // #314 DETAILED: each section's name at its start (INTRO, CHORUS ...), when the row is tall enough to read it.
+    if (detailed && H >= 34 * r && opt.struct && opt.struct.trackKey === d.trackKey && opt.struct.phrases) sectionNames(g, opt, a, b, X, W, H, r);
     // Loop edges on top of the wave.
     if (lp) {
       g.fillStyle = 'rgba(255,176,0,.95)';
@@ -330,6 +335,23 @@ const Waves = (() => {
     // The playhead: white, amber in the last 30 s (with the words: REMAIN shows the time).
     g.fillStyle = ending(d, pos) ? AMBER : '#fff';
     g.fillRect(Math.round(W / 2 - r), 0, Math.max(2, Math.round(2 * r)), H);
+  }
+
+  /** #314 DETAILED: the section names along the top of the scrolling waveform, each just after its start line. */
+  function sectionNames(g, opt, a, b, X, W, H, r) {
+    const fs = Math.round(Math.max(8 * r, Math.min(11 * r, H * .14)));
+    g.font = '700 ' + fs + 'px "JetBrains Mono", ui-monospace, monospace';
+    const cueRow = Math.round(Math.max(8 * r, Math.min(11 * r, H * .16))) + 3 * r; // the hot cue tags' height (drawCuePoints)
+    const top = Math.round(cueRow + fs + 2 * r); // under that row, never over a cue letter
+    for (const p of opt.struct.phrases) {
+      if (p.startMs < a - 1 || p.startMs > b) continue;
+      const x = Math.round(X(p.startMs)) + Math.round(3 * r), name = String(p.kind || '').toUpperCase();
+      if (!name || x > W - fs) continue;
+      const tw = g.measureText(name).width;
+      g.fillStyle = 'rgba(0,0,0,.6)'; g.fillRect(x - r, top - fs, tw + 2 * r, fs + 2 * r);
+      g.fillStyle = opt.sections === 'colour' ? phraseColour(p.kind) : '#fff';
+      g.fillText(name, x, top);
+    }
   }
 
   /** #214: the deck's cue points (kind, letter, colour), when the box sent them for this track; else null. */
@@ -391,6 +413,7 @@ const Waves = (() => {
       const b = document.createElement('canvas');
       b.width = W; b.height = H;
       const bg = b.getContext('2d');
+      if (!n) quietLine(bg, W, H, r); // #314: an empty whole-track waveform: the calm line
       // #187: a strip narrower than the data (a small window) shows each column's loudest moment and the colour of
       // everything under it. It used to show one segment in three or four and skip the rest, peaks included.
       const o = w.overview;
@@ -441,6 +464,8 @@ const Waves = (() => {
     if (d.durationMs) { g.fillStyle = end ? AMBER : '#fff'; g.fillRect(px, 0, Math.max(2, Math.round(2 * r)), H); }
   }
 
+  function quietLine(g, W, H, r) { g.fillStyle = '#2a2a2a'; g.fillRect(0, Math.round(H / 2 - r / 2), W, Math.max(1, Math.round(r))); }
+
   /** Loaded, waveform not here yet: one quiet line across the middle (never the previous track's waveform). */
   function wait(c, opt) {
     if (!c) return;
@@ -449,8 +474,7 @@ const Waves = (() => {
     if (c._wait === sig) return;
     c._wait = sig; c._ov = null; c._blank = false; c._dt = null;
     g.clearRect(0, 0, W, H);
-    g.fillStyle = '#2a2a2a';
-    g.fillRect(0, Math.round(H / 2 - r / 2), W, Math.max(1, Math.round(r)));
+    quietLine(g, W, H, r);
   }
 
   // #205: a canvas's size on the page, kept by a ResizeObserver instead of read every frame. Reading clientWidth in a

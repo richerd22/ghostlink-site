@@ -84,7 +84,7 @@
     const r = await post('/api/showctl', body);
     const j = await r.json().catch(() => ({}));
     const n = row(k).querySelector('[data-note]');
-    n.textContent = r.ok ? msg : (j.error || 'Not saved.');
+    n.textContent = r.ok ? msg : (j.error || notSaved(r));
     n.classList.toggle('warn', !r.ok);
     if (!r.ok && row(k).querySelector('[data-open]')) fold(k, true); // e.g. "type the address first": show the boxes
     if (r.ok) { S = j; render(true); }
@@ -113,7 +113,7 @@
       // Save what's typed first so TEST goes where the screen says.
       const s = await post('/api/showctl', { targets: { [r.k]: fieldsOf(r.k) } });
       const n = el.querySelector('[data-note]');
-      if (!s.ok) { const j = await s.json().catch(() => ({})); n.textContent = j.error || 'Not saved.'; n.classList.add('warn'); return; }
+      if (!s.ok) { const j = await s.json().catch(() => ({})); n.textContent = j.error || notSaved(s); n.classList.add('warn'); return; }
       S = await s.json();
       const t = await post('/api/showctl/test', { target: r.k });
       const j = await t.json().catch(() => ({}));

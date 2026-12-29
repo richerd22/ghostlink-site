@@ -395,6 +395,8 @@ const NightSettings = (() => {
       get: () => typeof DV !== 'undefined' ? DV.zoom : '8', set: v => layoutTap('zoom', v) },
     { key: 'waveColour', name: 'WAVEFORM COLOUR', what: 'The players\' own colours, rekordbox-style blue, white, or 3-BAND (low, mid, high: CDJ-3000s; full colour until it arrives).', def: 'rgb', choices: [['rgb', 'FULL COLOUR'], ['blue', 'BLUE'], ['mono', 'WHITE'], ['3band', '3-BAND']],
       get: () => typeof DV !== 'undefined' ? DV.color : 'rgb', set: v => layoutTap('color', v) },
+    { key: 'waveLook', name: 'WAVEFORMS', what: 'CLASSIC as always, or DETAILED: what already played a shade darker and each section\'s name (INTRO, CHORUS ...) on the scrolling waveform.', def: 'classic', choices: [['classic', 'CLASSIC'], ['detailed', 'DETAILED']],
+      get: () => typeof DV !== 'undefined' && DV.wlook ? DV.wlook : 'classic', set: v => layoutTap('wlook', v) },
     { key: 'sections', name: 'SECTIONS', what: 'Intro, chorus, outro and the rest on the waveforms: in greys, or each in its own colour.', def: 'grey', choices: [['grey', 'GREY'], ['colour', 'COLOURS']],
       get: () => typeof DV !== 'undefined' && DV.sec ? DV.sec : 'grey', set: v => layoutTap('sec', v) },
     // #218 the line says which one is in effect and why; the window's default is named in the list; BACK TO DEFAULT forgets the pick

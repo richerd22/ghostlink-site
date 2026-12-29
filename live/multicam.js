@@ -60,7 +60,7 @@ const MulticamCard = (() => {
     if (!guard()) return;
     const r = await send('/api/multicam/settings', b);
     const j = await r.json().catch(() => ({}));
-    say(r.ok ? 'Saved.' : (j.error || 'Not saved.'), !r.ok);
+    say(r.ok ? 'Saved.' : (j.error || notSaved(r)), !r.ok);
     load();
   }
   off.addEventListener('click', () => setRule({ on: false }));
@@ -128,7 +128,7 @@ const MulticamCard = (() => {
       if (crops.square) b.square = crops.square;
       const r = await send('/api/multicam/cam', b);
       const j = await r.json().catch(() => ({}));
-      say(r.ok ? 'Saved ' + (f.name.value || c.id) + '.' : (j.error || 'Not saved.'), !r.ok);
+      say(r.ok ? 'Saved ' + (f.name.value || c.id) + '.' : (j.error || notSaved(r)), !r.ok);
       if (r.ok) load();
     });
     const sr = el('div', 'buttons'); sr.append(save); d.append(sr);
@@ -147,7 +147,7 @@ const MulticamCard = (() => {
         say('Sending ' + t + '.');
         const r = await fetch('/api/multicam/pic?which=' + k, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
         const j = await r.json().catch(() => ({}));
-        say(r.ok ? t + ' saved.' : (j.error || 'Not saved.'), !r.ok);
+        say(r.ok ? t + ' saved.' : (j.error || notSaved(r)), !r.ok);
         load();
       });
       kids.push(b, inp);

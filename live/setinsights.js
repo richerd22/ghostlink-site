@@ -414,6 +414,7 @@ const SetInsights = (() => {
     $('print').hidden = false;
     if (past === 0 && !(j.journey || []).length) { firstNight(false); return; } // #311 follow-up
     render(j, a, rel);
+    if (typeof NightMore !== 'undefined') NightMore.show(j.night, $('card')); // #316 HIGHLIGHTS, THE NIGHT IN ONE LINE, THIS NIGHT VS USUAL (own file)
     if (!$('pick').options.length) nights(j.night);
     $('report').href = 'night.html?night=' + encodeURIComponent(j.night);
     document.title = 'GHOST LINK SET INSIGHTS ' + j.night;

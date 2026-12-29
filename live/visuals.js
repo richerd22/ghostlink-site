@@ -149,7 +149,7 @@
     if (!unlocked) { pending = btn; needUnlock(); return null; }
     const r = await post(path, body);
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { say(j.error || 'Not saved.', true); return null; }
+    if (!r.ok) { say(j.error || notSaved(r), true); return null; }
     if (j.visuals) { S = j; V = j.visuals; render(true); }
     if (ok) say(ok, false);
     return j;

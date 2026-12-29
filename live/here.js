@@ -18,8 +18,44 @@ const Here = (() => {
     ],
     decks: [
       ['#help [data-roam]'], ['#help [data-gsize]'], ['#help [data-fun]'], ['#wantSwitch'],
+      ['#themeBtns button'], ['#sizeBtns button'], // #315 MAKE IT MINE: the look and text size beside the decks too
     ],
   };
+  // #315 MAKE IT MINE: the ways to make this phone yours, under the switches. Each opens the one that already exists
+  // (EDIT on NOW, LAYOUT on DECKS, BUILD MY DASH), plus BACK TO HOW IT CAME: this phone's look, text size, NOW's
+  // blocks, the DECKS layout and MY DASH pins back to the defaults, in one tap, with UNDO (kept until the next reset).
+  const MINE_KEYS = ['theme', 'accent', 'liveStrength', 'size', 'deckview', 'dvName', 'viewChosen', 'deckColours', 'myDash', 'goMenu'];
+  const mineKeys = () => { const k = MINE_KEYS.slice(); try { for (let i = 0; i < localStorage.length; i++) { const x = localStorage.key(i); if (x && x.startsWith('layout:')) k.push(x); } } catch (e) {} return k; };
+  function resetMine() {
+    const snap = {};
+    try { mineKeys().forEach(k => { const v = localStorage.getItem(k); if (v != null) snap[k] = v; localStorage.removeItem(k); }); localStorage.setItem('mineUndo', JSON.stringify(snap)); } catch (e) {}
+    location.reload();
+  }
+  function undoMine() {
+    try {
+      const snap = JSON.parse(localStorage.getItem('mineUndo') || 'null');
+      if (!snap) return;
+      mineKeys().forEach(k => localStorage.removeItem(k));
+      Object.entries(snap).forEach(([k, v]) => localStorage.setItem(k, v));
+      localStorage.removeItem('mineUndo');
+    } catch (e) {}
+    location.reload();
+  }
+  function mineRow(kind, p, gear) {
+    const box = document.createElement('div'); box.className = 'here-mine';
+    const h = document.createElement('small'); h.textContent = 'MAKE IT MINE · saved on this phone';
+    const row = document.createElement('div'); row.className = 'buttons';
+    const add = (text, fn, title) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; if (title) b.title = title; b.addEventListener('click', () => { p.hidden = true; gear.setAttribute('aria-expanded', 'false'); gear.classList.remove('on'); fn(); }); row.appendChild(b); return b; };
+    if (kind === 'now') add('EDIT WHAT SHOWS', () => { const e = document.querySelector('#now [data-edit]'); if (e) { e.click(); const ed = $('nowEdit'); if (ed && !ed.hidden) ed.scrollIntoView({ block: 'nearest' }); } }, 'Turn NOW\'s blocks on or off and put them in your order');
+    if (kind === 'decks') add('LAYOUT', () => { const l = $('layoutBtn'); if (l) l.click(); }, 'Tiles or waveforms, which decks, what shows, sizes');
+    add('MY DASH PINS', () => { const b = document.querySelector('[data-build-dash]'); if (b) b.click(); }, 'Pin the things you use to the top of NOW and the DECKS bar');
+    const back = add('BACK TO HOW IT CAME', resetMine, 'This phone\'s look, text size, NOW\'s blocks, the DECKS layout and MY DASH pins back to the defaults. UNDO puts them back.');
+    back.className = 'here-reset';
+    let has = false; try { has = !!localStorage.getItem('mineUndo'); } catch (e) {}
+    if (has) add('UNDO THE RESET', undoMine, 'Put back what this phone had before BACK TO HOW IT CAME');
+    box.append(h, row);
+    return box;
+  }
   function mirror(src, name) {
     const b = document.createElement('button');
     b.type = 'button';
@@ -51,6 +87,7 @@ const Here = (() => {
       row.appendChild(mirror(src, name));
     }));
     p.appendChild(row);
+    p.appendChild(mineRow(kind, p, gear)); // #315 MAKE IT MINE
     const more = document.createElement('div'); more.className = 'note';
     const a = document.createElement('a'); a.href = '#status'; a.textContent = 'ALL SETTINGS: STATUS';
     a.addEventListener('click', () => { p.hidden = true; gear.setAttribute('aria-expanded', 'false'); });

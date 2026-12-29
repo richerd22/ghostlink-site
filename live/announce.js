@@ -330,7 +330,7 @@ const Announce = (() => {
       note('annNote', 'Saved ' + (j.item ? j.item.name : name) + '. It is on the board under MINE.');
       listAt = 0; loadList();
       try { if (window.Soundboard) Soundboard.refresh(true); } catch (e) {}
-    } else note('annNote', j.error || 'Not saved.', true);
+    } else note('annNote', j.error || notSaved(r), true);
   });
 
   setTimeout(() => { const d = $('go-announce'); if (d) d.addEventListener('toggle', () => { if (d.open) { listAt = 0; render(); } }); });

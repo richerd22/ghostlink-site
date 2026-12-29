@@ -1,19 +1,20 @@
 {
-  "version": "1.0.1192",
-  "build": "v0.5-970-g7cae231e",
-  "sha256": "80b0a994c6faf3a45e5d663e78f165ae303d5f6b266941bf7d212d708191e64c",
-  "size": 79695135,
-  "date": "2026-12-27",
+  "version": "1.0.1256",
+  "build": "v0.5-1034-g9044c106",
+  "sha256": "c7a51f68dfad1baed3cf795358ffdb4ec59981944028379871dd6208b081b1fa",
+  "size": 80354944,
+  "date": "2026-12-29",
   "minMacOS": "13",
   "arch": "Apple silicon",
   "url": "https://github.com/richerd22/ghostlink-site/releases/latest/download/GHOST-LINK-for-Mac.dmg",
-  "tag": "mac-1.0.1192",
+  "tag": "mac-1.0.1256",
   "notes": [
-    "SCREEN OUT: a GHOST LINK screen (stage clock, now playing, karaoke, the crew screen ...) fills a TV, projector or LED wall plugged into the Mac.",
-    "SEND A PLAYLIST: music files from the Mac onto the box's THE PLAYER, as one playlist.",
-    "BOXES: every box on your network side by side, with OPEN DASHBOARD and PULL THE NIGHT.",
-    "NO BOX TONIGHT: GHOST LINK itself on the Mac, LISTEN ONLY until you JOIN.",
-    "PRACTICE DECKS and REPLAY A NIGHT, to rehearse with every screen.",
-    "Tells you when a newer version is out. It never downloads anything by itself."
+    "The ghost in the menu bar now says what is going on: how your boxes are, and NO BOX TONIGHT's players.",
+    "OPEN A DASHBOARD in the ghost's menu: any of your boxes, or this Mac, in one step.",
+    "SHOW ON A SECOND SCREEN: the new name for SCREEN OUT in the ghost's menu.",
+    "START HERE on the first open: find a box, or run GHOST LINK on this Mac.",
+    "NO BOX TONIGHT says plainly when it can't find the DJ network, and what to check.",
+    "HELP in the ghost's menu and the Help menu opens the help page.",
+    "Comes with today's GHOST LINK: JAM WITH THE DECKS (off until you turn it on), clearer words across the dashboard and every fix since the last download."
   ]
 }

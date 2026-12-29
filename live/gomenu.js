@@ -31,7 +31,7 @@ const GoMenu = (() => {
   // A STATUS section key (or a tab/part) and the task it belongs to. Anything not listed falls back to its tab.
   const MAP = {
     'TONIGHT': ['modes', 'presets', 'nights', 'night-safety', 'record', 'midnight-countdown', 'soundcheck', 'practice', 'spare',
-      'private-event', 'noise-log', 'announce', 'soundboard', 'player', 'ready', 'boothCheck', 'now', 'now/stop', 'played/djForm'],
+      'private-event', 'noise-log', 'announce', 'soundboard', 'player', 'ready', 'boothCheck', 'now', 'now/stop', 'now/quiet', 'played/djForm'],
     'THE BOOTH': ['network', 'network/sound', 'network/mixer', 'decks', 'decks/mix', 'decks/layout', 'hardstop-hub', 'deck-controls', 'jam',
       'studio', 'stems', 'radio', 'show-control', 'osc', 'lights-feed', 'lights', 'lights-listen'],
     'THE ROOM': ['screens', 'my-screen', 'house-screen', 'room-posters', 'holiday-looks', 'song-id', 'ask-dj', 'wantlist', 'cameras', 'bar',
@@ -62,6 +62,8 @@ const GoMenu = (() => {
     ['NIGHT REPORT · page', 'night.html', 'AFTER THE NIGHT', 'night report morning how did it go'],
     ['WRAPPED · page', 'wrapped.html', 'AFTER THE NIGHT', 'wrapped recap year numbers'],
     ['YOUR YEAR · page', 'year.html', 'AFTER THE NIGHT', 'year your year numbers'],
+    ['TRACK OF THE NIGHT · page', 'totn.html', 'AFTER THE NIGHT', 'track of the night vote pick best track crowd'], // #316
+    ['THE DROP DATASET · page', 'dataset.html', 'AFTER THE NIGHT', 'drop dataset training learning drops guesses download'], // #316
     ['HALL OF FAME · transitions page', 'transitions.html', 'AFTER THE NIGHT', 'hall of fame transitions blends'],
     ['THE PIECE · page', 'piece.html', 'AFTER THE NIGHT', 'piece poster picture art'],
     ['FILES · recordings and downloads', 'files.html', 'AFTER THE NIGHT', 'files download recordings'],

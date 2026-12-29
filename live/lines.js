@@ -22,6 +22,7 @@ const Lines = (() => {
     ['hold', '.sf-hold', 'HOLD: the show is held (NIGHT SAFETY)'],
     ['alert', '#alert', 'lost connection / a booth warning'],
     ['alerts', '#showAlerts', 'DEAD AIR, a USB pulled, a track ending'],
+    ['quiet', '#quietNow', 'SILENCE PLANNED UNTIL 00:05 · COUNTDOWN (#315 PLANNED SILENCE; calm, END ends it)'],
     ['dnp', '#evDnp', 'DO NOT PLAY - DECK 2: ... loaded (#236, before it airs; WRONG ONE?)'],
     ['deaf', '#soundChip.warn', 'RECORDING BUT HEARING NOTHING'],
     ['recstop', '#recStop', 'MUSIC OFF, STILL RECORDING: STOP NOW / KEEP RECORDING (#159)'],
