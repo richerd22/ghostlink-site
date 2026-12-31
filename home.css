@@ -16,7 +16,7 @@
 .h-ghost:focus-visible { outline: 2px solid var(--fg); outline-offset: 6px; }
 .h-line { font-size: clamp(20px, 5.4vw, 34px); line-height: 1.2; font-weight: 600; margin: 20px 0 18px; max-width: 30ch; }
 .h-btns { margin-bottom: 24px; }
-.h-btns .btn { flex: 1 1 0; padding: 14px 12px; }
+.h-btns .btn { flex: 1 1 40%; padding: 14px 12px; } /* phones: two a row, GET BOX INFO full width under them */
 @media (min-width: 720px) { .h-btns .btn { flex: 0 0 auto; padding: 15px 22px; } }
 @media (min-width: 960px) {
   .h-hero { padding: 32px 0 40px; }

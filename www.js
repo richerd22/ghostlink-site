@@ -25,6 +25,7 @@
         shows_per_month: f.shows.value,
         message: f.note.value.trim(),
         news: f.news.checked ? 'yes' : 'no',
+        source: (function () { try { var q = new URLSearchParams(location.search); return (q.get('from') || q.get('utm_source') || 'site').replace(/[^a-z0-9_-]/gi, '').slice(0, 40) || 'site'; } catch (x) { return 'site'; } })(), // where they came from (?from=video)
         _subject: 'GHOST LINK waitlist',
         _template: 'table',
         _honey: ''
