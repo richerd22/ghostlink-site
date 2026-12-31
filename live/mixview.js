@@ -18,6 +18,12 @@
  * screens stay OFF until chosen. AUTO shows 1 s after two decks play and stays 4 s after (no flicker). Tapping MIX
  * while AUTO shows it hides it until the next mix; tapping while hidden shows it until the end of the next mix. AUTO
  * never squeezes it under an alert, DEAD AIR or a crew call: with too little room left the stacked decks stay.
+ * #319 (Richard Dec 31: "never hide decks that have something happening ... if not loaded sure ... just like prioritize
+ * the two that r mixing ... give options"): the two mixing decks stay big, every other loaded deck is a small strip
+ * under them (number, title, time left, BPM, on air), never hidden; AUTO keeps the mix view when other decks are
+ * loaded. Per phone (LAYOUT → MORE, ALL SETTINGS → THIS PHONE): OTHER LOADED DECKS: SMALL STRIP (default) / SAME SIZE
+ * (#242: AUTO gives way to every deck) / SMALL ONLY WHILE MIXING; EMPTY DECKS: HIDE (default) / SHOW. Smooth: the pair
+ * holds 1.5 s through a fader dip, a strip stays 3 s after its deck empties, strips fade in.
  * Own file, loaded after app.js: if it is missing or throws, DECKS is exactly as before.
  */
 const MixView = (() => {
@@ -25,6 +31,9 @@ const MixView = (() => {
   const MODES = ['off', 'on', 'auto'];
   const ENTER_MS = 1000, HOLD_MS = 4000; // #212 AUTO: two decks playing for 1 s brings it in, it stays 4 s after
   const ROOM_IN = 120, ROOM_OUT = 100;   // #212 px it needs under the alerts (in / to stay)
+  // #319 other loaded decks: per phone; the pair holds through a fader dip; a strip stays a moment after its deck empties
+  const OTHERS = ['strip', 'same', 'mixing'], EMPTIES = ['hide', 'show'];
+  const PAIR_HOLD_MS = 1500, STRIP_HOLD_MS = 3000, STRIP_H = 22; // STRIP_H: px a strip takes (its row + the gap)
 
   // ---------- pure (tested in src/test/js/mixview.test.js) ----------
 
@@ -228,6 +237,85 @@ const MixView = (() => {
     return (decks || []).some(d => d && !mine.includes(d.player) && inUse.includes(d.player));
   }
 
+  /**
+   * #319 the strips under the two mixing decks: every deck outside the pair that has a track (LOADING counts: a track
+   * is on its way), in player order. A deck that just emptied stays STRIP_HOLD_MS (a reload doesn't make the view jump);
+   * empty decks only with EMPTY DECKS: SHOW. seen: player → last time it had a track (kept here). → [{ d, empty }]. Pure.
+   */
+  function stripList(decks, pr, empty, seen, now) {
+    const mine = [pr && pr.a && pr.a.player, pr && pr.b && pr.b.player];
+    const out = [];
+    for (const d of (decks || []).slice().sort((x, y) => x.player - y.player)) {
+      if (!d || mine.includes(d.player)) continue;
+      const has = d.load === 'LOADED' || d.load === 'LOADING';
+      if (has) seen[d.player] = now;
+      const held = !has && seen[d.player] && now - seen[d.player] < STRIP_HOLD_MS;
+      if (has || held) out.push({ d, empty: false });
+      else if (empty === 'show') out.push({ d, empty: true });
+    }
+    return out;
+  }
+  /** #319 is any deck outside the pair loaded (SMALL ONLY WHILE MIXING gives way to every deck between mixes). Pure. */
+  function othersLoaded(decks, pr) {
+    const mine = [pr && pr.a && pr.a.player, pr && pr.b && pr.b.player];
+    return (decks || []).some(d => d && !mine.includes(d.player) && (d.load === 'LOADED' || d.load === 'LOADING'));
+  }
+  /**
+   * #319 should the mix view show, from the mode (off / on / auto), what AUTO says (autoShows), the phone's OTHER LOADED
+   * DECKS (others), and: mixing (a mix is on now, AUTO's own clock, or a MIX tap pinned it), othersBusy (#242 a deck
+   * outside the pair in use, from the box), othersHave (a deck outside the pair loaded), roomy (room under the alerts).
+   *   strip (default): AUTO shows it while two decks mix, whatever else is loaded (the others are strips).
+   *   same (#242 as before): AUTO gives way to every deck while another deck is in use (a MIX tap still shows it).
+   *   mixing: strips during a mix; between mixes, with another deck loaded, every deck the same size, even on ON.
+   */
+  function decide(mode, autoShows, others, f) {
+    if (mode === 'off' || !f.hasA) return false;
+    if (others === 'mixing' && !f.mixing && f.othersHave) return false;
+    if (mode === 'on') return true;
+    if (autoShows && !f.pinned && others === 'same' && f.othersBusy) return false;
+    return !!(autoShows && f.roomy);
+  }
+  /**
+   * #319 the two big decks hold through a fader dip: a different pair takes over only after PAIR_HOLD_MS, unless a held
+   * deck is gone (emptied, hidden) or the held pair had no next deck. st: { a, b, key, cand, candAt } (kept here);
+   * pr: pair()'s answer now; decks: the decks now. → a pair like pair()'s, with today's deck objects. Pure.
+   */
+  function steady(st, pr, decks, now) {
+    const pk = p => (p.a ? p.a.player : 0) + '/' + (p.b ? p.b.player : 0);
+    const key = pk(pr);
+    const by = n => (decks || []).find(d => d && d.player === n && (d.load === 'LOADED' || d.load === 'LOADING')) || null;
+    const ha = st.a != null ? by(st.a) : null, hb = st.b != null ? by(st.b) : null;
+    const gone = st.a == null || !ha || (st.b != null && !hb) || st.b == null;
+    if (key === st.key || gone) { st.key = key; st.a = pr.a ? pr.a.player : null; st.b = pr.b ? pr.b.player : null; st.cand = null; return pr; }
+    if (st.cand !== key) { st.cand = key; st.candAt = now; }
+    if (now - st.candAt >= PAIR_HOLD_MS) { st.key = key; st.a = pr.a ? pr.a.player : null; st.b = pr.b ? pr.b.player : null; st.cand = null; return pr; }
+    const both = !!(ha.playing && hb.playing);
+    return { a: ha, b: hb, mixing: isLoud(ha) && isLoud(hb) && +ha.player !== 9 && +hb.player !== 9, both, held: true };
+  }
+  /** #319 a strip's words: on air / playing / cued / empty, the time left at the deck's pitch, the BPM. Pure. */
+  function stripWords(d, pos, empty) {
+    if (empty) return { tag: 'EMPTY', tone: 'grey', time: '', bpm: '' };
+    const loud = isLoud(d);
+    const tag = d.load === 'LOADING' ? 'LOADING' : loud ? 'ON AIR' : d.playing ? (d.onAir ? 'ON AIR' : 'PLAYING') : d.info && d.info.cued ? 'CUED' : 'STOPPED';
+    const tone = tag === 'ON AIR' ? 'air' : tag === 'PLAYING' ? 'fg' : 'grey';
+    const rate = 1 + ((+d.pitch) || 0) / 100;
+    let time = '';
+    if (d.durationMs > 0) { const s = Math.max(0, Math.floor((d.durationMs - (pos || 0)) / Math.max(0.2, rate) / 1000)); time = '-' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+    const bpm = d.effectiveBpm > 0 ? (+d.effectiveBpm).toFixed(1) : '';
+    return { tag, tone, time, bpm };
+  }
+  /**
+   * #319 how the strips sit: one column; two side by side from 3 loaded decks when the view is 440 px or wider (the
+   * 480 x 300 corner window keeps room for both waveforms); the empty decks share one line. → { cols, rows }. Pure.
+   */
+  function stripGrid(nLoaded, nEmpty, width) {
+    const cols = nLoaded >= 3 && width >= 440 ? 2 : 1;
+    return { cols, rows: Math.ceil(nLoaded / cols) + (nEmpty ? 1 : 0) };
+  }
+  /** #319 the words for LAYOUT → MORE and ALL SETTINGS. */
+  const OTHERS_WORDS = { strip: 'SMALL STRIP', same: 'SAME SIZE', mixing: 'SMALL ONLY WHILE MIXING' };
+  const EMPTY_WORDS = { hide: 'HIDE', show: 'SHOW' };
+
   /** #212 AUTO's own state: a mix starts after ENTER_MS of two decks playing and ends HOLD_MS after. */
   const autoState = () => ({ bothAt: 0, lastBoth: 0, active: false, id: 0, snooze: -1, pin: false, pinSaw: false });
   /** One step (4 a second). both = two decks playing now. → show it? */
@@ -262,7 +350,8 @@ const MixView = (() => {
     return showing ? 'Tap: hide MIX VIEW until the next mix. AUTO stays on.' : 'Tap: show MIX VIEW now, until the end of the next mix. AUTO stays on.';
   }
 
-  const pure = { CLEAN, FLAM, MODES, ENTER_MS, HOLD_MS, ROOM_IN, ROOM_OUT, isLoud, note, pair, phaseFrom, compare, say, match, matchText, windows, phraseAhead, phraseParts, phraseText, phraseFit, PHRASE_LEVELS, stateWords, defaultFor, autoState, autoStep, autoTap, tapWords, othersInUse };
+  const pure = { CLEAN, FLAM, MODES, ENTER_MS, HOLD_MS, ROOM_IN, ROOM_OUT, isLoud, note, pair, phaseFrom, compare, say, match, matchText, windows, phraseAhead, phraseParts, phraseText, phraseFit, PHRASE_LEVELS, stateWords, defaultFor, autoState, autoStep, autoTap, tapWords, othersInUse,
+    OTHERS, EMPTIES, PAIR_HOLD_MS, STRIP_HOLD_MS, STRIP_H, stripList, othersLoaded, decide, steady, stripWords, stripGrid, OTHERS_WORDS, EMPTY_WORDS };
   if (typeof document === 'undefined') return pure;
 
   // ---------- the page ----------
@@ -280,6 +369,10 @@ const MixView = (() => {
   const chosen = () => !!((linkMode && !tapped) || saved()); // nobody chose: the mode follows the window (defaultFor)
   const since = {};
   let shown = false, auto = autoState(), cur = { a: null, b: null, mixing: false, both: false }, raf = 0, roomy = true;
+  // #319 OTHER LOADED DECKS / EMPTY DECKS (this phone); view = the pair on screen (held through a fader dip)
+  const savedOthers = () => (OTHERS.includes(ls('mixOthers')) ? ls('mixOthers') : 'strip');
+  const savedEmpty = () => (EMPTIES.includes(ls('mixEmpty')) ? ls('mixEmpty') : 'hide');
+  let view = cur, held = {}, seen = {}, strips = [];
 
   // ---------- DOM ----------
   const CSS = [
@@ -312,6 +405,19 @@ const MixView = (() => {
     '@media (prefers-reduced-motion: reduce) { .mixv.mv-in, #decks #stack.mv-in, #decks #deckgrid.mv-in { animation: none; } }',
     '.mv-none { flex: 1 1 0; display: flex; align-items: center; justify-content: center; color: var(--grey); font-size: 12px; border: 1px dashed var(--line); min-height: 28px; }',
     '@media (min-width: 700px) { .mv-head { font-size: 15px; line-height: 21px; } .mv-n { font-size: 20px; } .mv-mid { font-size: 14px; } .mv-ph { width: 220px; height: 26px; } }',
+    // #319 the other loaded decks: one small line each under the two big ones, never hidden
+    '.mv-strips { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 4px; flex: none; }',
+    '.mv-strips.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .mv-strip.empty { grid-column: 1 / -1; }',
+    '.mv-strip { display: flex; align-items: center; gap: 7px; height: 20px; padding: 0 6px 0 4px; font-size: 12px; line-height: 18px; white-space: nowrap; min-width: 0; border-left: 3px solid var(--line); background: var(--surface, rgba(255,255,255,.04)); }',
+    '.mv-strip.air { border-left-color: var(--air); }',
+    '.mv-strip .mv-n { font-size: 13px; }',
+    '.mv-strip i { font-style: normal; font-size: 10px; letter-spacing: .08em; flex: none; color: var(--grey); }',
+    '.mv-strip i[data-tone="air"] { color: var(--air); font-weight: 700; } .mv-strip i[data-tone="fg"] { color: var(--fg); }',
+    '.mv-strip.empty { opacity: .6; }',
+    '@keyframes mvStripIn { from { opacity: 0; max-height: 0; } to { opacity: 1; max-height: 20px; } }',
+    '.mv-strip.mv-new { animation: mvStripIn .3s ease-out; overflow: hidden; }',
+    '@media (prefers-reduced-motion: reduce) { .mv-strip.mv-new { animation: none; } }',
+    '@media (min-width: 700px) { .mv-strip { font-size: 13px; } }',
   ].join('\n');
   try { const st = el('style'); st.id = 'mixViewCss'; st.textContent = CSS; document.head.appendChild(st); } catch (e) { /* unstyled, still there */ }
   const root = el('div', 'mixv'); root.id = 'mixView'; root.hidden = true;
@@ -334,7 +440,8 @@ const MixView = (() => {
   phEl.title = 'rekordbox phrases: what comes next on each deck, in bars';
   mid.append(meter, sayEl, matchEl, phEl);
   const none = el('div', 'mv-none', 'NO NEXT DECK: load a track on another player.');
-  root.append(A.box, B.box, none, mid);
+  const stripsEl = el('div', 'mv-strips'); stripsEl.setAttribute('aria-label', 'The other loaded decks');
+  root.append(A.box, B.box, none, mid, stripsEl);
   const bar = sec.querySelector('.deckbar');
   const stackEl = $('stack');
   (stackEl ? stackEl.parentNode : sec).insertBefore(root, stackEl || null);
@@ -363,10 +470,32 @@ const MixView = (() => {
     }
     row.append(bs);
     row.append(modeEl); // #218 which one is in effect, and why (the window's default, your pick, the link)
-    row.append(el('div', 'note', 'AUTO: the MIX button hides it until the next mix, or shows it until the end of the next one. Alerts and crew calls always stay in view. Another deck in use (loaded, played or on air in the last 10 minutes) keeps every deck in view.'));
+    row.append(el('div', 'note', 'AUTO: the MIX button hides it until the next mix, or shows it until the end of the next one. Alerts and crew calls always stay in view. Other loaded decks stay in view as small strips (MORE: OTHER LOADED DECKS).'));
     const after = panel.querySelector('.lp-quick');
     panel.insertBefore(row, after ? after.nextSibling : null);
   }
+  // #319 LAYOUT → MORE: OTHER LOADED DECKS and EMPTY DECKS (this phone), after WHICH DECKS
+  let moreRows = [];
+  if (panel) {
+    const mk = (label, key, words, onPick) => {
+      const r = el('div', 'lp-row');
+      r.append(el('small', null, label));
+      const bs = el('div', 'buttons');
+      for (const v of Object.keys(words)) { const b = el('button', null, words[v]); b.type = 'button'; b.dataset[key] = v; b.addEventListener('click', () => onPick(v)); bs.append(b); }
+      r.append(bs);
+      return r;
+    };
+    const r1 = mk('MIX VIEW: OTHER LOADED DECKS', 'mixOthers', OTHERS_WORDS, v => setOthers(v));
+    r1.append(el('div', 'note', 'SMALL STRIP: the two mixing decks big, the others one line each. SAME SIZE: AUTO shows every deck the same while another is in use. SMALL ONLY WHILE MIXING: strips during a mix, every deck the same between mixes.'));
+    const r2 = mk('MIX VIEW: EMPTY DECKS', 'mixEmpty', EMPTY_WORDS, v => setEmpty(v));
+    moreRows = [r1, r2];
+    const hideRow = panel.querySelector('[data-dv="hide"]'), at = hideRow ? hideRow.closest('.lp-row') : null;
+    if (at && at.parentNode) { at.parentNode.insertBefore(r2, at.nextSibling); at.parentNode.insertBefore(r1, r2); }
+    else { panel.append(r1, r2); }
+  }
+  /** #319 OTHER LOADED DECKS / EMPTY DECKS for this phone (SMALL STRIP and HIDE are the defaults: nothing stored). */
+  function setOthers(v) { if (!OTHERS.includes(v)) return; ls('mixOthers', v === 'strip' ? null : v); tick(); if (shown) size(); }
+  function setEmpty(v) { if (!EMPTIES.includes(v)) return; ls('mixEmpty', v === 'hide' ? null : v); tick(); if (shown) size(); }
 
   /** OFF / ON / AUTO for this phone (a ?mix= link is this window only until a tap here). */
   let tapped = false; // #218 a tap here beats a ?mix= link from then on (saved on this phone)
@@ -395,6 +524,11 @@ const MixView = (() => {
       const w = nowWords();
       if (modeEl.textContent !== w) modeEl.textContent = w;
     }
+    const o = savedOthers(), e = savedEmpty();
+    moreRows.forEach(r => r.querySelectorAll('button').forEach(b => {
+      const on = b.dataset.mixOthers ? b.dataset.mixOthers === o : b.dataset.mixEmpty === e;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    }));
   }
 
   // ---------- show / hide ----------
@@ -407,27 +541,34 @@ const MixView = (() => {
     const at = [shown ? root : null, stackEl, $('deckgrid')].find(e => e && e.getClientRects().length);
     return at ? innerHeight - at.getBoundingClientRect().top : innerHeight;
   }
-  function want() {
+  function want(list) {
     if (!chosen()) mode = defaultFor(innerWidth, innerHeight, dvMode()); // follows the window until someone picks
     const a = autoStep(auto, Date.now(), !!(cur.a && cur.both));
-    if (mode === 'off' || !cur.a) return false;
-    if (mode === 'on') return true;
-    roomy = room() >= (shown ? ROOM_OUT : ROOM_IN); // too little room under an alert: the stacked decks (they fit any height)
-    if (a && !auto.pin && othersInUse(decksList(), cur, S.status && S.status.decksInUse)) return false; // #242: decks 3-4 in use stay in view (a MIX tap still shows it)
-    return a && roomy;
+    const others = savedOthers();
+    // too little room under an alert: the stacked decks (they fit any height); #319 each strip needs its line too
+    roomy = room() >= (shown ? ROOM_OUT : ROOM_IN) + (others === 'same' ? 0 : stripsPx());
+    // #319 decide: SMALL STRIP keeps the mix view with the others as strips; SAME SIZE = #242 (decks 3-4 in use: every
+    // deck, a MIX tap still shows it): !auto.pin && othersInUse(list, cur, S.status && S.status.decksInUse)
+    return decide(mode, a, others, {
+      hasA: !!cur.a, mixing: auto.active || auto.pin, pinned: auto.pin, roomy,
+      othersBusy: others === 'same' && !auto.pin && othersInUse(list, cur, S.status && S.status.decksInUse),
+      othersHave: others === 'mixing' && othersLoaded(list, view && view.a ? view : cur),
+    });
   }
   function fadeIn(e) { if (!e) return; e.classList.remove('mv-in'); void e.offsetWidth; e.classList.add('mv-in'); }
   function tick() {
     try {
-      const list = decksList();
-      note(since, list, Date.now());
+      const list = decksList(), now = Date.now();
+      note(since, list, now);
       cur = pair(list, since);
-      const on = want() && !sec.hidden && !document.hidden;
+      view = steady(held, cur, list, now); // #319 the pair on screen holds through a fader dip
+      strips = savedOthers() === 'same' ? [] : stripList(list, view, savedEmpty(), seen, now);
+      const on = want(list) && !sec.hidden && !document.hidden;
       if (on !== shown) {
         shown = on;
         root.hidden = !on;
         sec.classList.toggle('mix-on', on);
-        if (on) { size(); if (raf) { cancelAnimationFrame(raf); raf = 0; } draw(); fadeIn(root); } // drawn before the first paint: no empty frame
+        if (on) { shownAt = frames; size(); if (raf) { cancelAnimationFrame(raf); raf = 0; } draw(); fadeIn(root); } // drawn before the first paint: no empty frame
         else { if (typeof FIT !== 'undefined') FIT.sig = ''; fadeIn(stackEl); fadeIn($('deckgrid')); } // the decks refit at once
       }
       paintButtons();
@@ -447,7 +588,7 @@ const MixView = (() => {
   function size() {
     const top = Math.round(root.getBoundingClientRect().top + (window.scrollY || 0));
     sizedTop = top;
-    const h = Math.max(ROOM_OUT - 6, Math.min(innerHeight - top - 6, Math.max(300, innerWidth * 0.75))); // #212 under alerts too (was at least 170: pushed past the bottom)
+    const h = Math.max(ROOM_OUT - 6 + stripsPx(), Math.min(innerHeight - top - 6, Math.max(300, innerWidth * 0.75))); // #212 under alerts too (was at least 170: pushed past the bottom); #319 + the strips
     root.style.height = h + 'px';
   }
 
@@ -477,11 +618,11 @@ const MixView = (() => {
 
   function head(x, d, role, pos) {
     const loud = isLoud(d);
-    const tagText = (loud ? (cur.mixing ? 'MIXING' : 'ON AIR') : role === 'b' ? (d.playing ? 'NEXT · PLAYING' : 'NEXT') : '') + '|' + (d.master ? 'M' : '') + '|' + (d.info && d.info.synced ? 'S' : '');
+    const tagText = (loud ? (view.mixing ? 'MIXING' : 'ON AIR') : role === 'b' ? (d.playing ? 'NEXT · PLAYING' : 'NEXT') : '') + '|' + (d.master ? 'M' : '') + '|' + (d.info && d.info.synced ? 'S' : '');
     if (x.last.tags !== tagText) {
       x.last.tags = tagText;
       x.tags.textContent = '';
-      if (loud) x.tags.append(el('i', 'mv-air', cur.mixing ? 'MIXING' : 'ON AIR'));
+      if (loud) x.tags.append(el('i', 'mv-air', view.mixing ? 'MIXING' : 'ON AIR'));
       else if (role === 'b') x.tags.append(el('i', 'mv-next', d.playing ? 'NEXT · PLAYING' : 'NEXT'));
       if (d.master) x.tags.append(el('i', 'mv-m', 'MASTER'));
       if (d.info && d.info.synced) x.tags.append(el('i', 'mv-m', d.info.bpmSyncOnly ? 'BPM SYNC' : 'SYNC'));
@@ -536,7 +677,7 @@ const MixView = (() => {
     }
   }
 
-  let frames = 0, ink = null;
+  let frames = 0, ink = null, shownAt = 0;
   // #218 the phrase line's width in px, from its own font (read with the theme's colours, not every frame)
   const measure = document.createElement('canvas').getContext('2d');
   let phFont = '', phFontAt = -999, phLevel = null;
@@ -550,7 +691,7 @@ const MixView = (() => {
     if (!shown) return;
     try {
       if (++frames % 30 === 0) { const t = Math.round(root.getBoundingClientRect().top + (window.scrollY || 0)); if (t !== sizedTop) size(); }
-      const a = cur.a, b = cur.b;
+      const a = view.a, b = view.b;
       if (a) {
         const bars = typeof DV !== 'undefined' ? DV.zoom : '8';
         const [wa, wb] = windows(a, b, bars, typeof Views !== 'undefined' ? Views.windowS : (d, n) => (+n || 8) * 240 / (d.trackBpm || 120));
@@ -561,27 +702,70 @@ const MixView = (() => {
         if (b) {
           head(B, b, 'b', pb); wave(B, b, pb, wb);
           phA = phaseFrom(beatList(a, pa), pa); phB = phaseFrom(beatList(b, pb), pb);
-          cmp = cur.both ? compare(phA, phB) : null;
+          cmp = view.both ? compare(phA, phB) : null;
         } else phA = phaseFrom(beatList(a, pa), pa);
-        drawMeter(phA, phB, cmp, cur.both);
-        const s = say(cmp, cur.both, a, b);
+        drawMeter(phA, phB, cmp, view.both);
+        const s = say(cmp, view.both, a, b);
         if (sayEl.textContent !== s.text) sayEl.textContent = s.text;
         if (sayEl.dataset.tone !== s.tone) sayEl.dataset.tone = s.tone;
         const mt = matchText(match(a, b, typeof camelot === 'function' ? camelot : null, typeof keysMix === 'function' ? keysMix : null));
         if (matchEl.textContent !== mt) matchEl.textContent = mt;
         const sts = S.structs || {}, grs = S.grids || {}; // #214 PHRASES
         const qa = phraseAhead(a, sts[a.player], grs[a.player], pa), qb = b ? phraseAhead(b, sts[b.player], grs[b.player], pb) : null;
-        const fit = phraseFit(qa, qb, cur.both, textWidth, Math.max(0, mid.clientWidth - 2), phLevel); // #218 never "…": shorter, then two lines
+        const fit = phraseFit(qa, qb, view.both, textWidth, Math.max(0, mid.clientWidth - 2), phLevel); // #218 never "…": shorter, then two lines
         phLevel = fit.level;
-        const pt = fit.wrap ? phraseParts(qa, qb, cur.both, fit.level).map(x => x.replace(/ /g, '\u00a0')).join(' · ') : fit.text;
+        const pt = fit.wrap ? phraseParts(qa, qb, view.both, fit.level).map(x => x.replace(/ /g, '\u00a0')).join(' · ') : fit.text;
         if (phEl.textContent !== pt) { phEl.textContent = pt; phEl.hidden = !pt; }
         phEl.classList.toggle('mv-wrap', fit.wrap);
-        phEl.title = 'rekordbox phrases: what comes next on each deck, in bars. ' + phraseText(qa, qb, cur.both, 0);
+        phEl.title = 'rekordbox phrases: what comes next on each deck, in bars. ' + phraseText(qa, qb, view.both, 0);
       }
+      drawStrips();
     } catch (e) { if (typeof oops === 'function') oops(e); }
-    const playing = cur.a && (cur.a.playing || (cur.b && cur.b.playing));
+    const playing = view.a && (view.a.playing || (view.b && view.b.playing) || strips.some(x => x.d.playing));
     if (playing) raf = requestAnimationFrame(draw);
     else setTimeout(() => { if (shown && !raf) raf = requestAnimationFrame(draw); }, 250); // quiet: 4 a second (#205)
+  }
+
+  /** #319 the strips: one line per other loaded deck (made once per deck, only rewritten when a word changes); the empty ones share a line. */
+  const stripRows = {};
+  /** #319 px the strips need: their rows, plus 30 so both waveforms keep their least height above them. */
+  function stripsPx() { const r = stripRowsNow(); return r ? r * STRIP_H + 30 : 0; }
+  function stripRowsNow() { const n = strips.filter(x => !x.empty).length; return stripGrid(n, strips.length - n, root.clientWidth || innerWidth).rows; }
+  function drawStrips() {
+    const loaded = strips.filter(x => !x.empty), empties = strips.filter(x => x.empty);
+    stripsEl.classList.toggle('two', stripGrid(loaded.length, empties.length, root.clientWidth || innerWidth).cols === 2);
+    const rows = loaded.slice();
+    if (empties.length) rows.push({ d: { player: 'empty' }, empty: true, list: empties.map(x => x.d.player).join(' ') });
+    const want = new Set(rows.map(x => String(x.d.player)));
+    for (const p of Object.keys(stripRows)) if (!want.has(p)) { stripRows[p].row.remove(); delete stripRows[p]; }
+    let prev = null;
+    for (const { d, empty, list } of rows) {
+      const p = String(d.player);
+      let r = stripRows[p];
+      if (!r) {
+        const row = el('div', 'mv-strip'); row.dataset.player = p;
+        const n = el('b', 'mv-n', p), tag = el('i'), t = el('span', 'mv-t'), f = el('span', 'mv-f');
+        row.append(n, tag, t, f);
+        r = stripRows[p] = { row, n, tag, t, f, last: '' };
+        if (frames - shownAt > 2) row.classList.add('mv-new'); // fades in when a deck is loaded mid-mix (the view's own fade covers the first draw)
+      }
+      const at = prev ? prev.nextSibling : stripsEl.firstChild;
+      if (at !== r.row) stripsEl.insertBefore(r.row, at);
+      prev = r.row;
+      const w = stripWords(d, empty ? 0 : posOf(d), empty);
+      const title = empty ? '' : typeof Views !== 'undefined' && Views.title ? Views.title(r.t, d) : [d.artist, d.title].filter(Boolean).join(' - ');
+      const f = [w.bpm ? w.bpm + ' BPM' : '', w.time].filter(Boolean).join(' ');
+      const sig = w.tag + '|' + w.tone + '|' + title + '|' + f + '|' + empty + '|' + (list || '');
+      if (r.last === sig) continue;
+      r.last = sig;
+      if (list && r.n.textContent !== list) r.n.textContent = list;
+      r.row.classList.toggle('air', w.tone === 'air'); r.row.classList.toggle('empty', !!empty);
+      if (r.tag.textContent !== w.tag) r.tag.textContent = w.tag;
+      r.tag.dataset.tone = w.tone;
+      if (r.t.textContent !== title) r.t.textContent = title;
+      if (r.f.textContent !== f) r.f.textContent = f;
+    }
+    stripsEl.hidden = !strips.length;
   }
 
   // tap a waveform: the zoom steps like on DECKS (LAYOUT's own buttons do the saving)
@@ -594,6 +778,7 @@ const MixView = (() => {
 
   hash();
   tick();
-  return Object.assign({}, pure, { showing: () => shown, mode: () => mode, set, reset, how, nowWords, pairNow: () => cur, chosen, defaultMode: () => defaultFor(innerWidth, innerHeight, dvMode()), autoNow: () => auto, roomy: () => roomy });
+  return Object.assign({}, pure, { showing: () => shown, mode: () => mode, set, reset, how, nowWords, pairNow: () => cur, viewNow: () => view, stripsNow: () => strips.map(x => x.d.player),
+    others: savedOthers, empty: savedEmpty, setOthers, setEmpty, chosen, defaultMode: () => defaultFor(innerWidth, innerHeight, dvMode()), autoNow: () => auto, roomy: () => roomy });
 })();
 if (typeof module !== 'undefined') module.exports = MixView;

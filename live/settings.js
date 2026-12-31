@@ -406,6 +406,12 @@ const NightSettings = (() => {
       get: () => typeof MixView !== 'undefined' && MixView.mode ? MixView.mode() : 'off', set: v => { if (typeof MixView !== 'undefined' && MixView.set) MixView.set(v); },
       reset: () => { if (typeof MixView !== 'undefined' && MixView.reset) MixView.reset(); },
       changed: () => typeof MixView !== 'undefined' && MixView.how ? MixView.how() === 'saved' && MixView.mode() !== MixView.defaultMode() : false },
+    // #319 the other loaded decks in MIX VIEW (Richard Dec 31: "never hide decks that have something happening"), and empty ones
+    { key: 'mixOthers', name: 'MIX VIEW: OTHER LOADED DECKS', what: 'SMALL STRIP: the two mixing decks big, every other loaded deck one line under them (never hidden). SAME SIZE: AUTO shows every deck the same while another is in use. SMALL ONLY WHILE MIXING: strips during a mix, every deck the same between mixes.', def: 'strip',
+      choices: [['strip', 'SMALL STRIP'], ['same', 'SAME SIZE'], ['mixing', 'SMALL ONLY WHILE MIXING']],
+      get: () => typeof MixView !== 'undefined' && MixView.others ? MixView.others() : 'strip', set: v => { if (typeof MixView !== 'undefined' && MixView.setOthers) MixView.setOthers(v); } },
+    { key: 'mixEmpty', name: 'MIX VIEW: EMPTY DECKS', what: 'A deck with nothing loaded: hidden in MIX VIEW, or a dim EMPTY line.', def: 'hide', choices: [['hide', 'HIDE'], ['show', 'SHOW']],
+      get: () => typeof MixView !== 'undefined' && MixView.empty ? MixView.empty() : 'hide', set: v => { if (typeof MixView !== 'undefined' && MixView.setEmpty) MixView.setEmpty(v); } },
     { key: 'layout', name: 'NOW LAYOUT', what: 'The blocks on NOW, per role (NOW → LAYOUT).', def: 'std', choices: [['std', 'STANDARD'], ['own', 'YOUR OWN']], resetOnly: true,
       get: () => layoutKeys().length ? 'own' : 'std', set: () => { layoutKeys().forEach(k => ls(k, null)); try { Object.keys(layoutCache).forEach(k => delete layoutCache[k]); } catch (e) {} } },
   ];

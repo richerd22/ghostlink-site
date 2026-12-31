@@ -1,0 +1,46 @@
+/* #319 LOOK: the footer's LOOK line (look-inline.js). Loaded only once someone picks a look other than CLASSIC, so
+   today's black and white page never waits for it. Every look keeps the brand: JetBrains Mono, the ASCII ghost, colour
+   only for ON AIR and warnings. Pictures of the dashboard stay as they are (dark screens on any look). Contrast: body
+   text 7:1 or better, small grey text 4.5:1 or better on each look's ground (checked on every page, Dec 31). */
+
+/* ---- BOOTH RED: a dim booth, red on black, kind to night eyes ---- */
+:root[data-look="booth"] { --bg: #000; --fg: #ff6a5c; --grey: #d0574b; --dim: #6e2a24; --line: #3a1411; --air: #ff2a2a; --warn: #ffb000; color-scheme: dark; }
+:root[data-look="booth"] .home { --mid: #d0574b; }
+
+/* ---- TERMINAL: green on black, like an old screen ---- */
+:root[data-look="term"] { --bg: #000; --fg: #5cff8f; --grey: #2fb35c; --dim: #1d5c33; --line: #0f3a1e; --air: #ff3b3b; --warn: #ffb000; color-scheme: dark; }
+:root[data-look="term"] .home { --mid: #2fb35c; }
+:root[data-look="term"] body { text-shadow: 0 0 6px rgba(92, 255, 143, .18); }
+@media (prefers-reduced-motion: reduce) { :root[data-look="term"] body { text-shadow: none; } }
+
+/* the borders that were a fixed grey follow the look on the dark looks */
+:root[data-look="booth"] .h-plate span, :root[data-look="booth"] .h-tag, :root[data-look="booth"] .h-beats i, :root[data-look="booth"] .g-beats i,
+:root[data-look="booth"] .talk-list a, :root[data-look="booth"] .h-back a, :root[data-look="booth"] .who .go a,
+:root[data-look="term"] .h-plate span, :root[data-look="term"] .h-tag, :root[data-look="term"] .h-beats i, :root[data-look="term"] .g-beats i,
+:root[data-look="term"] .talk-list a, :root[data-look="term"] .h-back a, :root[data-look="term"] .who .go a { border-color: var(--line); }
+:root[data-look="booth"] .talk-list a, :root[data-look="term"] .talk-list a { box-shadow: inset 0 -1px 0 var(--dim); }
+:root[data-look="booth"] .check input, :root[data-look="term"] .check input { accent-color: var(--fg); }
+
+/* ---- PAPER: black ink on warm paper, like a printed flyer ---- */
+:root[data-look="paper"] { --bg: #f4f0e6; --fg: #151515; --grey: #57534b; --dim: #8b867c; --line: #d3ccbd; --air: #c0171b; --warn: #7a4a00; color-scheme: light; }
+:root[data-look="paper"] .home { --mid: #57534b; }
+:root[data-look="paper"] .h-plate span, :root[data-look="paper"] .h-tag, :root[data-look="paper"] .h-beats i, :root[data-look="paper"] .g-beats i,
+:root[data-look="paper"] .h-back a, :root[data-look="paper"] .who .go a { border-color: var(--line); }
+:root[data-look="paper"] .talk-list a { box-shadow: inset 0 -1px 0 var(--dim); }
+:root[data-look="paper"] .path i { color: var(--dim); }
+:root[data-look="paper"] .check input { accent-color: var(--fg); }
+:root[data-look="paper"] .h-tag.air, :root[data-look="paper"] .alerts div.fill { color: #fff; }
+:root[data-look="paper"] footer .tpa img { filter: invert(1); }
+:root[data-look="paper"] img { border-color: var(--line); }
+/* the dashboard's own screens (SEE IT LIVE, the demo windows, the drawings) stay dark islands on the paper */
+:root[data-look="paper"] .live .screen, :root[data-look="paper"] .demo-win .win-top, :root[data-look="paper"] .demo-win.big, :root[data-look="paper"] .mon-screen,
+:root[data-look="paper"] .mon-corner, :root[data-look="paper"] .g-box, :root[data-look="paper"] .g-cv,
+:root[data-look="paper"] .solved .show-frame, :root[data-look="paper"] .dna-try canvas {
+  --bg: #000; --fg: #fff; --grey: #9a9a9a; --dim: #555; --line: #222; --air: #ff2a2a; --warn: #ffb000; color: #fff; }
+
+/* every look: WHAT'S NEW's fixed light greys follow the look's ink; the home page's JUMP TO label reads as grey text */
+:root[data-look] .doc .wn-lead, :root[data-look] .doc .wn-e li { color: var(--fg); }
+:root[data-look] .doc .wn-on, :root[data-look] details.wn-e > summary .wn-sum { color: var(--grey); }
+:root[data-look] .h-back span { color: var(--grey); }
+
+/* the switch itself: a calm fade between looks (none with reduced motion, see www.css .look-fade) */

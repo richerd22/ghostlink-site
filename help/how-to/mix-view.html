@@ -10,7 +10,7 @@
 <link rel="icon" href="../../icon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="../../icon-180.png">
 <link rel="preload" href="../../JetBrainsMono_400Regular.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="../../www.css">
+<link rel="stylesheet" href="../../www.css"><script>(function () {var K = 'glLook', LOOKS = { booth: 'BOOTH RED', paper: 'PAPER', term: 'TERMINAL' }, d = document, h = d.documentElement, v = null;try { v = localStorage.getItem(K); } catch (e) {  }if (!LOOKS.hasOwnProperty(v)) v = null;function href() { var w = d.querySelector('link[href$="www.css"]'); return (w ? w.getAttribute('href') : '/www.css').replace(/www\.css$/, 'looks.css'); }if (v) { h.setAttribute('data-look', v); d.write('<link rel=stylesheet id=glLooks href=' + href() + '>');  }function set(x) {var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;if (!calm) { h.classList.add('look-fade'); setTimeout(function () { h.classList.remove('look-fade'); }, 450); }if (x && !d.getElementById('glLooks')) { var l = d.createElement('link'); l.rel = 'stylesheet'; l.id = 'glLooks'; l.href = href(); d.head.appendChild(l); }if (x) h.setAttribute('data-look', x); else h.removeAttribute('data-look');try { if (x) localStorage.setItem(K, x); else localStorage.removeItem(K); } catch (e) {  }v = x; paint();}var row = null;function paint() {if (!row) return;var b = row.getElementsByTagName('button');for (var i = 0; i < b.length; i++) b[i].setAttribute('aria-pressed', String((b[i].getAttribute('data-look') || null) === v));}function add() {var f = d.querySelector('footer'); if (!f || d.getElementById('lookSw')) return;var at = f.querySelector('.wrap') || f;row = d.createElement('p'); row.className = 'look-sw'; row.id = 'lookSw';row.appendChild(d.createTextNode('LOOK: '));var all = [['', 'CLASSIC']]; for (var k in LOOKS) all.push([k, LOOKS[k]]);for (var i = 0; i < all.length; i++) {if (i) row.appendChild(d.createTextNode(' · '));var b = d.createElement('button'); b.type = 'button'; b.textContent = all[i][1];if (all[i][0]) b.setAttribute('data-look', all[i][0]);b.onclick = (function (x) { return function () { set(x || null); }; })(all[i][0]);row.appendChild(b);}at.appendChild(row); paint();}if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', add); else add();})();</script>
 <link rel="stylesheet" href="../help.css">
 
 <!-- tpa-meta-pixel: Meta base code, loaded only after a YES. See the footer note. -->
@@ -76,7 +76,7 @@
 </table>
 <p><b class="ui">LAYOUT</b> &rarr; <b class="ui">MIX VIEW</b> has <b class="ui">OFF</b>, <b class="ui">ON</b> and <b class="ui">AUTO</b>: AUTO shows it by itself while two decks play, and goes back to every deck a few seconds after. Tap a waveform to zoom, as on DECKS. Your choice is kept on this phone.</p>
 <h2>AUTO in the corner window</h2>
-<p>A small window beside your visuals, or a phone turned sideways, starts on <b class="ui">AUTO</b>: you see every deck, and when two decks play together MIX VIEW fades in, then fades back out a few seconds after the mix. If a third or fourth deck is in use (loaded, played or on air in the last 10 minutes), AUTO keeps every deck in view instead. A phone held upright starts on <b class="ui">OFF</b>; pick AUTO there if you like it. Under the buttons, <b class="ui">LAYOUT</b> &rarr; <b class="ui">MIX VIEW</b> says which one is on and why: <b class="ui">NOW: AUTO (THIS WINDOW'S DEFAULT ...)</b> or <b class="ui">NOW: OFF (YOUR PICK, SAVED ON THIS PHONE)</b>.</p>
+<p>A small window beside your visuals, or a phone turned sideways, starts on <b class="ui">AUTO</b>: you see every deck, and when two decks play together MIX VIEW fades in, then fades back out a few seconds after the mix. If a third or fourth deck has a track, it stays in view too, as one small line under the two that are mixing (see below). A phone held upright starts on <b class="ui">OFF</b>; pick AUTO there if you like it. Under the buttons, <b class="ui">LAYOUT</b> &rarr; <b class="ui">MIX VIEW</b> says which one is on and why: <b class="ui">NOW: AUTO (THIS WINDOW'S DEFAULT ...)</b> or <b class="ui">NOW: OFF (YOUR PICK, SAVED ON THIS PHONE)</b>.</p>
 <table class="mx">
 <thead><tr><th>IN AUTO, TAP MIX</th><th>WHAT HAPPENS</th></tr></thead>
 <tbody>
@@ -85,6 +85,19 @@
 </tbody>
 </table>
 <p>To turn it off for good: <b class="ui">LAYOUT</b> &rarr; <b class="ui">MIX VIEW</b> &rarr; <b class="ui">OFF</b>. One tap, kept on this phone, sideways or not (also in <b class="ui">ALL SETTINGS</b> &rarr; <b class="ui">THIS PHONE</b> &rarr; <b class="ui">MIX VIEW</b>, where <b class="ui">BACK TO DEFAULT</b> lets the window decide again). Alerts, DEAD AIR and crew calls always stay in view above it; if they leave too little room, the window keeps showing every deck.</p>
+<h2 id="other-decks">Three or four decks: nothing loaded ever disappears</h2>
+<p>The two decks that are mixing stay big: their waveforms lined up, the phase meter, and which one is going out and which is coming in. Every other deck with a track is one small line under them: its number, <b class="ui">ON AIR</b>, <b class="ui">PLAYING</b> (in the headphones) or <b class="ui">CUED</b>, the title, the BPM and the time left. A deck with nothing loaded stays out of the way.</p>
+<p>It moves calmly: a quick fader dip doesn't swap the two big decks around, loading the next track doesn't make the lines jump, and a new line fades in (no movement at all if your phone is set to reduce motion). With five or six decks the small lines sit two across in a wide window.</p>
+<table class="mx">
+<thead><tr><th>DECKS &rarr; LAYOUT &rarr; MORE</th><th>WHAT IT DOES</th></tr></thead>
+<tbody>
+<tr><th>MIX VIEW: OTHER LOADED DECKS &rarr; SMALL STRIP</th><td>As it comes: the two mixing decks big, every other loaded deck one small line.</td></tr>
+<tr><th>SAME SIZE</th><td>How it used to be: while another deck is in use, AUTO shows every deck the same size instead of MIX VIEW.</td></tr>
+<tr><th>SMALL ONLY WHILE MIXING</th><td>Small lines during a mix; between mixes every deck shows the same size.</td></tr>
+<tr><th>MIX VIEW: EMPTY DECKS &rarr; HIDE / SHOW</th><td>HIDE as it comes. SHOW adds one dim line for the empty decks (4 5 6 EMPTY).</td></tr>
+</tbody>
+</table>
+<p>Kept on this phone. The same two choices are in <b class="ui">ALL SETTINGS</b> &rarr; <b class="ui">THIS PHONE</b>.</p>
 <div class="callout"><b>GOOD TO KNOW</b><p>MIX VIEW only watches. It never touches the players. The phase meter needs the track's beat grid from rekordbox; without one it says NO BEAT GRID.</p></div>
 <div class="callout"><b>TIP</b><p>For a window that always opens in MIX VIEW, add <code>?mix=1</code> to its address (<code>?mix=auto</code> for AUTO). That window only.</p></div>
 

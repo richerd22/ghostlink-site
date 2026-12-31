@@ -196,3 +196,11 @@ footer .main { color: var(--fg); }
   html { scroll-behavior: auto; }
   .ghost, .mark-ghost { animation: none !important; }
 }
+
+/* #319 LOOK: one quiet line in the footer (look-inline.js adds it; looks.css holds the looks, loaded only when picked) */
+.look-sw { font-size: 12px; letter-spacing: .06em; color: var(--grey); }
+.look-sw button { font: inherit; letter-spacing: inherit; color: var(--grey); background: none; border: 0; padding: 4px 0; margin: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.look-sw button:hover, .look-sw button:focus-visible { color: var(--fg); }
+.look-sw button[aria-pressed="true"] { color: var(--fg); text-decoration: none; font-weight: 600; }
+html.look-fade, html.look-fade body, html.look-fade body * { transition: background-color .35s ease, color .35s ease, border-color .35s ease; }
+@media (prefers-reduced-motion: reduce) { html.look-fade, html.look-fade body, html.look-fade body * { transition: none; } }
