@@ -47,8 +47,17 @@
       }).catch(function () {
         btn.disabled = false; btn.textContent = 'JOIN THE WAITLIST';
         msg.className = 'form-msg warn';
-        msg.innerHTML = 'That didn\'t go through. Try again in a minute, or email us at ' +
-          '<a href="mailto:hello@thirdpolararch.com?subject=GHOST%20LINK%20waitlist">hello@thirdpolararch.com</a>.';
+        // The list service didn't answer: one tap sends the same details by email instead, so nobody hits a dead end.
+        var lines = ['Name: ' + body.name, 'Email: ' + body.email, 'I am a: ' + body.role];
+        if (body.city) lines.push('City: ' + body.city);
+        if (body.shows_per_month) lines.push('Shows per month: ' + body.shows_per_month);
+        if (body.message) lines.push('', body.message);
+        lines.push('', 'News emails: ' + body.news + ' (from: ' + body.source + ')');
+        var href = 'mailto:hello@thirdpolararch.com?subject=' + encodeURIComponent('GHOST LINK waitlist') + '&body=' + encodeURIComponent(lines.join('\n'));
+        msg.textContent = 'The list is busy right now. ';
+        var a = el('a', '', 'SEND IT BY EMAIL INSTEAD'); a.href = href;
+        msg.appendChild(a);
+        msg.appendChild(document.createTextNode(' (your details are filled in, just press send).'));
       });
     });
   }
