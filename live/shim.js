@@ -104,12 +104,12 @@
   function played(min, p, title, artist, bpm, dj) { return { at: ago(min), player: p, title: title, artist: artist, bpm: bpm, trackKey: 'demo-' + min, venue: null, dj: dj }; }
   // TICK's set, then the changeover mark: PLAYED reads "TICK → LIL TICK" there.
   var PLAYED = [
-    played(92, 1, 'Paper Lanterns', 'Rhea Calloway', 122, 'TICK'), played(85, 2, 'Quiet Engine', 'Somerled', 122.5, 'TICK'),
-    played(77, 1, 'Blue Hour', 'Pell & Marsh', 123, 'TICK'), played(69, 3, 'Undertow', 'Kasia Dorne', 123.5, 'TICK'),
-    played(60, 2, 'Static Bloom', 'Ferro', 124, 'TICK'),
-    played(49, 1, 'Night Ferry', 'Odile Grant', 124, 'LIL TICK'), played(41, 3, 'Glasshouse', 'Tamsin Rook', 124.5, 'LIL TICK'),
-    played(33, 2, 'Long Way Round', 'Henny Vale', 125, 'LIL TICK'), played(25, 1, 'Signal Fires', 'Ottilie Marr', 125, 'LIL TICK'),
-    played(17, 3, 'Low Orbit', 'Brannock', 125.5, 'LIL TICK'), played(9, 2, 'Fog Lamp', 'Wren Calder', 126, 'LIL TICK'),
+    played(92, 1, 'Nine More Minutes', 'THE SNOOZE BUTTONS', 122, 'TICK'), played(85, 2, 'Pendulum', 'COCO', 122.5, 'TICK'),
+    played(77, 1, 'Cuckoo', 'COCO', 123, 'TICK'), played(69, 3, 'Wind Me Up', 'THE SNOOZE BUTTONS', 123.5, 'TICK'),
+    played(60, 2, 'My Slot (Extended)', 'TICK JR', 124, 'TICK'),
+    played(49, 1, 'Copper Wire (Extended)', 'TICK JR', 124, 'LIL TICK'), played(41, 3, 'Stopwatch', 'LIL TICK', 124.5, 'LIL TICK'),
+    played(33, 2, 'Split Second', 'LIL TICK', 125, 'LIL TICK'), played(25, 1, 'Lap Time', 'LIL TICK', 125, 'LIL TICK'),
+    played(17, 3, 'On The Hour', 'COCO', 125.5, 'LIL TICK'), played(9, 2, 'Bedside', 'THE SNOOZE BUTTONS', 126, 'LIL TICK'),
   ];
   function ev(min, kind, text) { return { at: ago(min), level: 'INFO', kind: kind, text: text }; }
   var EVENTS = [
@@ -122,8 +122,8 @@
 
   // ASK THE DJ: three asks from the room (the tracks are demo.js's made-up ones).
   function ask(id, min, title, artist, name, note, votes) { return { id: id, title: title, artist: artist, name: name, note: note, votes: votes, state: 'OPEN', at: ago(min), lib: false, playedAt: null, answeredAt: null }; }
-  var ASKS = [ask('rdemo1', 14, 'Harbour Lights', 'Tessa Quill', 'THE BIRTHDAY TABLE', 'for the birthday table', 3),
-    ask('rdemo2', 8, 'Tin Roof', 'Mae Ostrow', '', '', 1), ask('rdemo3', 3, 'Overpass', 'Delancey Hart', 'BY THE BAR', '', 2)];
+  var ASKS = [ask('rdemo1', 14, 'Copper Wire', 'TICK JR', 'THE BIRTHDAY TABLE', 'for the birthday table', 3),
+    ask('rdemo2', 8, 'Wind Me Up', 'THE SNOOZE BUTTONS', '', '', 1), ask('rdemo3', 3, 'Cuckoo', 'COCO', 'BY THE BAR', '', 2)];
 
   function stageclock(crowd) {
     var now = Date.now(), on = onNow(now), nx = nextUp(now);
@@ -159,7 +159,7 @@
     return { night: today, venue: VENUE.name, home: false, schedule: true, musicOff: hm(OFF), musicOffAt: OFF, startedAt: ago(94), stoppedAt: null, playing: true,
       minutesOver: 0, kept: null, sets: sets, overruns: [],
       music: { tracks: PLAYED.length, minutes: 94, hours: '1h 34m', bpmLow: 122, bpmHigh: 126,
-        longest: { title: 'Blue Hour', artist: 'Pell & Marsh', dj: 'TICK', at: ago(77), playedMs: 468000 },
+        longest: { title: 'My Slot (Extended)', artist: 'TICK JR', dj: 'TICK', at: ago(60), playedMs: 302000 },
         djs: [{ dj: 'TICK', tracks: 5, bpmLow: 122, bpmHigh: 124 }, { dj: 'LIL TICK', tracks: 6, bpmLow: 124, bpmHigh: 126 }] },
       box: { crewCalls: 1, wifiDrops: 0, standBy: 0, deadAir: 0, restarts: 0, card: 0, warnings: 0, notes: 1 }, recordings: [], tonight: true,
       doorPeak: null, weather: { gust: 16, wind: 9, units: 'mph', gustAt: ago(70), storm: false, stormAt: null },
@@ -277,8 +277,8 @@
   // STUDIO's START, STOP and DONE work in this tab only (nothing leaves it): the timer runs, the level moves, the
   // tracklist builds from made-up tracks, then TAKE YOUR SET with a stand-in QR and a mix report in the box's own words.
   var ST = { name: '', startAt: null, take: null };
-  var ST_TRACKS = [['Paper Lanterns', 'Rhea Calloway'], ['Quiet Engine', 'Somerled'], ['Blue Hour', 'Pell & Marsh'], ['Undertow', 'Kasia Dorne'],
-    ['Static Bloom', 'Ferro'], ['Night Ferry', 'Odile Grant'], ['Glasshouse', 'Tamsin Rook'], ['Signal Fires', 'Ottilie Marr']];
+  var ST_TRACKS = [['Nine More Minutes', 'THE SNOOZE BUTTONS'], ['Pendulum', 'COCO'], ['Cuckoo', 'COCO'], ['Wind Me Up', 'THE SNOOZE BUTTONS'],
+    ['Copper Wire (Extended)', 'TICK JR'], ['Stopwatch', 'LIL TICK'], ['Split Second', 'LIL TICK'], ['My Slot (Extended)', 'TICK JR']];
   var ST_SLOT = { name: 'MARA', startAt: t0 - 20 * MIN, endAt: t0 + 40 * MIN };
   function stLevel() { var x = Date.now() / 1000, p = -10 + 3 * Math.sin(x * 2.3) + 2 * Math.sin(x * 5.1); return { peak: p, loud: p - 7, music: true, warn: null, clipsMin: 0 }; }
   function stTracks(now) {
@@ -310,8 +310,8 @@
     return json(200, { ok: true });
   }
   // THE LINE in KARAOKE: a made-up singer every 45 s, UP NEXT moves up, the queue never runs dry.
-  var SINGERS = [['DEE', 'Harbour Lights', 'Tessa Quill'], ['SAM & JO', 'Tin Roof', 'Mae Ostrow'], ['RUBY', 'Overpass', 'Delancey Hart'], ['THE BIRTHDAY TABLE', 'Paper Lanterns', 'Rhea Calloway'],
-    ['MILO', 'Blue Hour', 'Pell & Marsh'], ['PRIYA', 'Night Ferry', 'Odile Grant'], ['NOOR', 'Long Way Round', 'Henny Vale'], ['BEN', 'Fog Lamp', 'Wren Calder']];
+  var SINGERS = [['DEE', 'Wind Me Up', 'THE SNOOZE BUTTONS'], ['SAM & JO', 'Cuckoo', 'COCO'], ['RUBY', 'Stopwatch', 'LIL TICK'], ['THE BIRTHDAY TABLE', 'Nine More Minutes', 'THE SNOOZE BUTTONS'],
+    ['MILO', 'Pendulum', 'COCO'], ['PRIYA', 'Split Second', 'LIL TICK'], ['JESS', 'On The Hour', 'COCO'], ['BEN', 'Wake Up Call', 'THE SNOOZE BUTTONS']];
   function lineTv() {
     var k = Math.floor((Date.now() - t0) / 45000), one = function (i) { var x = SINGERS[(k + i) % SINGERS.length]; return { singer: x[0], song: x[1], artist: x[2] }; };
     return { on: true, mode: 'KARAOKE', paused: false, now: one(0), next: [one(1), one(2), one(3), one(4)], waiting: 6 };
@@ -322,9 +322,9 @@
   // playing (the house playlist before the DJ); without it THE PLAYER sits off, as on a new box.
   var PL_ON = /[?&]player=1\b/.test(location.search);
   function plTrack(id, title, artist, secs, bpm, lrc) { return { id: id, src: 'box', file: id + '.mp3', title: title, name: title, artist: artist, album: null, secs: secs, bytes: secs * 40000, lufs: -14, bpm: bpm, fail: false, lrc: !!lrc, ready: true, art: false, addedAt: ago(600) }; }
-  var PL_LIB = [plTrack('p1', 'Harbour Lights', 'Tessa Quill', 214, 118), plTrack('p2', 'Saltwater Radio', 'June Ashby', 247, 112),
-    plTrack('p3', 'Kettle Hum', 'Ivo Brandt', 198, 104), plTrack('p4', 'Tin Roof', 'Mae Ostrow', 231, 120, true),
-    plTrack('p5', 'Paper Lanterns', 'Rhea Calloway', 262, 100), plTrack('p6', 'Night Ferry', 'Odile Grant', 225, 108, true),
+  var PL_LIB = [plTrack('p1', 'Copper Wire', 'TICK JR', 120, 124), plTrack('p2', 'Nine More Minutes', 'THE SNOOZE BUTTONS', 236, 122),
+    plTrack('p3', 'Pendulum', 'COCO', 218, 126), plTrack('p4', 'Wind Me Up', 'THE SNOOZE BUTTONS', 246, 126, true),
+    plTrack('p5', 'My Slot', 'TICK JR', 120, 124), plTrack('p6', 'Stopwatch', 'LIL TICK', 204, 125, true),
     plTrack('w1', 'WALK IN', 'GHOST LINK', 95, null), plTrack('c1', 'DOORS ARE OPEN', 'GHOST LINK', 6, null), plTrack('c2', 'LAST ORDERS', 'GHOST LINK', 5, null)];
   var PL = { on: PL_ON, playing: PL_ON, paused: false, at: 0, pos: 61000, since: Date.now(), volume: 70, from: 'queue', cueAt: 0, cart: null, cartUntil: 0,
     queue: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'],

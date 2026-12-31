@@ -39,7 +39,11 @@
 .h-tag.m { border-color: var(--fg); color: var(--fg); }
 .h-title { flex: 1 1 200px; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; font-size: 13px; }
 .h-title span { color: var(--grey); }
-.h-col { display: inline-block; width: 8px; height: 8px; margin-right: 8px; vertical-align: 1px; }
+/* #320: a long title gives way, the artist always shows (the credit is the point) */
+.h-title { display: flex; align-items: center; gap: 0 .6em; }
+.h-title b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.h-title span, .h-title .h-col { flex-shrink: 0; }
+.h-col { display: inline-block; width: 8px; height: 8px; margin-right: 2px; vertical-align: 1px; }
 .h-stat { color: var(--grey); white-space: nowrap; }
 .h-stat b { color: var(--fg); font-size: 15px; }
 .h-left { color: var(--fg); font-size: 15px; font-weight: 600; min-width: 5ch; text-align: right; }

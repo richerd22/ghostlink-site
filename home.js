@@ -8,13 +8,17 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
-  // ---------- the tracks (made up, same as the dashboard demo) ----------
+  // ---------- the tracks (the dashboard demo's: TICK JR's two releases, extended, #320) ----------
+  // 124 BPM, 8A, 5:10 each, with 16 bars to mix in on and 16 to mix out on.
   var TRACKS = [
-    ['Harbour Lights', 'Tessa Quill', '8A', '#2fb8ff'], ['Second Wind', 'Arlo Venn', '9A', '#ffb000'],
-    ['Copper Wire', 'Noor Fallon', '8B', '#ff2a2a'], ['Saltwater Radio', 'June Ashby', '7A', '#3cd070'],
-    ['Late Shift', 'Corran', '9B', '#b36bff'], ['Tin Roof', 'Mae Ostrow', '8A', '#ff7ab6']];
+    ['Copper Wire (Extended)', 'TICK JR', '8A', '#2fb8ff'], ['My Slot (Extended)', 'TICK JR', '8A', '#ffb000'],
+    ['Copper Wire (Extended)', 'TICK JR', '8A', '#ff2a2a'], ['My Slot (Extended)', 'TICK JR', '8A', '#3cd070'],
+    ['Copper Wire (Extended)', 'TICK JR', '8A', '#b36bff'], ['My Slot (Extended)', 'TICK JR', '8A', '#ff7ab6']];
   var BPM = 124, SPB = 60 / BPM, KINDS = ['INTRO', 'UP', 'CHORUS', 'DOWN', 'UP', 'CHORUS', 'OUTRO'];
-  var PH_BEATS = 64, DUR = KINDS.length * PH_BEATS * SPB, RATE = 60; // waveform samples per second
+  var PH = [64, 96, 128, 64, 96, 128, 64], STARTS = [0]; // beats per phrase (160 bars), where each phrase starts
+  PH.forEach(function (n, i) { STARTS.push(STARTS[i] + n); });
+  var DUR = 310, RATE = 60; // seconds (5:10); waveform samples per second
+  function phraseAt(beat) { for (var i = KINDS.length - 1; i > 0; i--) if (beat >= STARTS[i]) return i; return 0; }
   var next = 0;
 
   function makeTrack() {
@@ -22,7 +26,7 @@
     var seed = next * 7919 + 13;
     function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     for (var i = 0; i < n; i++) {
-      var s = i / RATE, beat = s / SPB, ph = beat % 1, k = KINDS[Math.min(KINDS.length - 1, Math.floor(beat / PH_BEATS))];
+      var s = i / RATE, beat = s / SPB, ph = beat % 1, k = KINDS[phraseAt(beat)];
       var e = k === 'CHORUS' ? 1 : k === 'UP' ? 0.8 : k === 'DOWN' ? 0.42 : 0.6;
       var kick = k !== 'DOWN' && ph < 0.1, hat = ph > 0.48 && ph < 0.56;
       var v, r, g, b;
@@ -42,7 +46,7 @@
       key: $('.h-key', el), beats: $$('.h-beats i', el), track: null, pos: 0, playing: false, master: false, lastBeat: -1 };
   });
   if (D.length === 2) {
-    D[0].track = makeTrack(); D[0].pos = DUR - PH_BEATS * SPB - 22; D[0].playing = true; D[0].master = true;
+    D[0].track = makeTrack(); D[0].pos = STARTS[KINDS.length - 1] * SPB - 22; D[0].playing = true; D[0].master = true;
     D[1].track = makeTrack(); D[1].pos = 0;
   }
 
@@ -66,7 +70,7 @@
     // MASTER; the old one plays out to the end, then loads the next track and waits.
     var on = D.filter(function (d) { return d.playing; });
     if (on.length === 1) {
-      var p = on[0], o = p === a ? b : a, outro = (KINDS.length - 1) * PH_BEATS * SPB;
+      var p = on[0], o = p === a ? b : a, outro = STARTS[KINDS.length - 1] * SPB;
       if (p.pos >= outro) { o.playing = true; o.pos = p.pos - outro; label(o); }
     } else if (on.length === 2) {
       var older = a.pos > b.pos ? a : b, newer = older === a ? b : a;
@@ -98,7 +102,7 @@
     var first = Math.ceil((d.pos - cx / pps) / SPB), last = Math.floor((d.pos + (W - cx) / pps) / SPB);
     for (var k = Math.max(0, first); k <= last; k++) {
       var bx = Math.round(cx + (k * SPB - d.pos) * pps) + 0.5;
-      if (k % PH_BEATS === 0) { g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(bx, 0, 1, H); }
+      if (STARTS.indexOf(k) >= 0) { g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(bx, 0, 1, H); }
       else if (k % 4 === 0) { g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(bx, 0, 1, H); }
       g.fillStyle = '#666'; g.fillRect(bx, 0, 1, 4); g.fillRect(bx, H - 4, 1, 4);
     }
@@ -152,7 +156,7 @@
       g.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) rotate(' + r.toFixed(1) + 'deg) scaleY(' + sy + ')';
     });
   }
-  function sectionAt(d) { return KINDS[Math.min(KINDS.length - 1, Math.floor(d.pos / SPB / PH_BEATS))]; }
+  function sectionAt(d) { return KINDS[phraseAt(Math.floor(d.pos / SPB))]; }
   function onBeat(beat) {
     var k = sectionAt(master()), tier = k === 'CHORUS' ? 'high' : k === 'UP' ? 'mid' : 'low';
     if (!move || beat % 16 === 0 || move.tier !== tier) {

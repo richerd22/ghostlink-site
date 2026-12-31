@@ -119,9 +119,9 @@ const Overlay = (() => {
   }
 
   const SAMPLE = [
-    { title: 'Paper Lanterns', artist: 'Ghost Orchard', bpm: 124, key: 'Am', camelot: '8A', musical: 'Am' },
-    { title: 'Night Bus Home', artist: 'Sable Fox', bpm: 126.5, key: 'Em', camelot: '9A', musical: 'Em' },
-    { title: 'Sodium Lights', artist: 'Kiln', bpm: 128, key: 'D', camelot: '10B', musical: 'D' },
+    { title: 'Copper Wire', artist: 'TICK JR', bpm: 124, key: 'Am', camelot: '8A', musical: 'Am' },
+    { title: 'Stopwatch', artist: 'LIL TICK', bpm: 125, key: 'Em', camelot: '9A', musical: 'Em' },
+    { title: 'Wind Me Up', artist: 'THE SNOOZE BUTTONS', bpm: 126, key: 'G', camelot: '9B', musical: 'G' },
   ];
   /** A made-up answer for the builder's preview (demo=1): a new track every 12 s. */
   function sample(now, ear) {

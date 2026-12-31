@@ -4,15 +4,18 @@
 // hands over like a set. Lives only in this browser tab's page: nothing is sent to the box, nothing is logged,
 // and other phones never see it. Start: STATUS → TOOLS → DEMO, or add ?demo=1 to the address.
 const Demo = (() => {
+  // The TICK universe (#320). TICK JR's two releases carry their real numbers: 124 BPM, 8A, 2:00 (the extended
+  // ones 5:10, with 16 bars to mix in on and 16 to mix out on). Optional 7th/8th: bars per phrase and length (ms).
+  const EXT = [16, 24, 32, 16, 24, 32, 16], SHORT = [8, 8, 16, 8, 4, 12, 6];
   const TRACKS = [
-    ['Harbour Lights', 'Tessa Quill', 124, '8A', 'House', '#2fb8ff'],
-    ['Second Wind', 'Arlo Venn', 125, '9A', 'House', '#ffb000'],
-    ['Copper Wire', 'Noor Fallon', 126, '8B', 'Techno', '#ff2a2a'],
-    ['Saltwater Radio', 'June Ashby', 124, '7A', 'Deep House', '#3cd070'],
-    ['Late Shift', 'Corran', 127, '9B', 'Tech House', '#b36bff'],
-    ['Tin Roof', 'Mae Ostrow', 125, '8A', 'UK Garage', '#ff7ab6'],
-    ['Overpass', 'Delancey Hart', 128, '10A', 'Techno', '#2fb8ff'],
-    ['Kettle Hum', 'Ivo Brandt', 123, '7B', 'House', '#ffb000'],
+    ['Copper Wire (Extended)', 'TICK JR', 124, '8A', 'House', '#2fb8ff', EXT, 310000],
+    ['Stopwatch', 'LIL TICK', 125, '9A', 'House', '#ffb000'],
+    ['My Slot (Extended)', 'TICK JR', 124, '8A', 'House', '#ff2a2a', EXT, 310000],
+    ['Pendulum', 'COCO', 126, '7A', 'Deep House', '#3cd070'],
+    ['Wind Me Up', 'THE SNOOZE BUTTONS', 126, '9B', 'Tech House', '#b36bff'],
+    ['Copper Wire', 'TICK JR', 124, '8A', 'House', '#ff7ab6', SHORT, 120000],
+    ['Nine More Minutes', 'THE SNOOZE BUTTONS', 122, '8B', 'House', '#2fb8ff'],
+    ['My Slot', 'TICK JR', 124, '8A', 'House', '#ffb000', SHORT, 120000],
   ];
   const PER_SEC = 150; // waveform columns per second, same as the players' detail waveform
   // How many made-up decks: 4, or ?decks=1..4 with ?demo=1 (#143: the website's calm demo shows 2).
@@ -49,12 +52,12 @@ const Demo = (() => {
 
   function load(p, startFrac, playing) {
     const t = TRACKS[next++ % TRACKS.length];
-    const [title, artist, bpm, key, genre, color] = t;
+    const [title, artist, bpm, key, genre, color, bars, len] = t;
     const beatMs = 60000 / bpm, bar = beatMs * 4;
     const kinds = ['INTRO', 'UP', 'CHORUS', 'DOWN', 'UP', 'CHORUS', 'OUTRO'];
     const phrases = []; let at = 0, beat = 1;
-    for (const kind of kinds) { const len = 16 * bar; phrases.push({ kind, startMs: at, endMs: at + len, startBeat: beat }); at += len; beat += 64; }
-    const durMs = Math.round(at);
+    kinds.forEach((kind, i) => { const n = bars ? bars[i] : 16, ms = n * bar; phrases.push({ kind, startMs: at, endMs: at + ms, startBeat: beat }); at += ms; beat += n * 4; });
+    const durMs = len || Math.round(at);
     const trackKey = 'demo:' + p + ':' + next;
     fake[p] = {
       player: p, load: 'LOADED', model: 'CDJ-3000', title, artist, trackKey, hasArtwork: false, demo: true,
