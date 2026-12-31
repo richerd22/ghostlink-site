@@ -514,9 +514,16 @@ const Jam = (() => {
     setInterval(() => { if (!document.hidden) look(); }, 2000);
   }
 
-  function every(fn, ms) {
+  /** #322: with {@code idle} (the dashboard's line), JAM off asks only every {@code idle} ms (was every second all night);
+   *  JAM on (here or turned on elsewhere, seen at the next slow ask) asks every {@code ms} again. */
+  function every(fn, ms, idle) {
+    let asked = Date.now();
     load(false).then(() => { try { fn(); } catch (e) {} });
-    setInterval(() => { if (!document.hidden) load(false); }, ms);
+    setInterval(() => {
+      if (document.hidden) return;
+      if (idle && !(v && v.on) && Date.now() - asked < idle) return;
+      asked = Date.now(); load(false);
+    }, ms);
     setInterval(() => { try { fn(); } catch (e) {} }, 100);
   }
 
@@ -532,7 +539,7 @@ const Jam = (() => {
           // #303: the ghost wears headphones and nods while the synth plays (fun.js / surprises.js, GHOST SURPRISES only)
           const b = v && v.on && v.playing && v.deckPlaying ? beatsNow(v, boxNow()) : null;
           window.GLJam = b != null && v.bpm > 0 ? { bpm: v.bpm, beat: b } : null;
-        }, 1000);
+        }, 1000, 30000);
         card();
         // #303 the first-run card on the dashboard: only the owner sees it, only while JAM is off and a synth is in
         if (!testing) (async () => {

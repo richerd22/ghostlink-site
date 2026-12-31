@@ -29,6 +29,71 @@ html, body { background: #000; color: #fff; }
 :where(body > :not(#boot)) { visibility: var(--gl-css, hidden); } /* until app.css is in (it sets --gl-css: visible): never a half-styled page */
 </style>
 <script src="shim.js"></script>
+<script>/* #322 ONE ASK (speed): the page's parts asked the box the same thing at the same moment (/api/settings 5 times
+   at once) and a phone that isn't unlocked asked for owner-only things the box always refuses. Two small rules here:
+   1. The same plain GET to /api/ while one is still on its way shares that one answer (each caller gets its own copy).
+      Nothing is kept once it has answered: the next ask goes to the box as before.
+   2. Reads this phone was refused (401) before are remembered (names only). On the next load one /api/auth asks the
+      box which of them it would refuse right now; those get the box's own "Enter the GHOST LINK password first."
+      answer here instead of a trip to the box. Anything unsure (offline, slow, unlocked, a share link) asks the box.
+   Off with ?oneask=0. */
+(function () {
+  var F = window.fetch, R = window.Response;
+  if (!F || !R || /[?&]oneask=0/.test(location.search)) return;
+  var flying = {}, KEY = 'glLockedReads', known = [], check = null, checkAt = 0, TTL = 15000;
+  try { known = JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { known = []; }
+  function remember(path) {
+    if (known.indexOf(path) >= 0 || known.length >= 80) return;
+    known.push(path);
+    try { localStorage.setItem(KEY, JSON.stringify(known)); } catch (e) {}
+  }
+  function refused() {
+    return new R(JSON.stringify({ locked: true, error: 'Enter the GHOST LINK password first.' }), { status: 401, headers: { 'Content-Type': 'application/json' } });
+  }
+  /* one answer for every held read: which of the remembered reads the box refuses this phone now (15 s, or until a change) */
+  function ask() {
+    var now = Date.now();
+    if (check && now - checkAt < TTL) return check;
+    checkAt = now;
+    check = F.call(window, '/api/auth?reads=' + encodeURIComponent(known.join(',')), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (a) { return a && !a.unlocked && a.lockedReads ? a.lockedReads : []; })
+      .catch(function () { return []; });
+    return check;
+  }
+  function plain(init) {
+    if (!init) return true;
+    for (var k in init) if (k !== 'cache' && init[k] !== undefined) return false; /* headers, a signal, a body: as before */
+    return true;
+  }
+  window.fetch = function (input, init) {
+    var self = this, args = arguments;
+    try {
+      var m = init && init.method ? String(init.method).toUpperCase() : 'GET';
+      if (typeof input !== 'string') return F.apply(self, args);
+      var u = new URL(input, location.href);
+      if (u.origin !== location.origin || u.pathname.indexOf('/api/') !== 0) return F.apply(self, args);
+      if (m !== 'GET' && m !== 'HEAD') { check = null; return F.apply(self, args); } /* unlock, lock, any change: ask again */
+      if (m !== 'GET' || !plain(init)) return F.apply(self, args);
+      var path = u.pathname, key = u.pathname + u.search;
+      var go = function () {
+        var f = flying[key];
+        if (!f) {
+          f = flying[key] = { n: 0, p: F.call(window, input, init) };
+          f.p.then(function (r) { if (r.status === 401) remember(path); }, function () {});
+          f.p.then(function () { delete flying[key]; }, function () { delete flying[key]; }); /* first: no one joins once it has answered */
+        }
+        var i = f.n++;
+        return f.p.then(function (r) { return i === f.n - 1 ? r : r.clone(); }); /* the last one takes the answer, the rest a copy */
+      };
+      if (known.indexOf(path) < 0) return go();
+      var t;
+      return Promise.race([ask(), new Promise(function (ok) { t = setTimeout(function () { ok([]); }, 4000); })])
+        .then(function (no) { clearTimeout(t); return no.indexOf(path) >= 0 ? refused() : go(); });
+    } catch (e) { return F.apply(self, args); }
+  };
+  if (known.length) ask(); /* asked now, while the page's files are still arriving */
+})();</script>
 <script>/* #314 QUIET DOM (speed): setting hidden or textContent to what it already is made the browser restyle (textContent:
    and lay out) the page anyway, dozens of times a second from tickers that write the same value. Same value = nothing
    to do: skipped here, once for every script. Anything that changes still goes through as before. */

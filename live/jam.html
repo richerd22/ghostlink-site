@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="../icon-32.png">
+<title>GHOST LINK JAM</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="app.css">
+<style>
+/* #302 JAM WITH THE DECKS, big: a phone or tablet beside the synth in a dark booth. The key in words, the bar counter,
+   the bar of the loop, the part of the song, DROP IN n, the next track's key, the synth's health. Read-only. */
+.jp { max-width: 720px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+.jp-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.jp-head h1 { margin: 0; font-size: 18px; letter-spacing: .08em; }
+.jp .jam-big .jk { font-size: clamp(30px, min(11vw, 15vh), 84px); }
+.jp .jam-big .jc { font-size: clamp(14px, 3.6vw, 22px); }
+.jp .jam-big .jbeats span { font-size: clamp(20px, min(7vw, 8vh), 48px); padding: 4px 0; }
+.jp .jam-big .jrow { font-size: clamp(15px, min(4.4vw, 6vh), 28px); }
+.jp .jam-big .jnext, .jp .jam-big .jhealth { font-size: clamp(14px, min(4vw, 5vh), 24px); }
+.jp .jam-big .jfits, .jp .jam-big .jset, .jp .jam-big .jdont { font-size: clamp(13px, 3.2vw, 17px); }
+/* #307 GHOST BAND: the PLAY ALONG row on the big page, one-thumb sized */
+.j3-hwband .jam-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0; }
+.j3-hwband button, .j3-hwband select { min-height: 48px; font-size: 15px; padding: 8px 14px; }
+.j3-hwband button.on { background: #fff; color: #000; }
+/* #309 one JAM page with tabs: the head (one BACK), the start screen, the tabs, a panel per tab */
+.jp-head .btn { min-height: 44px; display: inline-flex; align-items: center; }
+body.jam-out-phone .jam-booth, body.jam-out-phone .jam-booth + .note { display: none !important; }
+body.jam-out-phone .jam-big .jnext, body.jam-out-phone .jam-big .jhealth { display: none !important; } /* synth words: TURN KEY TO, PLUG IN A SYNTH */
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="jp">
+  <div class="jp-head"><a class="btn mini" id="jamBack" href="/?full=1#status/jam">BACK</a><h1>JAM</h1><button type="button" class="mini jt-out" id="jamOutChip" hidden></button></div>
+  <div class="note" id="jamOff">JAM is off. The owner turns it on in STATUS: JAM WITH THE DECKS.</div>
+  <section id="jStart" aria-label="What are you playing on"></section><!-- #306 the start screen (jam3.js) -->
+  <div id="jTabs" class="jt-tabs" role="tablist" aria-label="JAM" hidden></div><!-- #309 the tabs (jamhome.js) -->
+  <section id="jt-play" class="jt-panel" role="tabpanel" aria-label="PLAY" hidden>
+    <div id="j3play"></div><!-- PLAY ALONG, parts, pads, scenes, drop (jam3.js) -->
+    <section id="jamPage" aria-label="The key and the beat"></section><!-- the big view + the booth row (jam.js) -->
+  </section>
+  <section id="jt-sound" class="jt-panel" role="tabpanel" aria-label="SOUND" hidden><div id="j3sound"></div></section>
+  <section id="jt-pads" class="jt-panel" role="tabpanel" aria-label="PADS" hidden></section>
+  <section id="jt-drums" class="jt-panel" role="tabpanel" aria-label="DRUMS" hidden></section>
+  <section id="jt-takes" class="jt-panel" role="tabpanel" aria-label="TAKES" hidden></section>
+  <section id="jt-games" class="jt-panel" role="tabpanel" aria-label="GAMES" hidden></section>
+  <section id="jt-setup" class="jt-panel" role="tabpanel" aria-label="SETUP" hidden><div id="j3setup"></div></section>
+  <div id="j3" hidden></div>
+</main>
+<script src="shim.js"></script>
+<script src="jam308.js"></script>
+<script src="keyshow.js"></script><!-- #311 follow-up KEYS SHOWN AS --><script src="jam.js"></script>
+<script>Jam.start('page');</script>
+<script src="jam2.js"></script>
+<script src="ghostsynth.js"></script>
+<script src="jambox.js"></script><!-- #312 THE BOX -->
+<script src="jam3.js"></script>
+<script src="jamhome.js"></script>
+<script>Jam3.start('page', JamHome.start()); JamHome.after();</script>
+</body>
+</html>

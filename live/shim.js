@@ -23,7 +23,7 @@
   function two(n) { return (n < 10 ? '0' : '') + n; }
   function hm(ms) { var d = new Date(ms); return two(d.getHours()) + ':' + two(d.getMinutes()); }
   var page = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '');
-  var HOSTED = ["boxes.html", "crowd.html", "dash.html", "dj.html", "endnight.html", "gig.html", "night.html", "overlay.html", "setinsights.html", "sing.html", "stage.html", "stream.html", "studio.html", "wrapped.html"]; // filled in by bin/livedemo.py from its PAGES: the box pages this demo has
+  var HOSTED = ["boxes.html", "crowd.html", "dash.html", "dj.html", "endnight.html", "gig.html", "jam.html", "night.html", "overlay.html", "setinsights.html", "sing.html", "stage.html", "stream.html", "studio.html", "wrapped.html"]; // filled in by bin/livedemo.py from its PAGES: the box pages this demo has
   var CALM = /[?&]calm=1\b/.test(location.search);
   if (CALM) {
     document.documentElement.setAttribute('data-gl-calm', '');
