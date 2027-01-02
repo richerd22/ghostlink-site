@@ -23,6 +23,7 @@
 .lf .lf-grid { display: flex; flex-wrap: wrap; gap: 8px; }
 .lf .lf-f { display: grid; gap: 4px; flex: 1 1 7em; min-width: 0; color: var(--grey); font-size: 12px; letter-spacing: .06em; }
 .lf .lf-f input, .lf .lf-f select { width: 100%; min-width: 0; max-width: none; box-sizing: border-box; }
+.lf .lf-f select { overflow: hidden; } /* #325: in Safari a narrow select's longest choice still spilled out and pushed a phone's page sideways */
 .lf .lf-lines { display: grid; gap: 6px; }
 .lf .lf-c { display: block; font-size: 13px; margin: 6px 0; }
 .lf .lf-add { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; margin-top: 10px; }

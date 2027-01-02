@@ -121,7 +121,7 @@
     ["how-to/bar.html", "BAR / BACKGROUND MUSIC: A CEILING, QUIET HOURS", "HOW TO"],
     ["how-to/holiday-looks.html", "HOLIDAY LOOKS: A SMALL TOUCH ON THE GHOST", "HOW TO"],
     ["how-to/room-posters.html", "ROOM POSTERS: SIGNS ON THE TVS", "HOW TO"],
-    ["how-to/jam-on-your-phone.html", "JAM ON YOUR PHONE: GHOST SYNTH, PLAY ALONG, TAKE OVER, TAP 4 TIMES ON THE KICK, I KNOW THIS", "HOW TO"],
+    ["how-to/jam-on-your-phone.html", "JAM ON YOUR PHONE: PADS IN KEY, SOUND PRESETS, DRUM MACHINE, THE BAND, TAKE OVER, TAP 4 TIMES ON THE KICK, I KNOW THIS", "HOW TO"],
     ["how-to/play-along.html", "PLAY ALONG: THE GHOST BAND, BASS CHORDS ARP DRUMS, IN KEY, TAKE OVER A PART", "HOW TO"],
     ["how-to/the-box-plays.html", "THE BOX PLAYS: ITS OWN SOUND ON THE PA, USB SOUND CARD, LEVEL CAP, STOP", "HOW TO"],
     ["how-to/jam-sound.html", "SOUND: SHAPE THE SYNTH, ROOM MOVES, PRESETS, RANDOMIZE, LEVEL CAP", "HOW TO"],

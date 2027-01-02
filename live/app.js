@@ -2331,8 +2331,12 @@ function glDone(text, opt) {
   if (!e) {
     e = document.createElement('div'); e.id = 'doneLine'; e.className = 'done-line'; e.setAttribute('role', 'status'); e.hidden = true;
     e.addEventListener('click', ev => { if (!ev.target.closest('button,a')) e.hidden = true; });
-    document.body.appendChild(e);
+    // #325 (Jan 1, iPhone: it sat over GHOST LINK and the tabs, the ghost's feet poking out under it): its own slot
+    // in the page, right under the header, never over it; sticky, so a phone scrolled down still sees it
+    const hd = document.querySelector && document.querySelector('body > header');
+    if (hd) hd.after(e); else document.body.appendChild(e);
   }
+  if (typeof FIT === 'object') FIT.sig = ''; // EVERY DECK FITS makes room for it at once
   const b = document.createElement('b'); b.textContent = text;
   const t = document.createElement('span'); t.className = 'done-at'; t.textContent = hhmm(new Date(), false);
   e.replaceChildren(b, t, ...(o.extra || []));

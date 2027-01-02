@@ -18,6 +18,8 @@ const GhostSynth = (() => {
   // ================= music =================
   const MAJOR = [0, 2, 4, 5, 7, 9, 11], MINOR = [0, 2, 3, 5, 7, 8, 10];
   const PARTS = ['bass', 'chords', 'arp', 'drums', 'fx'];
+  /** #324 each bus's level as it comes: the band's five parts lower than before (together they drove the limiter hard on Jan 1), the pads and the drum machine as loud as ever. */
+  const BUS_LEVEL = { bass: 0.6, chords: 0.5, arp: 0.55, drums: 0.65, fx: 0.55, pads: 0.8, beat: 0.8 };
   const PART_WORDS = { bass: 'BASS', chords: 'CHORDS', arp: 'ARP', drums: 'DRUMS', fx: 'FX' };
   const DRUM_NOTES = { 36: 'kick', 38: 'snare', 39: 'clap', 42: 'chat', 46: 'ohat', 49: 'crash', 37: 'rim', 56: 'perc', 45: 'tom', 41: 'tom', 47: 'tom', 51: 'chat', 44: 'chat' };
   /** The pads page's drum names to ours. */
@@ -343,7 +345,7 @@ const GhostSynth = (() => {
   // ================= TRY THIS (pure) =================
   /** One gentle line at a time, in this order; each is gone for good once done. */
   const TIPS = [
-    { id: 'play', words: 'TAP PLAY ALONG', target: 'j3Play' },
+    { id: 'play', words: 'TAP THE BAND TO PLAY ALONG', target: 'j3Play' },
     { id: 'mute', words: 'TAP BASS TO MUTE IT, TAP AGAIN TO BRING IT BACK', target: 'j3Part-bass' },
     { id: 'knob', words: 'TURN BRIGHT', target: 'j3Knob-bright' },
     { id: 'take', words: 'TAP TAKE OVER, THEN BASS, AND PLAY ANY PAD', target: 'j3Take' },
@@ -387,7 +389,7 @@ const GhostSynth = (() => {
   /** Let go of DROP: the next 1 (whole bar) after box ms `now`, never sooner than 1/16 away. Pure. */
   function dropLanding(a, now) { const b = beatAt(a, now) + 0.25; return Math.ceil(b / 4 - 1e-9) * 4; }
 
-  const PURE = { MAJOR, MINOR, PARTS, PART_WORDS, DRUM_NOTES, PAD_DRUMS, inKey, keyOf, triad, mtof, clockSample, bestOffset, beatAt, msOfBeat, audioTimeFor,
+  const PURE = { BUS_LEVEL, MAJOR, MINOR, PARTS, PART_WORDS, DRUM_NOTES, PAD_DRUMS, inKey, keyOf, triad, mtof, clockSample, bestOffset, beatAt, msOfBeat, audioTimeFor,
     resync, notesIn, makeScheduler, calibrate, parsePlan, planAnchor, fallbackBar, fallbackPlan, STYLES, SOUNDS, sound, KNOBS, KNOB_HELP, DEF_KNOBS, CAP,
     voiceParams, fromFm1, pickVoice, voiceCap, TIPS, tipState, nearDrop, tipNow, tipDone, SCENES, dropLanding, hash };
   const AC = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
@@ -397,17 +399,20 @@ const GhostSynth = (() => {
   /** The engine: one per page, made on the first tap. o: {cores, cap (0-1 LEVEL CAP)} */
   function create(o) {
     o = o || {};
-    let ctx;
-    try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { try { ctx = new AC(); } catch (x) { return null; } }
+    let ctx = o.ctx || null; // #324 tests hand in an OfflineAudioContext
+    if (!ctx) { try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { try { ctx = new AC(); } catch (x) { return null; } } }
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} // iOS: play with the silent switch on
-    const master = ctx.createGain(), limiter = ctx.createDynamicsCompressor(), cap = ctx.createGain();
-    limiter.threshold.value = -8; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.002; limiter.release.value = 0.12;
-    master.gain.value = 0.8;
+    // #324 gain staging (Jan 1's phone recording peaked past full scale with the band on): less into the bus, a faster
+    // limiter, a trim that takes back the compressor's own make-up gain, then a ceiling no sample can pass (below 0.9)
+    const master = ctx.createGain(), limiter = ctx.createDynamicsCompressor(), cap = ctx.createGain(), trim = ctx.createGain(), ceiling = ctx.createWaveShaper();
+    limiter.threshold.value = -8; limiter.knee.value = 0; limiter.ratio.value = 20; limiter.attack.value = 0.001; limiter.release.value = 0.12;
+    master.gain.value = 0.8; trim.gain.value = 0.95;
+    ceiling.curve = ceilingCurve(); try { ceiling.oversample = '2x'; } catch (e) {}
     let capV = o.cap == null ? 0.8 : o.cap, level = 0.8;
     cap.gain.value = Math.min(level, capV);
     // the FX pad's sweep: a filter on everything, open as it comes
     const sweep = ctx.createBiquadFilter(); sweep.type = 'lowpass'; sweep.frequency.value = 20000; sweep.Q.value = 0.7;
-    master.connect(sweep); sweep.connect(limiter); limiter.connect(cap); cap.connect(ctx.destination);
+    master.connect(sweep); sweep.connect(limiter); limiter.connect(trim); trim.connect(cap); cap.connect(ceiling); ceiling.connect(ctx.destination);
     // sends: an echo and a room made here (no samples)
     const dly = ctx.createDelay(2), dlyFb = ctx.createGain(), dlyTone = ctx.createBiquadFilter(), dlyIn = ctx.createGain();
     dlyTone.type = 'lowpass'; dlyTone.frequency.value = 3200; dlyFb.gain.value = 0.35; dly.delayTime.value = 0.36;
@@ -425,11 +430,11 @@ const GhostSynth = (() => {
     };
     // parts: a bus each (mute / solo / level), with their sends
     const bus = {};
-    ['bass', 'chords', 'arp', 'drums', 'fx', 'pads'].forEach(p => {
+    ['bass', 'chords', 'arp', 'drums', 'fx', 'pads', 'beat'].forEach(p => { // #324 beat = the DRUM MACHINE
       const g = ctx.createGain(), dS = ctx.createGain(), rS = ctx.createGain();
       g.connect(master); g.connect(dS); g.connect(rS); dS.connect(dlyIn); rS.connect(rvbIn);
       dS.gain.value = 0; rS.gain.value = p === 'drums' ? 0.04 : 0.12;
-      bus[p] = { g, dS, rS, level: p === 'drums' ? 0.9 : 0.8, mute: false, solo: false, p: null };
+      bus[p] = { g, dS, rS, level: BUS_LEVEL[p], mute: false, solo: false, p: null };
       g.gain.value = bus[p].level;
     });
     function mixNow() {
@@ -592,6 +597,12 @@ const GhostSynth = (() => {
       /** Every note off now (pause, PANIC, JAM off). */
       hush() { const now = ctx.currentTime; voices.forEach(v => v.kill(now)); voices = []; risers.forEach(r => r.stop(now)); risers = []; },
     };
+  }
+  /** #324 The ceiling: straight through up to 0.6, then bending softly; no output ever reaches 0.9 (no digital clip). */
+  function ceilingCurve() {
+    const n = 2049, c = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const x = i * 2 / (n - 1) - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a <= 0.6 ? a : 0.6 + 0.35 * Math.tanh((a - 0.6) / 0.35)); }
+    return c;
   }
   /** A room made here: stereo noise fading out (no samples). */
   function impulse(ctx, secs, decay) {

@@ -235,7 +235,8 @@ const Fun = (() => {
     g.style.fontSize = 10 * k + 'px'; g.style.lineHeight = 10 * k + 'px';
     if (rover) { const f = 8 * k * roverFit; rover.style.fontSize = f + 'px'; rover.style.lineHeight = f + 'px'; }
   }
-  let lastSpot = null, lastSpotAt = 0, roverFit = 1;
+  let lastSpot = null, lastSpotAt = 0, roverFit = 1, slotRow = null, slotMode = 'all', slotW = 0;
+  const GHOST_MIN = 5; // #325: the little one's smallest font (px a line, 5 lines): under it he can't be made out on a phone
   // Where someone parked the little one (fractions of the window), kept across reloads: on a small desktop window
   // beside Resolume you park it once where it covers nothing. Drop it on the big one to send it back to the decks.
   const loadPark = () => { try { const p = JSON.parse(localStorage.getItem('ghostPark') || 'null'); return p && p.fx >= 0 && p.fy >= 0 ? p : null; } catch (e) { return null; } };
@@ -288,7 +289,7 @@ const Fun = (() => {
     if (!bar || !bar.offsetParent) return null;
     const br = bar.getBoundingClientRect();
     const fit = Math.max(0.3, Math.min(1, (br.height - 2) / (40 * SIZES[size])));
-    if (br.height < 16) return null;
+    if (br.height < 16 || 8 * SIZES[size] * fit < GHOST_MIN) return null; // #325: never a speck
     const f = 8 * SIZES[size] * fit, w = Math.ceil(f * 0.62 * 9) + 8, h = f * 5;
     // the ink, not the boxes: a text line in the bar stretches across the room it may take
     const ink = e => { if (e.tagName === 'BUTTON') return e.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
@@ -303,44 +304,39 @@ const Fun = (() => {
     if (Math.abs(fit - roverFit) > 0.02) { roverFit = fit; applySize(); }
     return { left: x + 2 + scrollX, top: br.top + (br.height - h) / 2 + scrollY };
   }
-  /** #291: a free gap on the words line under this deck's waveform (page coordinates; he's sized to it), or null. */
+  /** #291: the words line under the deck he follows. #325 (Jan 1, Richard's iPhone: "CLU[ghost]BU REMIX", and "Ghost is
+   * tiny. Lmao"): hunting for a gap between the words missed in Safari (a title that wraps, numbers that change width)
+   * and squeezed him to a few pixels. Now the line gives him his own slot: a column at its right end (padding on that
+   * row's words, .gslot in app.css), so the words wrap before it and never under him, and he is at least GHOST_MIN px
+   * a line (5 lines) to be seen on a phone. A line too short for that: the DECKS bar, else he stays home. */
   function rowSpot(row) {
     const st = row.querySelector('.st');
     if (!st || row.hidden || !st.offsetParent) return null;
-    const sr = st.getBoundingClientRect();
-    if (sr.height < 12 || sr.width < 40) return null;
-    // the ink of each word, line by line (a two-line title is two boxes)
-    const inks = [];
-    for (const c of st.children) {
-      if (!c.textContent.trim() || !c.getClientRects().length) continue;
-      if (c.classList.contains('sb')) { for (const i of c.children) inks.push(i.getBoundingClientRect()); continue; }
-      const r = document.createRange(); r.selectNodeContents(c);
-      for (const x of r.getClientRects()) if (x.width > 0 && x.height > 0) inks.push(x);
-    }
-    const right = Math.min(sr.right, innerWidth) - 4;
-    // try the whole height of the words first (two lines when the row is tall), then each line on its own
-    const bands = [[sr.top, sr.bottom]];
-    const tops = [...new Set(inks.map(r => Math.round(r.top)))].sort((a, b) => a - b);
-    if (tops.length > 1) tops.forEach((t, i) => bands.push([Math.max(sr.top, t), i + 1 < tops.length ? tops[i + 1] : sr.bottom]));
-    for (const [top, bottom] of bands) {
-      const bh = bottom - top;
-      if (bh < 12) continue;
-      const fit = Math.max(0.3, Math.min(1, (bh - 1) / (40 * SIZES[size])));
-      const f = 8 * SIZES[size] * fit, w = Math.ceil(f * 0.62 * 9) + 8, h = f * 5;
-      const inBand = inks.filter(r => r.bottom > top + 1 && r.top < bottom - 1).sort((a, b) => a.left - b.left);
-      let x = sr.left + 4, end = 0;
-      for (const r of inBand) {
-        if (r.left - x >= w + 8) { end = r.left; break; }
-        x = Math.max(x, r.right + 6);
-      }
-      if (!end && x + w <= right) end = right + 6;
-      if (!end) continue;
-      // at the gap's right end, beside the numbers: they hold still, while the words before them come and go
+    const k = SIZES[size];
+    if (slotRow !== row || slotW !== innerWidth) { slotOff(); slotMode = 'all'; slotW = innerWidth; }
+    // 'all': a column the whole height of the words; if that pushes the numbers onto a line of their own, 'title':
+    // a column beside the title's lines only (the numbers keep their line)
+    for (const mode of slotMode === 'all' ? ['all', 'title'] : ['title']) {
+      const band = mode === 'all' ? st : st.querySelector('.stt');
+      if (!band || !band.getClientRects().length) continue;
+      const f = Math.min(8 * k, (band.getBoundingClientRect().height - 2) / 5);
+      if (f < GHOST_MIN || st.getBoundingClientRect().width < 200) continue;
+      const fit = f / (8 * k);
       if (Math.abs(fit - roverFit) > 0.02) { roverFit = fit; applySize(); }
-      return { left: Math.round(end - 6 - w) + scrollX, top: top + (bh - h) / 2 + scrollY };
+      const w = Math.max(rover ? rover.offsetWidth : 0, Math.ceil(f * 0.6 * 9) + 6), h = rover ? rover.offsetHeight : f * 5;
+      const slot = w + 6, cls = mode === 'all' ? 'gslot' : 'gslot-t';
+      if (!row.classList.contains(cls) || row.style.getPropertyValue('--gslot') !== slot + 'px') {
+        const sn = st.querySelector('.sn'), y0 = sn && sn.getBoundingClientRect().top;
+        slotOff(); slotRow = row; row.classList.add(cls); row.style.setProperty('--gslot', slot + 'px');
+        if (mode === 'all' && sn && Math.abs(sn.getBoundingClientRect().top - y0) > 2) { slotMode = 'title'; slotOff(); slotRow = row; continue; }
+      }
+      slotMode = mode;
+      const r = band.getBoundingClientRect(), sr = st.getBoundingClientRect(); // with the slot
+      return { left: Math.round(sr.right - slot + (slot - w) / 2) + scrollX, top: Math.round(r.top + (r.height - h) / 2) + scrollY, slot: row };
     }
     return null;
   }
+  function slotOff() { if (slotRow) { slotRow.classList.remove('gslot', 'gslot-t'); slotRow.style.removeProperty('--gslot'); slotRow = null; } }
   function home() { const r = g.getBoundingClientRect(); return { left: r.left + scrollX + 4, top: r.top + scrollY + 4 }; }
   // THE VISIT (#106, a club Nov 21: "small ghost is going behind the GHOST LINK logo text when popping up to the top").
   // He used to land right after the big one, which is where the wordmark is. Now he lands in the first free gap of
@@ -383,6 +379,7 @@ const Fun = (() => {
     if (spot) { lastSpot = spot; lastSpotAt = now; }
     else if (rover && onDecks && now - lastSpotAt < 4000) spot = lastSpot; // a blip (master flip, a re-render): stay put
     if (!spot && !parked) {
+      slotOff(); // #325
       if (rover) {
         // float back up into the big one, then go
         const h0 = home(); rover.style.left = h0.left + 'px'; rover.style.top = h0.top + 'px'; rover.style.opacity = '0';
@@ -411,6 +408,7 @@ const Fun = (() => {
     rover.classList.toggle('visiting', !!vs);
     const at = parked ? { left: Math.max(2, Math.min(innerWidth - rover.offsetWidth - 2, parked.fx * innerWidth)) + scrollX,
                           top: Math.max(0, Math.min(innerHeight - rover.offsetHeight - 2, parked.fy * innerHeight)) + scrollY } : (vs || spot);
+    if (!(at && at.slot && at.slot === slotRow)) slotOff(); // #325: his slot only while he sits in it
     if (!at) return;
     rover.style.left = Math.round(at.left) + 'px';
     rover.style.top = Math.round(at.top) + 'px';

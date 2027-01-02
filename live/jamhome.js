@@ -37,8 +37,8 @@ const JamHome = (() => {
   function pickTab(asked, tabs) { return tabs.includes(asked) ? asked : (tabs[0] || null); }
   /** An old address with a tab and no pick yet: what to play on meanwhile (not kept). Pure. */
   function guessOut(h) { const p = parseHash(h); return p.tab === 'setup' && p.sub === 'fm1' ? 'fm1' : 'synth'; }
-  /** Tabs per row: one row when there's room, else two even rows (never one tab alone on a row). Pure. */
-  function cols(n, w) { return w >= 460 || n <= 4 ? n : Math.ceil(n / 2); }
+  /** Tabs per row: #324 always one row (two rows on a phone pushed the pads down a whole row). Pure. */
+  function cols(n) { return n; }
   const PURE = { TABS, OLD, tabsFor, parseHash, pickTab, guessOut, cols };
   if (typeof document === 'undefined') return PURE;
 
@@ -49,8 +49,9 @@ const JamHome = (() => {
   const set = (e, t) => { if (e && e.textContent !== t) e.textContent = t; };
   const css = document.createElement('style');
   css.textContent = `
-    .jt-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(62px, 1fr)); gap: 6px; position: sticky; top: 0; z-index: 5; background: var(--bg, #000); padding: 4px 0; }
-    .jt-tabs button { min-height: 44px; font-size: 13px; font-weight: 700; letter-spacing: .08em; padding: 4px 2px; }
+    .jt-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; position: sticky; top: 0; z-index: 5; background: var(--bg, #000); padding: 4px 0; }
+    .jt-tabs button { min-height: 44px; font-size: 13px; font-weight: 700; letter-spacing: .08em; padding: 4px 2px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+    @media (max-width: 459px) { .jt-tabs { gap: 4px; } .jt-tabs button { min-height: 40px; font-size: 11px; letter-spacing: 0; padding: 2px 0; } }
     .jt-tabs button[aria-selected="true"] { background: var(--fg, #fff); color: var(--bg, #000); border-color: var(--fg, #fff); }
     .jt-panel { display: grid; gap: 12px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
     .jt-panel[hidden] { display: none !important; }

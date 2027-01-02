@@ -169,7 +169,7 @@ button.mini { font: inherit; font-size: max(10px, .75em); /* #233: never under 1
 .roles button.on { border-color: var(--fg); color: var(--bg); background: var(--fg); }
 .now .who { color: var(--grey); font-size: 12px; letter-spacing: .1em; margin-bottom: 6px; }
 .now .big-title { font-size: clamp(26px, 8vw, 56px); font-weight: 600; line-height: 1.05; overflow-wrap: anywhere; }
-.now .big-artist { font-size: clamp(18px, 5vw, 32px); color: var(--grey); margin-top: 4px; }
+.now .big-artist { font-size: clamp(18px, 5vw, 32px); color: var(--grey); margin-top: 4px; overflow-wrap: anywhere; } /* #325: a name with no spaces wraps (it pushed a phone's page sideways), like the title */
 .now .hero { margin-bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; margin-bottom: 20px; }
 .now .hero img { width: clamp(72px, 22vw, 160px); aspect-ratio: 1; object-fit: cover; background: #111; }
 .now .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(160px, 100%), 1fr)); gap: 12px; }
@@ -685,11 +685,16 @@ body.fit-decks main { padding-bottom: 6px; }
 #decks.fit .stack { margin-bottom: 0; }
 #decks.fit .stack .srow { grid-template-rows: minmax(0, 1fr) auto; padding: 2px 6px 2px 4px; row-gap: 1px; overflow: hidden; }
 #decks.fit .stack .srow canvas { height: auto; min-height: 0; align-self: stretch; contain: size; }
+/* #323 Safari / iPhone: WebKit never stretches a canvas (a replaced element) to its grid row, so with height:auto +
+   contain:size the zoomed waveform was 0 px tall (blank DECKS on every iPhone). A percentage of the row works in both. */
+#decks.fit .stack .srow canvas:not(.sov) { height: 100%; }
 #decks.fit .stack .srow b { font-size: 16px; align-self: center; }
 .stack .srow b.box9, #decks.fit .stack .srow b.box9 { font-size: 11px; letter-spacing: 0; align-self: center; } /* #246 THE PLAYER's BOX row */
 #decks.fit .stack .srow.tall b { font-size: 22px; }
 #decks.fit .stack .srow.tall b.box9 { font-size: 11px; } /* #251: the BOX label fits on a tall row too (it was cut to BO) */
 #decks.fit .stack .srow .st { display: flex; align-items: center; gap: 0; font-size: 11px; line-height: 15px; min-height: 15px; overflow: hidden; }
+#decks.fit .stack .srow.gslot .st { padding-right: var(--gslot, 0px); } /* #325: the little ghost's own slot at the right end of the words (fun.js rowSpot): they wrap before it, never under him */
+#decks.fit .stack .srow.gslot-t .stt { padding-right: var(--gslot, 0px); box-sizing: border-box; } /* #325: or beside the title only, when the numbers need the whole line */
 #decks.fit .stack .srow.tall .st { flex-wrap: wrap; }
 #decks.fit .stack .srow .sb, #decks.fit .stack .srow .sf, #decks.fit .stack .srow .sn { flex: none; white-space: nowrap; }
 #decks.fit .stack .srow .sf { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; min-width: 0; margin-right: .6em; }
@@ -1085,7 +1090,8 @@ body.ln-small .away button.mini { display: inline-block; margin: 0; flex: none; 
 /* ---- #233 CONFIRMATIONS: SURE? TAP AGAIN under the button, then one line across the top saying what happened ---- */
 button.sure { border-color: var(--warn); color: #000; background: var(--warn); }
 .sure-line { margin: 6px 0; padding: 6px 10px; border-left: 3px solid var(--warn); color: var(--warn); font-size: 13px; line-height: 1.35; overflow-wrap: anywhere; }
-.done-line { position: fixed; left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top)); z-index: 2147482000; margin: 0 auto; max-width: 640px;
+/* #325: in the page under the header (it was fixed over it); sticky keeps it in view on a scrolled phone */
+.done-line { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2147482000; margin: 8px max(8px, calc(50% - 320px)) 0;
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 12px; background: #000; color: var(--fg);
   border: 2px solid #3ddc84; box-shadow: 0 6px 24px rgba(0,0,0,.8); font-size: 15px; line-height: 1.3; cursor: pointer; }
 .done-line[hidden] { display: none; }

@@ -14,11 +14,63 @@
 const Jam3 = (() => {
   const G = typeof GhostSynth !== 'undefined' ? GhostSynth : (typeof require === 'function' ? require('./ghostsynth.js') : null);
   const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-  /** Where to start: this phone's last pick, else the FM-1 when the box says one is following, else ask. Pure. */
-  function pickStart(saved, health) {
+  /**
+   * Where to start. #324 (Jan 1: JAM opened on THIS PHONE with the FM-1 plugged in and ready): the FM-1 when the box
+   * says one is plugged in, unless this phone picked THIS PHONE while an FM-1 was there (pickedWithFm1), or picked
+   * ANOTHER SYNTH / THE BOX; else this phone's last pick; else the pads on THIS PHONE (no question first). Pure.
+   */
+  function fm1Ready(health) { const h = String(health || ''); return /FM-1/.test(h) && !/PLUG IN|CAN'T SEND|IS ON /.test(h); }
+  function pickStart(saved, health, pickedWithFm1) {
+    if (fm1Ready(health) && (saved == null || saved === 'fm1' || (saved === 'phone' && !pickedWithFm1))) return 'fm1';
     if (saved === 'phone' || saved === 'fm1' || saved === 'synth' || saved === 'box') return saved; // #312 THE BOX too
-    return /FM-1/.test(String(health || '')) ? 'fm1' : null;
+    return 'phone';
   }
+  /**
+   * #324 SOUND PRESETS over the pads: one tap = a sound + its knobs. WARM / ACID / FLOAT / PEAK are SCENES A-D (Richard
+   * played them as presets on Jan 1): they also switch the scene, on the next bar, for the band and the box. Pure data.
+   */
+  const PRESETS = [
+    { id: 'warm', name: 'WARM', sound: 'NIGHT PAD', scene: 0 }, { id: 'acid', name: 'ACID', sound: 'RAVE STAB', scene: 1 },
+    { id: 'float', name: 'FLOAT', sound: 'CHOIR-ISH', scene: 2 }, { id: 'peak', name: 'PEAK', sound: 'HOOVER-ISH', scene: 3 },
+    { id: 'keys', name: 'KEYS', sound: 'GLASS KEYS' }, { id: 'pluck', name: 'PLUCK', sound: 'PLUCK' },
+    { id: 'bell', name: 'BELL', sound: 'BELL' }, { id: 'lead', name: 'LEAD', sound: 'SOFT LEAD' },
+  ];
+  /** #324 The DRUM MACHINE's sounds (GHOST SYNTH's drums) and its beat presets: 16 steps, x = hit, o = soft, . = rest. */
+  const DM_SOUNDS = [['kick', 'KICK'], ['snare', 'SNARE'], ['clap', 'CLAP'], ['chat', 'HAT'], ['ohat', 'OPEN HAT'], ['perc', 'PERC']];
+  const E16 = '................';
+  const BEATS = {
+    HOUSE: { kick: 'x...x...x...x...', clap: '....x.......x...', chat: 'o.x.o.x.o.x.o.x.', ohat: '..x...x...x...x.', snare: E16, perc: E16 },
+    TECHNO: { kick: 'x...x...x...x...', clap: E16, snare: '....o.......o...', chat: 'xoxoxoxoxoxoxoxo', ohat: '..x...x...x...x.', perc: '...o.....o....o.' },
+    GARAGE: { kick: 'x......x..x.....', snare: '....x.......x...', clap: E16, chat: 'o.x.o.xo..x.o.xx', ohat: E16, perc: '......o.......o.' },
+    BREAKS: { kick: 'x.x.......x..x..', snare: '....x.......x...', clap: E16, chat: 'x.x.x.x.x.x.x.x.', ohat: E16, perc: '.......o.o......' },
+    'HALF-TIME': { kick: 'x.........x.....', snare: '........x.......', clap: E16, chat: 'x.o.x.o.x.o.x.o.', ohat: E16, perc: E16 },
+    EMPTY: { kick: E16, snare: E16, clap: E16, chat: E16, ohat: E16, perc: E16 },
+  };
+  /** A drum machine pattern, every sound 16 steps of x / o / . (a broken or missing row = rests). Pure. */
+  function cleanBeat(p) {
+    const out = {};
+    DM_SOUNDS.forEach(d => { const r = String((p && p[d[0]]) || ''); out[d[0]] = /^[xo.]{16}$/.test(r) ? r : E16; });
+    return out;
+  }
+  /** One step tapped: rest = hit, hit = rest (soft = rest). Pure. */
+  function toggleStep(row, i) { const r = String(row || E16).padEnd(16, '.').slice(0, 16); return r.slice(0, i) + (r[i] === '.' ? 'x' : '.') + r.slice(i + 1); }
+  /** What the drum machine plays on 16th number s (from bar 1): [[sound, velocity 0-127]]. vols 0-100 per sound. Pure. */
+  function stepHits(beat, s, vols) {
+    const i = ((s % 16) + 16) % 16, out = [];
+    DM_SOUNDS.forEach(d => {
+      const c = (beat[d[0]] || E16)[i], v = vols && vols[d[0]] != null ? vols[d[0]] : 80;
+      if ((c === 'x' || c === 'o') && v > 0) out.push([d[0], Math.max(1, Math.round((c === 'x' ? 118 : 72) * v / 100))]);
+    });
+    return out;
+  }
+  /** Which BEATS preset this pattern is (or null: changed by hand). Pure. */
+  function beatName(beat) { const b = cleanBeat(beat); return Object.keys(BEATS).find(n => DM_SOUNDS.every(d => cleanBeat(BEATS[n])[d[0]] === b[d[0]])) || null; }
+  /** #324 The pads' height: what's left of the screen under them, never tiny, never huge. Pure. */
+  function padsHeight(viewH, top, min, max) { return Math.round(Math.max(min || 180, Math.min(max || 560, (viewH || 0) - (top || 0) - 12))); }
+  /** #324 The parts a band starts with over a playing track: the track has the bass, the chords and the kick. Pure. */
+  function lightStart(light) { return light ? { mute: { bass: true, chords: true }, kickOff: true } : { mute: {}, kickOff: false }; }
+  /** #324 Every part of the box's band off while it plays (the FM-1 then gets nothing). Pure. */
+  function allOff(b) { return !!(b && b.on && b.parts && Object.keys(b.parts).length && Object.values(b.parts).every(v => !v)); }
   /** A laptop key: A-L = pads 0-8, 1-6 = knobs, space = PLAY ALONG, ? = the list. Null = not ours. Pure. */
   function keyAction(k) {
     const pads = 'asdfghjkl', i = pads.indexOf(String(k).toLowerCase());
@@ -92,7 +144,7 @@ const Jam3 = (() => {
     if (raw === '0' || raw === 'false' || raw === 0 || raw === false) return false;
     return !!boxDefault;
   }
-  const PURE = { pickStart, keyAction, chordName, takePads, angle, arc, delayWords, statusLine, fxKind, dupImpact, sceneSig, sceneFromBox, iknowOf };
+  const PURE = { fm1Ready, PRESETS, DM_SOUNDS, BEATS, cleanBeat, toggleStep, stepHits, beatName, padsHeight, lightStart, allOff, pickStart, keyAction, chordName, takePads, angle, arc, delayWords, statusLine, fxKind, dupImpact, sceneSig, sceneFromBox, iknowOf };
   if (typeof document === 'undefined' || !G) return PURE;
 
   // ================= browser =================
@@ -160,7 +212,41 @@ const Jam3 = (() => {
     .j3 select { max-width: 100%; }
     .j3-sep { border-top: 1px solid var(--line, #333); }
     body.jam-iknow .j3-help, body.jam-iknow .jam-big .jset, body.jam-iknow .jam-big .jdont, body.j3-phone .jam-big .jdont, body.j3-phone .jam-big .jset { display: none !important; }
-    @media (max-height: 460px) { .j3-play { min-height: 52px; } .j3-pad { min-height: 46px; } .j3-parts button { min-height: 42px; } .j3-viz canvas { height: 52px; } }`;
+    @media (max-height: 460px) { .j3-play { min-height: 52px; } .j3-pad { min-height: 46px; } .j3-parts button { min-height: 42px; } .j3-viz canvas { height: 52px; } }
+    /* #324 the play surface: pads first, always in the same place. Nothing above them changes height while playing
+       (the tip has a fixed one-line slot), iOS never selects a word or opens Copy / Look Up on it */
+    .j3-surface, .j3-surface * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    .j3-surface { touch-action: manipulation; gap: 8px; }
+    .j3-surface select, .j3-surface input { -webkit-user-select: auto; user-select: auto; }
+    .j3-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr); gap: 6px; height: 44px; }
+    .j3-top button { min-height: 0; height: 44px; font-size: 13px; font-weight: 700; letter-spacing: .04em; padding: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .j3-slot { height: 32px; line-height: 16px; font-size: 12px; letter-spacing: .04em; color: var(--grey, #9a9a9a); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+    .j3-slot.tip { color: var(--fg, #fff); font-weight: 700; }
+    .j3-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    @media (min-width: 640px) { .j3-presets { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+    .j3-presets button { height: 40px; min-height: 0; font-size: 13px; font-weight: 700; letter-spacing: .06em; padding: 2px; white-space: nowrap; overflow: hidden; }
+    .j3-surface .j3-pads.big { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); height: 300px; }
+    .j3-surface .j3-pads.big .j3-pad { min-height: 0; height: 100%; font-size: clamp(15px, 4.6vw, 24px); }
+    .j3-dm { display: grid; gap: 8px; scroll-margin-top: 64px; }
+    .j3-dm-grid { display: grid; grid-template-columns: 58px repeat(16, minmax(0, 1fr)); gap: 2px; align-items: stretch; }
+    .j3-dm-grid .lb { font-size: 11px; font-weight: 700; letter-spacing: .04em; align-self: center; white-space: nowrap; overflow: hidden; }
+    .j3-dm-grid button { min-height: 0; height: 34px; padding: 0; border: 1px solid var(--line, #444); background: #000; }
+    .j3-dm-grid button.b4 { border-left: 2px solid var(--grey, #9a9a9a); }
+    .j3-dm-grid button.x { background: var(--fg, #fff); }
+    .j3-dm-grid button.o { background: var(--grey, #9a9a9a); }
+    .j3-dm-grid button.now { outline: 2px solid var(--fg, #fff); outline-offset: -4px; }
+    .j3-dm-beats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    @media (min-width: 640px) { .j3-dm-beats { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+    .j3-dm-beats button { min-height: 44px; font-weight: 700; letter-spacing: .04em; font-size: 13px; }
+    .j3-dm-vol { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; align-items: center; }
+    .j3-dm-vol input[type=range] { width: 100%; }
+    .j3-fm-out { font-size: clamp(18px, 5.4vw, 26px); font-weight: 700; letter-spacing: .06em; border: 2px solid var(--fg, #fff); padding: 8px 10px; }
+    .j3-fm-out small { display: block; font-size: 12px; font-weight: 400; letter-spacing: .02em; color: var(--grey, #9a9a9a); margin-top: 4px; }
+    .j3-live { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; letter-spacing: .08em; }
+    .j3-live i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--fg, #fff); display: inline-block; }
+    .j3-live.on i { background: var(--fg, #fff); }
+    @media (max-height: 460px) { .j3-top, .j3-top button { height: 36px; } .j3-presets { grid-template-columns: repeat(8, minmax(0, 1fr)); } .j3-presets button { height: 34px; font-size: 11px; letter-spacing: 0; } .j3-slot { height: 16px; -webkit-line-clamp: 1; } }
+    .j3-warn { border: 2px dashed var(--fg, #fff); padding: 8px 10px; font-weight: 700; letter-spacing: .04em; display: grid; gap: 8px; }`;
   document.head.appendChild(css);
 
   // ---------- the box's state, the clock ----------
@@ -200,7 +286,7 @@ const Jam3 = (() => {
   function engine() {
     if (!eng) {
       eng = G.create({ cores: navigator.hardwareConcurrency || 0, cap: store.get('glGsCap', 80) / 100 });
-      if (eng) { eng.setLevel(store.get('glGsLevel', 80) / 100); eng.clk.delay = store.get('glGsDelay', 0); G.PARTS.forEach(p => { eng.bus[p].level = store.get('glGsLvl-' + p, p === 'drums' ? 90 : 80) / 100; }); eng.mixNow(); }
+      if (eng) { eng.setLevel(store.get('glGsLevel', 80) / 100); eng.clk.delay = store.get('glGsDelay', 0); G.PARTS.forEach(p => { eng.bus[p].level = store.get('glGsLvl-' + p, Math.round(G.BUS_LEVEL[p] * 100)) / 100; }); eng.mixNow(); }
     }
     if (eng) eng.unlock();
     return eng;
@@ -272,15 +358,33 @@ const Jam3 = (() => {
     S.start.appendChild(start);
 
     // ----- THIS PHONE -----
-    const ph = el('section', 'j3-sec'); ph.setAttribute('aria-label', 'GHOST SYNTH on this phone'); ph.hidden = true;
+    const ph = el('section', 'j3-sec j3-surface'); ph.setAttribute('aria-label', 'GHOST SYNTH on this phone'); ph.hidden = true;
     const phSound = el('section', 'j3-sec'); phSound.setAttribute('aria-label', 'This phone\'s sound'); phSound.hidden = true;
     const phSetup = el('section', 'j3-sec'); phSetup.setAttribute('aria-label', 'This phone\'s timing'); phSetup.hidden = true;
     const top = el('div', 'j3-row');
     const help = btn('KEYS', 'mini', 'j3Keys'); help.setAttribute('aria-label', 'Keyboard keys');
     top.append(el('h2', null, 'GHOST SYNTH ON THIS PHONE'), help);
-    const play = btn('PLAY ALONG', 'j3-play', 'j3Play');
-    const line = el('div', 'j3-line'); line.setAttribute('role', 'status');
-    const tip = el('div', 'j3-tip'); tip.hidden = true; tip.setAttribute('role', 'status'); tip.id = 'j3Tip';
+    // #324 the play surface (Richard, Jan 1: "It's the pads n that stuff ya want mostly"): a fixed top row (what the
+    // pads play + THE BAND), one fixed line (the key and beat, or a tip), SOUND PRESETS, then the nine pads, sized to
+    // what's left of the screen. The drum machine, the band's parts, scenes and the rest are under them.
+    const topRow = el('div', 'j3-top'), modeB = {};
+    [['keys', 'NOTES'], ['chords', 'CHORDS'], ['drums', 'DRUMS']].forEach(x => { const b = btn(x[1], null, 'j3Mode-' + x[0]); modeB[x[0]] = b; topRow.appendChild(b); });
+    const play = btn('THE BAND: OFF', null, 'j3Play'); play.setAttribute('aria-label', 'The band plays along');
+    topRow.appendChild(play);
+    const line = el('div', 'j3-slot'); line.setAttribute('role', 'status'); line.id = 'j3Slot'; // the key and the beat, or TRY THIS
+    const tip = line; // #324 the tip lives in the same fixed line: it never moves the pads
+    const presetRow = el('div', 'j3-presets'), presetB = {};
+    PRESETS.forEach(x => { const b = btn(x.name, null, 'j3Preset-' + x.id); presetB[x.id] = b; presetRow.appendChild(b); });
+    const dm = el('section', 'j3-dm'); dm.setAttribute('aria-label', 'Drum machine');
+    const dmH = el('div', 'j3-row'), dmGo = btn('DRUM MACHINE: OFF', null, 'j3DmGo'), dmVolB = btn('VOLUMES', 'mini', 'j3DmVol');
+    dmH.append(dmGo, dmVolB);
+    const dmBeats = el('div', 'j3-dm-beats'), dmBeatB = {};
+    Object.keys(BEATS).forEach(n => { const b = btn(n, null, 'j3Beat-' + n.replace(/[^A-Z]/g, '')); dmBeatB[n] = b; dmBeats.appendChild(b); });
+    const dmGrid = el('div', 'j3-dm-grid'), dmCells = {};
+    const dmVol = el('div', 'j3-dm-vol'); dmVol.hidden = true;
+    const dmSay = el('div', 'j3-line'); dmSay.setAttribute('role', 'status');
+    const dmHelp = el('div', 'j3-help', 'Tap a square to add or take out a hit. It plays on the deck\'s beat, bar by bar, on this phone. The beat presets are starting points: change any square.');
+    dm.append(dmH, dmBeats, dmGrid, dmVol, dmSay, dmHelp);
     const keys = el('div', 'j3-keys', 'KEYS: A S D F G H J K L = PADS / 1-6 = KNOBS (THEN ARROWS) / SPACE = PLAY ALONG / ? = THIS LIST'); keys.hidden = true;
     const viz = el('div', 'j3-viz'), cv = el('canvas'), ghost = el('pre', 'j3-ghost');
     cv.setAttribute('aria-hidden', 'true'); ghost.setAttribute('aria-hidden', 'true');
@@ -292,10 +396,14 @@ const Jam3 = (() => {
     G.PARTS.forEach(p => { const b = btn(G.PART_WORDS[p], null, 'j3Part-' + p); partB[p] = b; parts.appendChild(b); });
     const mix = el('div', 'j3-mix'); mix.hidden = true;
     const partsHelp = el('div', 'j3-help', 'Tap a part to mute it, hold it for SOLO. TAKE OVER: the pads play that part and the band leaves it to you (it comes back 2 bars after you let go).');
+    // #324 over a playing track the band starts without bass, chords and kick (the track has them): KICK is its own switch
+    const kickB = btn('KICK', null, 'j3Kick');
+    const lightRow = el('div', 'j3-row'), lightB = btn('', 'mini', 'j3Light');
+    lightRow.append(lightB, el('span', 'j3-help', 'Over a track: the band starts without BASS, CHORDS and KICK. Tap them to add them.'));
     // pads
     const padsH = el('div', 'j3-row'), padsT = el('h2', null, 'PADS: ALWAYS IN KEY'), letGo = btn('LET GO', 'mini', 'j3LetGo'); letGo.hidden = true;
     padsH.append(padsT, letGo);
-    const pads = el('div', 'j3-pads');
+    const pads = el('div', 'j3-pads big'); pads.id = 'j3Pads';
     // sound + knobs
     const sndRow = el('div', 'j3-row'), sndL = el('label', null, 'YOUR SOUND '), snd = el('select'); snd.id = 'j3Sound'; snd.setAttribute('aria-label', 'Your sound');
     sndL.appendChild(snd);
@@ -322,7 +430,12 @@ const Jam3 = (() => {
     const tapHelp = el('div', 'j3-help', 'Sounds late or early against the room? Tap 4 times with the kick you hear. It\'s kept on this phone. Headphones on Bluetooth add their own delay: tap again with them on.');
     const note = el('div', 'j3-line'); note.setAttribute('role', 'status');
     partsH.appendChild(styL);
-    ph.append(top, play, line, note, tip, keys, viz, partsH, parts, mix, partsHelp, padsH, pads, sceneBox);
+    parts.style.gridTemplateColumns = 'repeat(6, minmax(0, 1fr))'; parts.appendChild(kickB);
+    const bandSec = el('section', 'j3-sec'); bandSec.setAttribute('aria-label', 'The band');
+    bandSec.append(partsH, parts, mix, lightRow, partsHelp);
+    const moreH = el('h2', null, 'MORE');
+    // pads first; the rest one scroll down, nothing removed
+    ph.append(topRow, line, presetRow, pads, padsH, note, dm, bandSec, moreH, sceneBox, top, keys, viz);
     phSound.append(el('h2', null, 'YOUR SOUND ON THIS PHONE'), sndRow, knobsBox, macrosBox, lRow);
     phSetup.append(el('h2', null, 'TIMING ON THIS PHONE'), tRow, tapHelp);
     S.play.appendChild(ph); S.sound.appendChild(phSound); S.setup.appendChild(phSetup);
@@ -334,7 +447,36 @@ const Jam3 = (() => {
     const hwPlay = btn('PLAY ALONG', 'j3-play', 'j3HwPlay'), hwSay = el('div', 'j3-line'), hwHelp = el('div', 'j3-help');
     hwSay.setAttribute('role', 'status');
     const hwBand = el('div', 'j3-hwband'); // #309 the GHOST BAND's style, RANDOMIZE and parts (jam.js's row, without its own switch)
-    hw.append(hwTop, hwPlay, hwSay, hwHelp, hwBand);
+    // #324 (Jan 1 on the FM-1: "Huh what am I doin"): where the sound comes out, a live sign, TEST NOTE, SETUP in reach,
+    // and a plain warning when nothing can play (every part off, the synth's keys held, no synth)
+    const hwOut = el('div', 'j3-fm-out'), hwOutT = el('span'), hwOutS = el('small');
+    hwOut.append(hwOutT, hwOutS);
+    const hwLiveRow = el('div', 'j3-row'), hwLive = el('span', 'j3-live'), hwLiveT = el('span');
+    hwLive.append(el('i'), hwLiveT); hwLive.id = 'j3Live'; hwLive.setAttribute('role', 'status');
+    const hwTest = btn('TEST NOTE', null, 'j3TestNote'), hwSetup = btn('FM-1 SETUP', null, 'j3FmSetup');
+    hwLiveRow.append(hwLive, hwTest, hwSetup);
+    const hwWarn = el('div', 'j3-warn'), hwWarnT = el('span'), hwOnAll = btn('TURN THEM ON', null, 'j3AllOn');
+    hwWarn.append(hwWarnT, hwOnAll); hwWarn.hidden = true; hwWarn.setAttribute('role', 'alert');
+    hw.append(hwTop, hwWarn, hwOut, hwPlay, hwLiveRow, hwSay, hwHelp, hwBand);
+    hwTest.addEventListener('click', async () => {
+      if (testing) { set(hwSay, 'Pretend: nothing sent.'); return; }
+      try {
+        const r = await fetch('/api/jam/test-note', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        const j = await r.json().catch(() => ({}));
+        set(hwSay, r.ok ? (j.said || 'Sent.') : (j.error || "That needs the owner's password."));
+      } catch (e) { set(hwSay, 'No answer from the box.'); }
+    });
+    hwSetup.addEventListener('click', () => { location.hash = '#setup/fm1'; });
+    hwOnAll.addEventListener('click', async () => {
+      if (testing) { hwB = Object.assign({}, hwB, { parts: { bass: true, chords: true, arp: true, drums: true, fx: true } }); draw(); return; }
+      try {
+        const r = await fetch('/api/jam/band', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ parts: { bass: true, chords: true, arp: true, drums: true, fx: true } }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) hwB = j;
+        set(hwSay, r.ok ? 'Every part is on again.' : (j.error || "That needs the owner's password."));
+        draw();
+      } catch (e) { set(hwSay, 'No answer from the box.'); }
+    });
     S.play.appendChild(hw);
     let hwB = {}; // the box band's state (GET /api/jam/band)
     try { if (typeof Jam !== 'undefined' && Jam.bandRow) Jam.bandRow(hwBand, { noGo: true, onState: b => { hwB = b || {}; draw(); } }); } catch (e) {}
@@ -353,6 +495,11 @@ const Jam3 = (() => {
     let playing = false, anchor = null, jamAnchor = null, hold = null, plan = null, band = false, bandChecked = 0, bandAnswered = false;
     let planAgain = false, planAt = 0, planBusy = false, fbCache = new Map(), lastSec = '', energyUp = null, lastDropIn = 0, lastDropBeat = null;
     const tips = G.tipState(store.get('glGsTipsDone', [])); tips.lastNew = Date.now() - 20000;
+    // #324: the band is one switch (off as it comes); the pads play NOTES / CHORDS / DRUMS; the drum machine (off as it comes)
+    let bandOn = false, kickOff = false, bandLight = store.get('glGsBandLight', true) !== false;
+    let padMode = ['keys', 'chords', 'drums'].includes(store.get('glGsPadMode', 'keys')) ? store.get('glGsPadMode', 'keys') : 'keys';
+    let preset = store.get('glGsPreset', null), tipText = '';
+    let dmOn = false, dmNext = null, dmBeat = cleanBeat(store.get('glDmBeat', BEATS.HOUSE)), dmVols = Object.assign({}, store.get('glDmVols', {}));
     let taps = [], vizEv = [];
     const paramCache = new Map();
     const params = (name, part) => {
@@ -374,7 +521,8 @@ const Jam3 = (() => {
     // #309 one scene system: A-D play the parts the box's scenes say (the owner sets them in SETUP), else the starters
     const scenePart = (i, part) => { const m = jv && Array.isArray(jv.scenes) ? jv.scenes[i] : null; return m && m.parts && part in m.parts ? !!m.parts[part] : !!G.SCENES[i].parts[part]; };
     function playEvent(e) {
-      const en = eng; if (!en) return;
+      const en = eng; if (!en || !bandOn) return; // #324 the band only while THE BAND is on
+      if (kickOff && e.part === 'drums' && e.note === 36) return; // #324 the track has the kick
       const t = en.toAudio(e.t);
       if (t < en.ctx.currentTime - 0.005) { return; }
       const beat = e.bar * 4 + e.step / 4;
@@ -421,8 +569,8 @@ const Jam3 = (() => {
       return out;
     }
     // the plan from the box (GHOST BAND), every bar, the next 2 bars
-    async function fetchPlan(force) {
-      if (testing) return;
+    async function fetchPlan(force, any) {
+      if (testing || (!bandOn && !any)) return; // #324 the box's plan only while THE BAND is on (the FM-1 screen asks with any)
       if (planBusy) { if (force) planAgain = true; return; }
       const now = Date.now();
       const barMs = anchor ? 240000 / anchor.bpm : 2000;
@@ -481,7 +629,24 @@ const Jam3 = (() => {
       if (pendingScene && b != null && b >= pendingScene.bar) { scene = pendingScene.i; pendingScene = null; store.set('glGsScene', scene); draw(); }
       if (bandUp != null && b != null && b >= bandUp + 8) bandUp = null;
       sched.tick(boxNow());
-      if (band || bandChecked === 0 || Date.now() - bandChecked > 20000) fetchPlan(false);
+      dmTick();
+      if (bandOn && (band || bandChecked === 0 || Date.now() - bandChecked > 20000)) fetchPlan(false);
+    }
+    // #324 the DRUM MACHINE: each 16th of the deck's grid (bar 1 = step 0), 100 ms ahead, on its own bus
+    function dmTick() {
+      const en = eng;
+      if (!dmOn || !en || !anchor || !playing) { dmNext = null; return; }
+      const now = boxNow(), b = G.beatAt(anchor, now), ahead = (document.hidden ? 1500 : 100) / (60000 / anchor.bpm);
+      let st = dmNext;
+      if (st == null || st < Math.floor(b * 4) - 1 || st > Math.ceil(b * 4) + 8) st = Math.ceil(b * 4 - 1e-6); // a jump: from here
+      const end = (b + ahead) * 4;
+      for (; st < end; st++) {
+        const beat = st / 4;
+        if (hold != null && beat < hold) continue; // starts on the 1, like the band
+        const t = en.toAudio(G.msOfBeat(anchor, beat));
+        stepHits(dmBeat, st, dmVols).forEach(h => en.drum(h[0], h[1], t, 'beat'));
+      }
+      dmNext = st;
     }
 
     // ---------- PLAY ALONG ----------
@@ -489,17 +654,102 @@ const Jam3 = (() => {
       const en = engine();
       if (!en) { said('This browser has no Web Audio. Try Safari or Chrome.'); return; }
       en.measureCtx();
-      playing = true; did('play'); applyMix(); applyKnobsToEngine();
+      playing = true; applyMix(); applyKnobsToEngine();
       await syncClock(5);
       fbCache.clear(); sched.reset(true);
       anchor = null; jamAnchor = null;
       await readJam();
       onReading(jv);
-      if (!band) fetchPlan(true);
+      if (bandOn && !band) fetchPlan(true);
       draw();
     }
-    function stopPlay() { playing = false; anchor = null; jamAnchor = null; plan = null; band = false; if (eng) eng.hush(); sched.reset(true); draw(); }
-    play.addEventListener('click', () => (playing ? stopPlay() : startPlay()));
+    function stopPlay() { playing = false; bandOn = false; dmOn = false; dmNext = null; anchor = null; jamAnchor = null; plan = null; band = false; if (eng) eng.hush(); sched.reset(true); draw(); }
+    // #324 the clock runs as soon as anything on the surface is played (pads snap to it, the drum machine needs it)
+    let starting = null;
+    const ensureClock = () => { if (!playing && !starting) starting = startPlay().finally(() => { starting = null; }); };
+    function bandStart() {
+      bandOn = true; did('play');
+      const ls = lightStart(bandLight && !!(jv && jv.deckPlaying));
+      G.PARTS.forEach(p => { userMute[p] = !!ls.mute[p]; });
+      kickOff = ls.kickOff;
+      said(ls.kickOff ? 'THE BAND LEAVES OUT BASS, CHORDS AND KICK: THE TRACK HAS THEM. TAP ONE TO ADD IT.' : '');
+      if (!playing) ensureClock(); else { fbCache.clear(); hold = anchor ? Math.ceil(G.beatAt(anchor, boxNow()) / 4) * 4 : hold; sched.reset(false); fetchPlan(true); }
+      applyMix();
+    }
+    function bandOff() {
+      bandOn = false;
+      if (band) { band = false; plan = null; if (jamAnchor) anchor = jamAnchor; }
+      sched.reset(false); draw();
+    }
+    play.addEventListener('click', () => { engine(); if (bandOn) bandOff(); else bandStart(); });
+    kickB.addEventListener('click', () => { kickOff = !kickOff; draw(); });
+    lightB.addEventListener('click', () => { bandLight = !bandLight; store.set('glGsBandLight', bandLight); draw(); });
+    Object.keys(modeB).forEach(m => modeB[m].addEventListener('click', () => { padMode = m; store.set('glGsPadMode', m); buildPads(); draw(); }));
+    // #324 SOUND PRESETS: one tap = a sound and its knobs (WARM / ACID / FLOAT / PEAK also switch the scene on the next bar)
+    PRESETS.forEach(x => presetB[x.id].addEventListener('click', () => {
+      const en = engine(); ensureClock();
+      yourSound = x.sound; store.set('glGsSound', yourSound); snd.value = yourSound;
+      knobs = Object.assign({}, G.DEF_KNOBS, x.scene != null ? G.SCENES[x.scene].knobs : {}); store.set('glGsKnobs', knobs);
+      knobEls.forEach(k => k.draw()); paramCache.clear(); applyKnobsToEngine();
+      preset = x.id; store.set('glGsPreset', preset); did('sound');
+      if (x.scene != null) sceneB[x.scene].click();
+      if (en && !held.size) { const k = G.keyOf((band && plan ? plan.key : jv && jv.key) || {}); en.note('pads', params(yourSound, 'pads'), 60 + k.root, 80, snapT(), 0.35); } // a short taste of it
+      draw();
+    }));
+    // #324 the DRUM MACHINE's controls
+    DM_SOUNDS.forEach(d => {
+      dmGrid.appendChild(el('div', 'lb', d[1]));
+      dmCells[d[0]] = [];
+      for (let i = 0; i < 16; i++) {
+        const b = btn('', i % 4 === 0 ? 'b4' : null); b.setAttribute('aria-label', d[1] + ' STEP ' + (i + 1));
+        b.addEventListener('click', () => {
+          dmBeat[d[0]] = toggleStep(dmBeat[d[0]], i); store.set('glDmBeat', dmBeat);
+          if (!dmOn && dmBeat[d[0]][i] !== '.') { const en = engine(); if (en) en.drum(d[0], 100, en.ctx.currentTime, 'beat'); }
+          drawDm();
+        });
+        dmCells[d[0]].push(b); dmGrid.appendChild(b);
+      }
+      const r = el('input'); r.type = 'range'; r.min = '0'; r.max = '100'; r.value = String(dmVols[d[0]] != null ? dmVols[d[0]] : 80); r.setAttribute('aria-label', d[1] + ' volume');
+      r.addEventListener('input', () => { dmVols[d[0]] = Number(r.value); store.set('glDmVols', dmVols); });
+      dmVol.append(el('label', null, d[1]), r);
+    });
+    const dmStart = () => { engine(); dmOn = true; dmNext = null; ensureClock(); };
+    dmGo.addEventListener('click', () => { if (dmOn) { dmOn = false; dmNext = null; } else dmStart(); drawDm(); });
+    dmVolB.addEventListener('click', () => { dmVol.hidden = !dmVol.hidden; dmVolB.classList.toggle('on', !dmVol.hidden); });
+    Object.keys(BEATS).forEach(n => dmBeatB[n].addEventListener('click', () => {
+      dmBeat = cleanBeat(BEATS[n]); store.set('glDmBeat', dmBeat);
+      if (n === 'EMPTY') { drawDm(); return; }
+      if (!dmOn) dmStart(); // one tap plays it
+      drawDm();
+    }));
+    let dmLit = -1;
+    function drawDm() {
+      const nm = beatName(dmBeat);
+      Object.keys(dmBeatB).forEach(n => dmBeatB[n].classList.toggle('on', n === nm));
+      DM_SOUNDS.forEach(d => dmCells[d[0]].forEach((b, i) => { const c = dmBeat[d[0]][i]; b.classList.toggle('x', c === 'x'); b.classList.toggle('o', c === 'o'); }));
+      set(dmGo, 'DRUM MACHINE: ' + (dmOn ? 'ON' : 'OFF')); dmGo.classList.toggle('on', dmOn);
+      const rd = reading(jv);
+      set(dmSay, !dmOn ? '' : !rd || !rd.playing ? 'IT WAITS FOR A DECK TO PLAY: IT FOLLOWS ITS BEAT' : 'ON THE DECK\'S BEAT' + (anchor ? ' / ' + anchor.bpm.toFixed(1) : ''));
+    }
+    function drawDmStep() { // the step playing now, outlined
+      const b = dmOn && anchor && playing ? beatNow() : null;
+      const i = b == null || (hold != null && b < hold) ? -1 : ((Math.floor(b * 4) % 16) + 16) % 16;
+      if (i === dmLit) return;
+      DM_SOUNDS.forEach(d => { if (dmLit >= 0) dmCells[d[0]][dmLit].classList.remove('now'); if (i >= 0) dmCells[d[0]][i].classList.add('now'); });
+      dmLit = i;
+    }
+    // #324 the pads take what's left of the screen under them, measured once per width (never while playing)
+    let fitW = 0;
+    function fitPads(force) {
+      if (ph.hidden || ph.offsetParent === null) return;
+      if (!force && innerWidth === fitW) return;
+      fitW = innerWidth;
+      const top = pads.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0);
+      const mn = innerHeight < 500 ? 120 : 180;
+      pads.style.height = 'max(' + mn + 'px, calc(' + padsHeight(innerHeight, top, mn, 560) + 'px - env(safe-area-inset-bottom, 0px)))';
+    }
+    window.addEventListener('orientationchange', () => setTimeout(() => fitPads(true), 300));
+    window.addEventListener('resize', () => fitPads(false));
 
     // ---------- parts: mute (tap), solo (hold), TAKE OVER ----------
     G.PARTS.forEach(p => {
@@ -520,7 +770,7 @@ const Jam3 = (() => {
     }
     const lvls = {};
     G.PARTS.forEach(p => {
-      const r = el('input'); r.type = 'range'; r.min = '0'; r.max = '100'; r.value = String(store.get('glGsLvl-' + p, p === 'drums' ? 90 : 80)); r.setAttribute('aria-label', G.PART_WORDS[p] + ' level');
+      const r = el('input'); r.type = 'range'; r.min = '0'; r.max = '100'; r.value = String(store.get('glGsLvl-' + p, Math.round(G.BUS_LEVEL[p] * 100))); r.setAttribute('aria-label', G.PART_WORDS[p] + ' level');
       r.addEventListener('input', () => { store.set('glGsLvl-' + p, Number(r.value)); if (eng) { eng.bus[p].level = Number(r.value) / 100; eng.mixNow(); } });
       lvls[p] = r; mix.append(el('label', null, G.PART_WORDS[p]), r);
     });
@@ -563,14 +813,15 @@ const Jam3 = (() => {
     }
     function buildPads() {
       pads.textContent = ''; padEls = [];
-      const part = taking || 'pads';
-      set(padsT, taking ? 'PADS: YOU PLAY ' + G.PART_WORDS[taking] : 'PADS: ALWAYS IN KEY');
+      const part = taking || padMode; // #324 NOTES / CHORDS / DRUMS (TAKE OVER's part wins while held)
+      set(padsT, taking ? 'PADS: YOU PLAY ' + G.PART_WORDS[taking] : padMode === 'drums' ? 'PADS: DRUMS' : padMode === 'chords' ? 'PADS: CHORDS, ALWAYS IN KEY' : 'PADS: ALWAYS IN KEY');
       letGo.hidden = !taking;
-      const list = takePads(part === 'pads' ? 'keys' : part, (band && plan ? plan.key : (jv && jv.key)) || {});
+      const list = takePads(part, (band && plan ? plan.key : (jv && jv.key)) || {});
       list.forEach((x, i) => {
         const kb = 'asdfghjkl'[i];
         const p = pad(x.label, vel => {
           const en = engine(); if (!en) return;
+          ensureClock(); // #324 the first pad starts the clock: the next ones snap to the beat
           if (taking) did('take');
           const t = snapT(), v = Math.round(40 + 87 * vel);
           if (band) heardPost(taking || 'pads', x); // #309 THE BAND LISTENS to this phone's pads too
@@ -759,11 +1010,18 @@ const Jam3 = (() => {
     function drawTip() {
       const b = beatNow();
       const quiet = G.nearDrop(jv && jv.dropIn, lastDropBeat, b);
-      const t = G.tipNow(tips, Date.now(), { iknow: !!iknow, quiet, can: id => (id === 'play' ? !playing : playing) });
+      const t = G.tipNow(tips, Date.now(), { iknow: !!iknow, quiet, can: id => (id === 'play' ? !bandOn : id === 'mute' || id === 'take' ? bandOn : playing) });
       const target = t ? document.getElementById(t.target) : null;
       if (lit && lit !== target) lit.classList.remove('j3-lit');
       lit = target; if (lit) lit.classList.add('j3-lit');
-      tip.hidden = !t; set(tip, t ? 'TRY THIS: ' + t.words : '');
+      tipText = t ? 'TRY THIS: ' + t.words : ''; // #324 in the one fixed line: it never moves the pads
+      drawSlot();
+    }
+    function drawSlot() {
+      line.classList.toggle('tip', !!tipText);
+      if (tipText) { set(line, tipText); return; }
+      const rd = reading(jv), kw = (jv && jv.key && jv.key.words) || 'KEY NOT KNOWN';
+      set(line, !rd ? kw + ' / PLAY A DECK' : kw + ' / ' + rd.bpm.toFixed(1) + (rd.playing ? '' : ' / DECK PAUSED') + (bandOn ? ' / ' + (band && plan ? 'GHOST BAND' : 'PHONE BAND') : ''));
     }
 
     // ---------- draw ----------
@@ -778,12 +1036,17 @@ const Jam3 = (() => {
       ['phone', 'fm1', 'synth', 'box'].forEach(x => document.body.classList.toggle('jam-out-' + x, x === which));
       document.body.classList.toggle('j3-phone', phone);
       [[bPhone, 'phone'], [bFm, 'fm1'], [bSyn, 'synth'], [bBox, 'box']].forEach(x => x[0].classList.toggle('on', x[1] === which));
-      if (!isBox) (phone ? ph : hw).appendChild(sceneBox); // the one scene row + DROP, under whichever PLAY shows
+      if (!isBox) { if (phone) moreH.after(sceneBox); else hw.appendChild(sceneBox); } // the one scene row + DROP, under whichever PLAY shows
+      if (phone) { fitW = 0; setTimeout(() => fitPads(true), 0); }
       if (hard) {
         set(hwT, TITLES[which] || TITLES.synth);
         set(hwHelp, which === 'fm1'
-          ? 'The box sends the FM-1 notes that are already in key: no KEY setup on the FM-1. It starts and stops with the deck.'
+          ? 'The box sends the FM-1 notes already in the track\'s key, and starts and stops it with the deck. The FM-1\'s own KEY only matters when you play its own keys too.'
           : which === 'synth' ? 'Set the synth to listen on MIDI channel 1 (bass on 2, drums on 10). For its knobs: SOUND, then DEEP, then LEARN A KNOB.' : '');
+        const nm = which === 'fm1' ? 'THE FM-1' : 'THE SYNTH';
+        set(hwOutT, 'SOUND COMES OUT OF ' + nm);
+        set(hwOutS, 'Not this phone: plug ' + (which === 'fm1' ? 'the FM-1\'s' : 'the synth\'s') + ' headphone or line out into a spare mixer channel, and bring that channel up.');
+        hwSetup.hidden = which !== 'fm1';
       }
       if (S.onOutput) { try { S.onOutput(which); } catch (e) {} }
       drawScenes();
@@ -795,19 +1058,31 @@ const Jam3 = (() => {
       applyIknow();
       set(ik, 'I KNOW THIS: ' + (iknow ? 'ON' : 'OFF')); ik.classList.toggle('on', !!iknow);
       keys.hidden = !(iknow || keys.dataset.open === '1');
-      set(play, playing ? 'STOP' : 'PLAY ALONG'); play.classList.toggle('on', playing);
-      const rd = reading(jv);
-      set(line, playing ? statusLine({ jamOn: on, playing: !!(rd && rd.playing), deck: jv && jv.deck, band: band && !!plan, bpm: anchor && anchor.bpm, key: (jv && jv.key && jv.key.words) || '' })
-        : (jv && jv.key && jv.key.words ? jv.key.words + ' / ' : '') + 'TAP PLAY ALONG: IT STARTS ON THE NEXT 1');
+      set(play, 'THE BAND: ' + (bandOn ? 'ON' : 'OFF')); play.classList.toggle('on', bandOn);
+      Object.keys(modeB).forEach(m => { modeB[m].classList.toggle('on', padMode === m && !taking); modeB[m].setAttribute('aria-pressed', padMode === m ? 'true' : 'false'); });
+      PRESETS.forEach(x => presetB[x.id].classList.toggle('on', preset === x.id));
+      bandSec.hidden = !bandOn;
+      kickB.classList.toggle('muted', kickOff); kickB.classList.toggle('on', !kickOff);
+      set(lightB, 'OVER A TRACK, START LIGHT: ' + (bandLight ? 'ON' : 'OFF')); lightB.classList.toggle('on', bandLight);
+      drawSlot(); drawDm();
       G.PARTS.forEach(p => { const b = partB[p]; b.classList.toggle('muted', !!userMute[p]); b.classList.toggle('solo', !!userSolo[p]); b.classList.toggle('taken', taking === p); b.classList.toggle('on', !userMute[p] && scenePart(effScene(curBar() || 0), p)); });
       take.classList.toggle('on', picking || !!taking); set(take, taking ? 'LET GO OF ' + G.PART_WORDS[taking] : picking ? 'TAP A PART' : 'TAKE OVER');
       styL.hidden = band && !!plan; // the box's band has its own STYLE (owner)
       const bOn = testing ? hwPretend : !!hwB.on;
       set(hwPlay, bOn ? 'STOP' : 'PLAY ALONG'); hwPlay.classList.toggle('on', bOn);
+      // #324 the live sign, and what stops any sound
+      const sending = testing ? bOn : !!(jv && jv.sending);
+      hwLive.classList.toggle('on', sending);
+      set(hwLiveT, sending ? 'SENDING TO ' + (shown === 'fm1' ? 'THE FM-1' : 'THE SYNTH') : 'NOT SENDING NOW');
+      const off = allOff(testing ? Object.assign({ on: hwPretend }, hwB) : hwB);
+      const w = off ? 'ALL FIVE PARTS ARE OFF: THE FM-1 GETS NO NOTES.' : (jv && jv.inNote) || (jv && jv.health && /PLUG IN|CAN'T SEND|IS ON /.test(jv.health) ? jv.health : '');
+      hwWarn.hidden = !w; set(hwWarnT, w); hwOnAll.hidden = !off;
       drawDelay(); drawScenes();
     }
     // start screen buttons
-    const choose = which => { choice = which; choiceAuto = false; store.set('glJamOn', which); show(which); draw(); };
+    let autoDone = false, userPicked = false, isOwner = testing ? true : null;
+    if (!testing) fetch('/api/auth', { cache: 'no-store' }).then(r => r.json()).then(a => { isOwner = !!(a && a.owner); }).catch(() => { isOwner = false; });
+    const choose = which => { choice = which; choiceAuto = false; userPicked = true; store.set('glJamOn', which); store.set('glJamPickedWithFm1', fm1Ready(jv && jv.health)); show(which); draw(); };
     bPhone.addEventListener('click', () => { engine(); choose('phone'); buildPads(); });
     bFm.addEventListener('click', () => choose('fm1'));
     bSyn.addEventListener('click', () => choose('synth'));
@@ -817,7 +1092,7 @@ const Jam3 = (() => {
     let hwPretend = false;
     hwPlay.addEventListener('click', async () => { // the box's GHOST BAND on / off (it plays the synth)
       if (testing) { hwPretend = !hwPretend; set(hwSay, 'Pretend: nothing sent.'); draw(); return; }
-      if (!bandAnswered) await fetchPlan(true);
+      if (!bandAnswered) await fetchPlan(true, true);
       if (!bandAnswered) { set(hwSay, 'PLAY ALONG on a synth comes with GHOST BAND. For now: the PADS and DRUMS tabs.'); return; }
       try {
         const r = await fetch('/api/jam/band', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: !hwB.on }) });
@@ -860,16 +1135,21 @@ const Jam3 = (() => {
       },
     };
 
-    if (testing) window.J3Debug = () => ({ playing, band, anchor, hold, voices: eng ? eng.voices : 0, state: eng ? eng.ctx.state : '', played: vizEv.length, scene, pendingScene, taking, shown });
+    if (testing) window.J3Debug = () => ({ bandOn, dmOn, padMode, preset, kickOff, playing, band, anchor, hold, voices: eng ? eng.voices : 0, state: eng ? eng.ctx.state : '', played: vizEv.length, scene, pendingScene, taking, shown });
     // ---------- loops ----------
     setInterval(tick, 25);
-    const frame = () => { try { if (!ph.hidden && ph.offsetParent !== null) { drawViz(); drawGhost(); } } catch (e) {} requestAnimationFrame(frame); };
+    const frame = () => { try { if (!ph.hidden && ph.offsetParent !== null) { if (!fitW) fitPads(true); drawViz(); drawGhost(); drawDmStep(); } } catch (e) {} requestAnimationFrame(frame); };
     requestAnimationFrame(frame);
     let keySig = '';
     async function poll() {
       await readJam();
       if (iknow == null && jv && typeof jv.iknow === 'boolean') { iknow = jv.iknow; applyIknow(); } // the box's default until this phone picks
-      if (choice == null && !choiceAuto && jv && jv.on && shown == null) { const p = pickStart(null, jv.health); if (p) { choiceAuto = true; show(p); } }
+      // #324 the FM-1 when it's plugged in and ready (once per visit, the owner's phone, never over a pick made here)
+      if (!autoDone && jv && jv.on && isOwner != null) {
+        autoDone = true;
+        const p = pickStart(choice, jv.health, store.get('glJamPickedWithFm1', false));
+        if (isOwner && p === 'fm1' && shown !== 'fm1' && !userPicked && !playing) { choiceAuto = true; show('fm1'); draw(); }
+      }
       onReading(!testing && Date.now() - jvAt > 5000 ? null : jv); // #313 no answer for 5 s (the Wi-Fi went): stop, start again on the 1
       // #309 a scene switched from anywhere (the owner's phone, the dashboard): this phone lands on the same bar
       const bs = jv && jv.scene, sg = bs ? sceneSig(bs.bar, bs.slot) : '';
@@ -881,7 +1161,7 @@ const Jam3 = (() => {
         drawScenes();
       }
       const ks = JSON.stringify((band && plan ? plan.key : jv && jv.key) || {});
-      if (ks !== keySig) { keySig = ks; if (!ph.hidden) buildPads(); }
+      if (ks !== keySig && !held.size) { keySig = ks; buildPads(); } // #324 even while hidden (it opened hidden and kept A minor), never under a finger
       draw(); drawTip();
     }
     // the owner's SOUND page sound (FM-1 values), when this phone may read it
@@ -890,7 +1170,7 @@ const Jam3 = (() => {
       try { const r = await fetch('/api/jam/sound', { cache: 'no-store' }); if (!r.ok) return; const j = await r.json(); const had = !!fm1Sound; fm1Sound = { values: j.values || {}, macros: j.macroValues || {} }; paramCache.clear(); if (!had) fillSounds(); } catch (e) {}
     }
     fillSounds();
-    show(pickStart(choice, null));
+    show(pickStart(choice, null, true)); // #324 straight to the pads (the FM-1 once the box says it's there)
     buildPads();
     poll(); syncClock(3); soundPage();
     setInterval(() => { if (!document.hidden || playing) poll(); }, 1000);
@@ -898,7 +1178,7 @@ const Jam3 = (() => {
     setInterval(() => { if (yourSound === 'SOUND PAGE' || !fm1Sound) soundPage(); }, 8000);
     // jam.html's header CHANGE and an old address with a tab (jamhome.js)
     ctl = {
-      change() { if (playing) stopPlay(); show(null); },
+      change() { if (playing) stopPlay(); userPicked = true; show(null); },
       output: () => shown,
       picked: () => choice,
       showFor(which) { if (shown == null) { choiceAuto = true; show(which); draw(); } },

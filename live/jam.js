@@ -34,7 +34,11 @@ const Jam = (() => {
     return f.length ? 'ALSO FITS: ' + f.map(x => 'KEY ' + x.knob + ' ' + x.scale).join(' · ') : '';
   }
   /** The synth's KEY setting for the track now: "KEY E (MAJOR)" style: "SET KEY: E MAJOR". Pure. */
-  function setLine(v) { return v && v.key ? 'SET THE SYNTH TO KEY ' + v.key.knob + ', ' + v.key.scale : ''; }
+  function setLine(v, fm1) {
+    if (!v || !v.key) return '';
+    // #324: on the FM-1 the box's notes are in key already; its own KEY only matters for its own keys (Jan 1 read as a contradiction)
+    return fm1 ? 'PLAYING THE FM-1\'S OWN KEYS TOO? SET ITS KEY TO ' + v.key.knob + ', ' + v.key.scale : 'SET THE SYNTH TO KEY ' + v.key.knob + ', ' + v.key.scale;
+  }
   /** #311 follow-up KEYS SHOWN AS: AS BEFORE / BOTH = "C MINOR (5A)", CAMELOT = "5A", MUSICAL = "C MINOR". Pure. */
   function jamKey(k) {
     const m = typeof KeyShow !== 'undefined' ? KeyShow.mode() : 'before';
@@ -183,7 +187,7 @@ const Jam = (() => {
       set(bar, ct ? barLine(ct) : (v.deck ? 'DECK ' + v.deck + ' PAUSED' : ''));
       set(sec, v.section || ''); sec.hidden = !v.section;
       set(drop, v.dropIn ? 'DROP IN ' + v.dropIn : ''); drop.hidden = !v.dropIn;
-      set(set1, setLine(v)); set1.hidden = !v.key;
+      set(set1, setLine(v, document.body.classList.contains('jam-out-fm1'))); set1.hidden = !v.key;
       set(fits, fitsLine(v)); fits.hidden = !fitsLine(v);
       set(next, v.next && v.next.line ? v.next.line : ''); next.hidden = !(v.next && v.next.line);
       set(health, v.health || ''); health.hidden = !v.health;
